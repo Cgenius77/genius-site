@@ -122,3 +122,23 @@ Legend: ✅ fini · 🔄 an kou · ⬜ poko kòmanse · 👤 se ou menm ki pou f
 4. Retrè: montan minimòm, metòd (MonCash/NatCash/USDT), delè peman?
 5. Konbyen jou yon komisyon rete "an atant" anvan li disponib?
 6. Kòman moun swiv fòmasyon yo (videyo sou sit, gwoup WhatsApp/Telegram, an pèsòn)?
+
+---
+
+## Kòman pou ajoute yon admin (👤 sèlman nan konsòl Firebase)
+
+Admin yo **pa** yon wòl nan pwofil kliyan yo. Yo nan yon lis apa (`admins`) ke **pèsonn pa ka modifye soti nan sit la**, menm yon admin. Se sèlman pwopriyetè pwojè a ki ajoute yo, nan konsòl Firebase la.
+
+1. **Kreye kont admin nan** (pa sèvi ak paj enskripsyon sit la):
+   Console Firebase → **Authentication** → **Users** → **Add user** → imèl + modpas solid → **Add user**.
+   Kopye **User UID** ki parèt nan lis la.
+2. **Mete l nan lis admin yo:**
+   Console Firebase → **Firestore Database** → **Data** → **+ Start collection** (oswa louvri koleksyon `admins` si li egziste deja)
+   - Collection ID: `admins`
+   - Document ID: kole **User UID** a
+   - Ajoute yon chan: `email` (string) = imèl admin nan → **Save**
+3. Konekte sou sit admin nan (`genius-agency-admin.web.app`, oswa `localhost:5174/admin.html` sou òdinatè a).
+
+**Retire yon admin:** efase dokiman li nan koleksyon `admins` (aksè a koupe touswit).
+
+**Sekirite verifye (27 nov 2026):** yon kont konekte pa ka ajoute tèt li nan `admins`, pa ka kreye pwofil ak `role: admin`, pa ka li kòmand lòt moun, ni chanje pri yo.

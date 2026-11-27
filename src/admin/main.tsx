@@ -9,4 +9,4 @@ import './admin.css'
 import { AuthProvider } from '../lib/auth'
 import { Admin } from './AdminApp'
 
-createRoot(document.getElementById('root')!).render(<StrictMode><AuthProvider><Admin /></AuthProvider></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><AuthProvider createMissingProfile={false}><Admin /></AuthProvider></StrictMode>)

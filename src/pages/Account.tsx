@@ -9,7 +9,7 @@ import { useMyEnrollments, useMyOrders } from '../lib/store'
 import { StatusBadge } from '../components/status'
 import { href } from '../router'
 
-const roleLabel = { client: 'Client', agent: 'Agent affilié', admin: 'Administrateur' }
+const roleLabel = { client: 'Client', agent: 'Agent affilié' }
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 function NotConfigured() {

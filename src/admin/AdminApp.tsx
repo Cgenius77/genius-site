@@ -6,7 +6,8 @@ import { paymentMethods } from '../data/payments'
 import { GlassCard, Logo, whatsapp } from '../components/ui'
 import { Field, PasswordField } from '../components/forms'
 import { authErrorMessage, signIn, signOutUser, useAuth } from '../lib/auth'
-import { firebaseReady } from '../lib/firebase'
+import { db, firebaseReady } from '../lib/firebase'
+import { doc, getDoc } from 'firebase/firestore'
 import { formatAmount, rejectOrder, saveCatalog, useAllOrders, useCatalog, validateOrder } from '../lib/store'
 import type { Catalog, Order, OrderStatus } from '../lib/store'
 import { StatusBadge } from '../components/status'
@@ -19,13 +20,31 @@ const filters: { id: OrderStatus | 'all'; label: string }[] = [
   { id: 'pending', label: 'À vérifier' }, { id: 'paid', label: 'Validées' }, { id: 'rejected', label: 'Refusées' }, { id: 'all', label: 'Toutes' },
 ]
 
+// Admin access = a document admins/{uid} exists. That collection cannot be written from any
+// website (see firestore.rules); entries are added by the owner in the Firebase console.
+type AdminStatus = 'loading' | 'yes' | 'no'
+function useAdminStatus(uid: string | undefined): AdminStatus {
+  const [state, setState] = useState<{ uid?: string; status: AdminStatus }>({ status: 'loading' })
+  useEffect(() => {
+    if (!db || !uid) return
+    let active = true
+    getDoc(doc(db, 'admins', uid))
+      .then(snap => { if (active) setState({ uid, status: snap.exists() ? 'yes' : 'no' }) })
+      .catch(() => { if (active) setState({ uid, status: 'no' }) })
+    return () => { active = false }
+  }, [uid])
+  if (!uid) return 'no'
+  return state.uid === uid ? state.status : 'loading'
+}
+
 export function Admin() {
-  const { user, profile, loading } = useAuth()
+  const { user, loading } = useAuth()
+  const adminStatus = useAdminStatus(user?.uid)
   const [tab, setTab] = useState<Tab>('orders')
 
   if (!firebaseReady) return <AdminGate><p className="auth-subtitle">Firebase n’est pas configuré.</p></AdminGate>
-  if (loading || (user && profile === undefined)) return <AdminGate><p className="auth-subtitle">Chargement…</p></AdminGate>
-  if (!user || profile?.role !== 'admin') return <AdminLogin />
+  if (loading || (user && adminStatus === 'loading')) return <AdminGate><p className="auth-subtitle">Vérification…</p></AdminGate>
+  if (!user || adminStatus !== 'yes') return <AdminLogin denied={Boolean(user)} />
 
   return <div className="admin-app">
     <header className="admin-bar">
@@ -58,37 +77,27 @@ function AdminGate({ children }: { children: ReactNode }) {
   </div>
 }
 
-function AdminLogin() {
-  const { user, profile } = useAuth()
+function AdminLogin({ denied }: { denied: boolean }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [attempted, setAttempted] = useState(false)
 
-  // Signed in from this form but the account is not an admin: refuse and sign out.
+  // Signed in, but this account is not in the admin list: refuse and sign out.
   useEffect(() => {
-    if (attempted && user && profile !== undefined && profile?.role !== 'admin') {
-      setError('Ce compte n’a pas accès à l’administration.')
-      setAttempted(false)
-      void signOutUser()
-    }
-  }, [attempted, user, profile])
+    if (!denied) return
+    setError('Ce compte n’a pas accès à l’administration.')
+    void signOutUser()
+  }, [denied])
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!email.trim() || !password) { setError('Saisissez votre e-mail et votre mot de passe.'); return }
     setBusy(true); setError('')
-    try { await signIn(email.trim(), password); setAttempted(true) }
+    try { await signIn(email.trim(), password) }
     catch (e) { setError(authErrorMessage(e)) }
     finally { setBusy(false) }
   }
-
-  // A regular customer who is already signed in on the public site.
-  if (user && !attempted && profile !== undefined && profile?.role !== 'admin') return <AdminGate>
-    <p className="auth-subtitle">Vous êtes connecté avec un compte client ({user.email}). Déconnectez-vous pour accéder à l’administration.</p>
-    <button type="button" className="button button-primary button-block" onClick={() => signOutUser()}>Se déconnecter</button>
-  </AdminGate>
 
   return <AdminGate>
     <p className="auth-subtitle">Accès réservé à l’équipe Genius Agency.</p>

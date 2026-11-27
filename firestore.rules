@@ -1,19 +1,29 @@
 rules_version = '2';
 
 // Règ sekirite Firestore — Genius Agency.
-// Kole yo nan Console Firebase > Firestore Database > Règles > Publier.
+// Pibliye ak: firebase deploy --only firestore:rules
+//
+// Admins are NOT a role on the user profile. They are listed in the separate `admins`
+// collection, which nobody can write from the website (not even an admin): entries are added
+// only by the project owner in the Firebase console. Anything not matched below is denied.
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
     function userDoc(uid) { return get(/databases/$(database)/documents/users/$(uid)); }
-    function isAdmin() { return signedIn() && userDoc(request.auth.uid).data.role == 'admin'; }
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
 
-    // A referrer must be an existing agent (or the admin).
+    // A referrer must be an existing agent.
     function validReferrer(ref) {
       return ref == null
         || (ref is string && exists(/databases/$(database)/documents/users/$(ref))
-            && userDoc(ref).data.role in ['agent', 'admin']);
+            && userDoc(ref).data.role == 'agent');
+    }
+
+    // Admin list: read-only for the admin themself (so the admin site can check access).
+    // No write rule at all = no writes from any client.
+    match /admins/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
     }
 
     match /users/{uid} {
@@ -30,8 +40,9 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && validReferrer(request.resource.data.referredBy);
 
-      // Users may only edit their name and phone; role, referrer and code are admin-only.
-      allow update: if isAdmin()
+      // Users may only edit their name and phone.
+      // The admin may promote a client to agent (never to anything else).
+      allow update: if (isAdmin() && request.resource.data.role in ['client', 'agent'])
         || (signedIn() && request.auth.uid == uid
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'phone']));
 
@@ -70,11 +81,6 @@ service cloud.firestore {
     match /enrollments/{enrollmentId} {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
       allow write: if isAdmin();
-    }
-
-    // Everything else (commissions, withdrawals… added in phase 3): admin only for now.
-    match /{document=**} {
-      allow read, write: if isAdmin();
     }
   }
 }
