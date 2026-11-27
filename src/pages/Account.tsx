@@ -6,7 +6,7 @@ import { AuthLayout, Field, PasswordField, Stepper, StrengthMeter } from '../com
 import { firebaseReady } from '../lib/firebase'
 import { authErrorMessage, resetPassword, signIn, signOutUser, signUp, storedReferral, takeReturn, useAuth } from '../lib/auth'
 import { useMyEnrollments, useMyOrders } from '../lib/store'
-import type { OrderStatus } from '../lib/store'
+import { StatusBadge } from '../components/status'
 import { href } from '../router'
 
 const roleLabel = { client: 'Client', agent: 'Agent affilié', admin: 'Administrateur' }
@@ -168,10 +168,6 @@ export function SignIn() {
 }
 
 // ---------- My account ----------
-const statusLabel: Record<OrderStatus, string> = { pending: 'En vérification', paid: 'Validée', rejected: 'Refusée' }
-export function StatusBadge({ status }: { status: OrderStatus }) {
-  return <span className={`status status-${status}`}>{statusLabel[status]}</span>
-}
 
 export function MyAccount() {
   const { user, profile, loading } = useAuth()

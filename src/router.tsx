@@ -1,26 +1,19 @@
 import { useEffect, useState } from 'react'
 
 // Hash-based routing (#/services, #/formations…) so the site works on any static host without server rewrites.
-export const routes = ['accueil', 'services', 'formations', 'affiliation', 'contact', 'inscription', 'connexion', 'compte', 'paiement', 'admin'] as const
+export const routes = ['accueil', 'services', 'formations', 'affiliation', 'contact', 'inscription', 'connexion', 'compte', 'paiement'] as const
 export type Route = typeof routes[number]
 
 export const navLinks: [label: string, route: Route][] = [
   ['Accueil', 'accueil'], ['Services', 'services'], ['Formations', 'formations'], ['Affiliation', 'affiliation'], ['Contact', 'contact'],
 ]
 
-// The admin area is only reachable through a private path set in .env.local (VITE_ADMIN_PATH).
-// It is never linked from the public site. Note: this hides the page; actual protection comes
-// from the admin role check and the Firestore rules.
-const ADMIN_PATH = String(import.meta.env.VITE_ADMIN_PATH ?? '').trim()
-
-export const href = (route: Route) => route === 'accueil' ? '#/' : route === 'admin' ? `#/${ADMIN_PATH}` : `#/${route}`
+export const href = (route: Route) => route === 'accueil' ? '#/' : `#/${route}`
 
 const segments = () => window.location.hash.replace(/^#\/?/, '').split('/')
 
 function parse(): Route {
   const [path] = segments()
-  if (ADMIN_PATH && path === ADMIN_PATH) return 'admin'
-  if (path === 'admin') return 'accueil'
   return (routes as readonly string[]).includes(path) ? path as Route : 'accueil'
 }
 

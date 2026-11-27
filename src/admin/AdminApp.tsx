@@ -9,8 +9,10 @@ import { authErrorMessage, signIn, signOutUser, useAuth } from '../lib/auth'
 import { firebaseReady } from '../lib/firebase'
 import { formatAmount, rejectOrder, saveCatalog, useAllOrders, useCatalog, validateOrder } from '../lib/store'
 import type { Catalog, Order, OrderStatus } from '../lib/store'
-import { StatusBadge } from './Account'
-import { href } from '../router'
+import { StatusBadge } from '../components/status'
+
+// Public customer site, opened from the admin bar.
+const PUBLIC_SITE_URL = import.meta.env.DEV ? 'http://localhost:5173/' : 'https://genius-agency-dd98a.web.app/'
 
 type Tab = 'orders' | 'settings'
 const filters: { id: OrderStatus | 'all'; label: string }[] = [
@@ -20,12 +22,6 @@ const filters: { id: OrderStatus | 'all'; label: string }[] = [
 export function Admin() {
   const { user, profile, loading } = useAuth()
   const [tab, setTab] = useState<Tab>('orders')
-  useEffect(() => {
-    // Keep the admin page out of search engines.
-    const meta = document.createElement('meta'); meta.name = 'robots'; meta.content = 'noindex, nofollow'
-    document.head.appendChild(meta)
-    return () => meta.remove()
-  }, [])
 
   if (!firebaseReady) return <AdminGate><p className="auth-subtitle">Firebase n’est pas configuré.</p></AdminGate>
   if (loading || (user && profile === undefined)) return <AdminGate><p className="auth-subtitle">Chargement…</p></AdminGate>
@@ -36,7 +32,7 @@ export function Admin() {
       <div className="admin-bar-brand"><Logo /><span>Administration</span></div>
       <div className="admin-bar-actions">
         <span className="admin-user">{user.email}</span>
-        <a className="button button-ghost admin-small" href={href('accueil')} target="_blank" rel="noopener"><ExternalLink size={15} aria-hidden="true" /> Voir le site</a>
+        <a className="button button-ghost admin-small" href={PUBLIC_SITE_URL} target="_blank" rel="noopener"><ExternalLink size={15} aria-hidden="true" /> Voir le site</a>
         <button type="button" className="button button-ghost admin-small" onClick={() => signOutUser()}><LogOut size={15} aria-hidden="true" /> Déconnexion</button>
       </div>
     </header>

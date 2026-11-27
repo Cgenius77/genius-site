@@ -1,5 +1,13 @@
 {
   "projects": {
     "default": "genius-agency-dd98a"
+  },
+  "targets": {
+    "genius-agency-dd98a": {
+      "hosting": {
+        "public": ["genius-agency-dd98a"],
+        "admin": ["genius-agency-admin"]
+      }
+    }
   }
 }
