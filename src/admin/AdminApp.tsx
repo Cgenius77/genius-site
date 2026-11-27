@@ -22,28 +22,36 @@ const filters: { id: OrderStatus | 'all'; label: string }[] = [
 
 // Admin access = a document admins/{uid} exists. That collection cannot be written from any
 // website (see firestore.rules); entries are added by the owner in the Firebase console.
-type AdminStatus = 'loading' | 'yes' | 'no'
-function useAdminStatus(uid: string | undefined): AdminStatus {
+type AdminStatus = 'loading' | 'yes' | 'no' | 'error'
+function useAdminStatus(uid: string | undefined, attempt: number): AdminStatus {
   const [state, setState] = useState<{ uid?: string; status: AdminStatus }>({ status: 'loading' })
   useEffect(() => {
     if (!db || !uid) return
     let active = true
+    setState({ uid, status: 'loading' })
     getDoc(doc(db, 'admins', uid))
       .then(snap => { if (active) setState({ uid, status: snap.exists() ? 'yes' : 'no' }) })
-      .catch(() => { if (active) setState({ uid, status: 'no' }) })
+      // permission-denied means "not an admin"; anything else (offline, timeout) must not look like a refusal.
+      .catch((e: { code?: string }) => { if (active) setState({ uid, status: e.code === 'permission-denied' ? 'no' : 'error' }) })
     return () => { active = false }
-  }, [uid])
+  }, [uid, attempt])
   if (!uid) return 'no'
   return state.uid === uid ? state.status : 'loading'
 }
 
 export function Admin() {
   const { user, loading } = useAuth()
-  const adminStatus = useAdminStatus(user?.uid)
+  const [attempt, setAttempt] = useState(0)
+  const adminStatus = useAdminStatus(user?.uid, attempt)
   const [tab, setTab] = useState<Tab>('orders')
 
   if (!firebaseReady) return <AdminGate><p className="auth-subtitle">Firebase n’est pas configuré.</p></AdminGate>
   if (loading || (user && adminStatus === 'loading')) return <AdminGate><p className="auth-subtitle">Vérification…</p></AdminGate>
+  if (user && adminStatus === 'error') return <AdminGate>
+    <p className="form-error" role="alert">Impossible de vérifier votre accès. Vérifiez votre connexion internet.</p>
+    <button type="button" className="button button-primary button-block" onClick={() => setAttempt(a => a + 1)}>Réessayer</button>
+    <button type="button" className="button button-ghost button-block" onClick={() => signOutUser()}>Se déconnecter</button>
+  </AdminGate>
   if (!user || adminStatus !== 'yes') return <AdminLogin denied={Boolean(user)} />
 
   return <div className="admin-app">
