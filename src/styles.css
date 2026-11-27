@@ -160,7 +160,12 @@ input,select,textarea{font-size:16px}
 .auth-switch a{color:#ffad61;font-weight:800}.auth-switch a:hover{text-decoration:underline}
 .button-block{width:100%}
 .button-ghost{background:transparent;border-color:#ffffff2e;color:#fff}.button-ghost:hover{background:#ffffff0f}
-.form-actions{display:flex;gap:10px;margin-top:4px}.form-actions .button{flex:1}.form-actions .button-ghost{flex:0 0 auto}
+.form-actions{display:flex;align-items:stretch;gap:10px;margin-top:4px}
+form .form-actions .button{width:auto;justify-self:auto;min-height:50px}
+form .form-actions .button-primary{flex:1 1 auto;min-width:0;white-space:nowrap}
+form .form-actions .button-ghost{flex:0 0 auto;padding:10px 14px;font-size:.9rem;gap:6px;color:var(--muted)}
+form .form-actions .button-ghost:hover{color:#fff}
+@media(max-width:1023px){.floating-actions.is-form-page{display:none}}
 .field label{display:block;margin-bottom:6px;font-weight:700;font-size:.92rem}
 .field-control{position:relative;display:flex;align-items:center}
 .field-control input{margin:0!important;min-height:50px!important;border-radius:12px!important;border:1px solid #ffffff26!important;background:#060f22!important;transition:border-color .15s,box-shadow .15s}
@@ -202,7 +207,8 @@ input,select,textarea{font-size:16px}
 .method:hover{border-color:#ffffff4d}
 .pay-box{display:grid;gap:0;padding:4px 14px 12px;border-radius:14px;background:#060f22;border:1px solid #ffffff1a}
 .pay-box-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #ffffff12}
-.pay-box-row span:first-child{color:var(--muted)}
+.pay-box-row span:first-child{color:var(--muted);flex:none;overflow-wrap:normal}
+.pay-box-row>:last-child{text-align:right}
 .pay-box .field-hint{margin-top:10px}
 .pay-account{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}.pay-account code{font-weight:800;font-size:1rem;color:#fff}
 .checkout-summary{padding:20px;display:grid;gap:2px}

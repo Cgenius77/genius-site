@@ -38,7 +38,7 @@ function App() {
       {route === 'compte' && <MyAccount />}
       {route === 'paiement' && <Checkout />}
     </main>
-    <Footer /><BottomNav route={route} /><div className="floating-actions"><FontPicker /><button type="button" className="glass icon-button to-top" aria-label="Retour en haut" onClick={() => window.scrollTo({ top: 0 })}><ArrowUp size={19} aria-hidden="true" /></button><WhatsAppButton floating /></div>
+    <Footer /><BottomNav route={route} /><div className={`floating-actions ${['inscription', 'connexion', 'paiement'].includes(route) ? 'is-form-page' : ''}`}><FontPicker /><button type="button" className="glass icon-button to-top" aria-label="Retour en haut" onClick={() => window.scrollTo({ top: 0 })}><ArrowUp size={19} aria-hidden="true" /></button><WhatsAppButton floating /></div>
   </MotionConfig>
 }
 

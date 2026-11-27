@@ -111,9 +111,9 @@ export function SignUp() {
         {formError && <p className="form-error" role="alert">{formError}</p>}
 
         <div className="form-actions">
-          {step > 0 && <button type="button" className="button button-ghost" onClick={() => { setStep(step - 1); setFormError('') }} disabled={busy}><ArrowLeft size={18} aria-hidden="true" /> Retour</button>}
+          {step > 0 && <button type="button" className="button button-ghost" onClick={() => { setStep(step - 1); setFormError('') }} disabled={busy} aria-label="Étape précédente"><ArrowLeft size={16} aria-hidden="true" /> Retour</button>}
           <button className="button button-primary" type="submit" disabled={busy}>
-            {step < 2 ? <>Continuer <ArrowRight size={18} aria-hidden="true" /></> : busy ? 'Création du compte…' : 'Créer mon compte'}
+            {step < 2 ? <>Continuer <ArrowRight size={18} aria-hidden="true" /></> : busy ? 'Création…' : 'Créer mon compte'}
           </button>
         </div>
       </form>

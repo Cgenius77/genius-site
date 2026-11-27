@@ -109,7 +109,7 @@ function CheckoutFlow({ formationId }: { formationId: string }) {
           </div>}
 
           {step < 3 && <div className="form-actions">
-            {step > 0 && <button type="button" className="button button-ghost" onClick={() => go(step - 1)}><ArrowLeft size={18} aria-hidden="true" /> Retour</button>}
+            {step > 0 && <button type="button" className="button button-ghost" onClick={() => go(step - 1)} aria-label="Étape précédente"><ArrowLeft size={16} aria-hidden="true" /> Retour</button>}
             <button type="submit" className="button button-primary">{step === 2 ? 'Valider' : 'Continuer'} <ArrowRight size={18} aria-hidden="true" /></button>
           </div>}
           {step === 3 && <button type="button" className="button button-ghost" onClick={() => go(2)}><ArrowLeft size={18} aria-hidden="true" /> Modifier</button>}
