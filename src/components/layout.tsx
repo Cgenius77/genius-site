@@ -1,4 +1,5 @@
-import { ArrowUpRight, Instagram, Facebook, Home, Wallet, GraduationCap, HandCoins, MessageCircle } from 'lucide-react'
+import { ArrowUpRight, Instagram, Facebook, Home, Wallet, GraduationCap, HandCoins, MessageCircle, UserRound } from 'lucide-react'
+import { useAuth } from '../lib/auth'
 import { categories } from '../data/services'
 import { href, navLinks } from '../router'
 import type { Route } from '../router'
@@ -9,17 +10,23 @@ export function Navbar({ route }: { route: Route }) {
     <a href={href('accueil')} className="brand"><Logo /><span>GENIUS <small>AGENCY</small></span></a>
     <div className="desktop-nav">{navLinks.map(([label, target]) => <a key={target} href={href(target)} aria-current={route === target ? 'page' : undefined}>{label}</a>)}</div>
     <a className="button button-primary nav-cta" href={whatsapp()}>Réservez maintenant <ArrowUpRight size={16} aria-hidden="true" /></a>
+    <AccountButton />
     <a className="button button-primary nav-wa" href={whatsapp()} aria-label="Contacter Genius Agency sur WhatsApp"><MessageCircle size={18} aria-hidden="true" />WhatsApp</a>
   </nav></header>
 }
 
-const tabIcons: Record<Route, typeof Home> = { accueil: Home, services: Wallet, formations: GraduationCap, affiliation: HandCoins, contact: MessageCircle }
+function AccountButton() {
+  const { user } = useAuth()
+  return <a className="icon-button account-button" href={href(user ? 'compte' : 'connexion')} aria-label={user ? 'Mon compte' : 'Se connecter'} title={user ? 'Mon compte' : 'Se connecter'}><UserRound size={19} aria-hidden="true" /></a>
+}
+
+const tabIcons: Partial<Record<Route, typeof Home>> = { accueil: Home, services: Wallet, formations: GraduationCap, affiliation: HandCoins, contact: MessageCircle }
 
 // App-style bottom navigation for phones and tablets (hidden on desktop, where the top nav is shown).
 export function BottomNav({ route }: { route: Route }) {
   return <nav className="bottom-nav" aria-label="Navigation mobile">
     {navLinks.map(([label, target]) => {
-      const Icon = tabIcons[target]
+      const Icon = tabIcons[target] ?? Home
       return <a key={target} href={href(target)} aria-current={route === target ? 'page' : undefined}><Icon size={21} aria-hidden="true" /><span>{label}</span></a>
     })}
   </nav>

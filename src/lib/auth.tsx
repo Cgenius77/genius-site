@@ -1,0 +1,91 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
+import { createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth'
+import type { User } from 'firebase/auth'
+import { doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
+import { auth, db } from './firebase'
+
+export type Role = 'client' | 'agent' | 'admin'
+export type Profile = { fullName: string; phone: string; email: string; role: Role; referredBy: string | null; referralCode: string | null }
+
+type AuthState = { user: User | null; profile: Profile | null; loading: boolean }
+const AuthContext = createContext<AuthState>({ user: null, profile: null, loading: true })
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [state, setState] = useState<AuthState>({ user: null, profile: null, loading: Boolean(auth) })
+  useEffect(() => {
+    if (!auth || !db) return
+    const firestore = db
+    let stopProfile: (() => void) | undefined
+    const stopAuth = onAuthStateChanged(auth, user => {
+      stopProfile?.()
+      if (!user) { setState({ user: null, profile: null, loading: false }); return }
+      stopProfile = onSnapshot(doc(firestore, 'users', user.uid),
+        snap => setState({ user, profile: snap.exists() ? snap.data() as Profile : null, loading: false }),
+        () => setState({ user, profile: null, loading: false }))
+    })
+    return () => { stopProfile?.(); stopAuth() }
+  }, [])
+  return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>
+}
+
+export const useAuth = () => useContext(AuthContext)
+
+// ---------- Referral link (?ref=CODE) ----------
+const REF_KEY = 'genius-ref'
+
+export function captureReferral() {
+  const code = new URLSearchParams(window.location.search).get('ref')?.trim().toUpperCase()
+  if (!code || !/^[A-Z0-9-]{3,20}$/.test(code)) return
+  try { localStorage.setItem(REF_KEY, code) } catch { /* storage unavailable */ }
+}
+
+export function storedReferral() {
+  try { return localStorage.getItem(REF_KEY) } catch { return null }
+}
+
+// ---------- Actions ----------
+function requireFirebase() {
+  if (!auth || !db) throw new Error('firebase-not-configured')
+  return { auth, db }
+}
+
+export async function signUp({ fullName, phone, email, password }: { fullName: string; phone: string; email: string; password: string }) {
+  const { auth, db } = requireFirebase()
+  const { user } = await createUserWithEmailAndPassword(auth, email, password)
+  await updateProfile(user, { displayName: fullName })
+  let referredBy: string | null = null
+  const code = storedReferral()
+  if (code) {
+    const snap = await getDoc(doc(db, 'referralCodes', code)).catch(() => null)
+    referredBy = snap?.exists() ? String(snap.data().uid) : null
+  }
+  const profile = { fullName, phone, email, role: 'client', referredBy, referralCode: null, createdAt: serverTimestamp() }
+  try {
+    await setDoc(doc(db, 'users', user.uid), profile)
+  } catch {
+    // An invalid/stale referral code must not block the sign-up.
+    await setDoc(doc(db, 'users', user.uid), { ...profile, referredBy: null })
+  }
+  try { localStorage.removeItem(REF_KEY) } catch { /* ignore */ }
+}
+
+export const signIn = (email: string, password: string) => signInWithEmailAndPassword(requireFirebase().auth, email, password)
+export const signOutUser = () => signOut(requireFirebase().auth)
+export const resetPassword = (email: string) => sendPasswordResetEmail(requireFirebase().auth, email)
+
+export function authErrorMessage(error: unknown) {
+  const code = (error as { code?: string; message?: string })?.code ?? (error as Error)?.message
+  const messages: Record<string, string> = {
+    'firebase-not-configured': 'Les comptes ne sont pas encore activés sur ce site.',
+    'auth/email-already-in-use': 'Un compte existe déjà avec cet e-mail. Connectez-vous.',
+    'auth/invalid-email': 'Adresse e-mail invalide.',
+    'auth/weak-password': 'Le mot de passe doit contenir au moins 6 caractères.',
+    'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
+    'auth/user-not-found': 'Aucun compte avec cet e-mail.',
+    'auth/wrong-password': 'E-mail ou mot de passe incorrect.',
+    'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes.',
+    'auth/network-request-failed': 'Problème de connexion internet. Réessayez.',
+  }
+  return (code && messages[code]) || 'Une erreur est survenue. Réessayez.'
+}

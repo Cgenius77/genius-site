@@ -2,6 +2,7 @@ import { ArrowRight, ArrowUpRight, BadgeCheck, GraduationCap, HandCoins, LayoutD
 import { About, FAQ, Testimonials } from '../components/content'
 import { GlassCard, Logo, Section, whatsapp, WhatsAppButton } from '../components/ui'
 import { href, scrollToId } from '../router'
+import { firebaseReady } from '../lib/firebase'
 import type { Route } from '../router'
 
 const sections: { route: Route; icon: typeof Wallet; title: string; text: string; cta: string }[] = [
@@ -24,7 +25,9 @@ export function Home() {
         <h1 id="titre-principal">Propulsez votre business <em>dans le digital.</em></h1>
         <p>Recharges et paiements, marketing, design et formations : Genius Agency réunit tout ce qu’il faut pour faire avancer votre projet en Haïti.</p>
         <div className="hero-actions">
-          <button type="button" className="button button-primary" onClick={() => scrollToId('compte')}>Créer mon compte <UserPlus size={18} aria-hidden="true" /></button>
+          {firebaseReady
+            ? <a className="button button-primary" href={href('inscription')}>Créer mon compte <UserPlus size={18} aria-hidden="true" /></a>
+            : <button type="button" className="button button-primary" onClick={() => scrollToId('compte')}>Créer mon compte <UserPlus size={18} aria-hidden="true" /></button>}
           <WhatsAppButton>Écrire sur WhatsApp</WhatsAppButton>
         </div>
       </div>
@@ -42,11 +45,17 @@ export function Home() {
     <Section id="compte" label="VOTRE ESPACE" title="Créez votre compte Genius Agency" description="Un seul compte pour commander, suivre vos formations et gérer vos commissions d’agent.">
       <GlassCard className="account-card">
         <ul className="perk-list">{accountPerks.map(({ icon: Icon, text }) => <li key={text}><span className="tile-icon"><Icon aria-hidden="true" /></span>{text}</li>)}</ul>
-        <div className="account-actions">
-          <span className="soon-badge">Ouverture des comptes très bientôt</span>
-          <p>En attendant, notre équipe vous accompagne directement sur WhatsApp.</p>
-          <a className="button button-primary" href={whatsapp('Bonjour Genius Agency, je souhaite créer mon compte et être informé(e) de l’ouverture.')}>Être prévenu sur WhatsApp <ArrowUpRight size={18} aria-hidden="true" /></a>
-        </div>
+        {firebaseReady
+          ? <div className="account-actions">
+              <p>Inscription gratuite en moins d’une minute.</p>
+              <a className="button button-primary" href={href('inscription')}>Créer mon compte <UserPlus size={18} aria-hidden="true" /></a>
+              <a className="inline-link" href={href('connexion')}>J’ai déjà un compte</a>
+            </div>
+          : <div className="account-actions">
+              <span className="soon-badge">Ouverture des comptes très bientôt</span>
+              <p>En attendant, notre équipe vous accompagne directement sur WhatsApp.</p>
+              <a className="button button-primary" href={whatsapp('Bonjour Genius Agency, je souhaite créer mon compte et être informé(e) de l’ouverture.')}>Être prévenu sur WhatsApp <ArrowUpRight size={18} aria-hidden="true" /></a>
+            </div>}
       </GlassCard>
     </Section>
 

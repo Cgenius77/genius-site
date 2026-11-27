@@ -13,9 +13,13 @@ import { Home } from './pages/Home'
 import { Services } from './pages/Services'
 import { Formations } from './pages/Formations'
 import { Affiliation } from './pages/Affiliation'
+import { MyAccount, SignIn, SignUp } from './pages/Account'
+import { AuthProvider, captureReferral } from './lib/auth'
 import { scrollToId, useRoute } from './router'
 
-const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact' }
+const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte' }
+
+captureReferral()
 
 function App() {
   const route = useRoute()
@@ -28,9 +32,12 @@ function App() {
       {route === 'formations' && <Formations />}
       {route === 'affiliation' && <Affiliation />}
       {route === 'contact' && <><Contact /><FAQ /></>}
+      {route === 'inscription' && <SignUp />}
+      {route === 'connexion' && <SignIn />}
+      {route === 'compte' && <MyAccount />}
     </main>
     <Footer /><BottomNav route={route} /><div className="floating-actions"><FontPicker /><button type="button" className="glass icon-button to-top" aria-label="Retour en haut" onClick={() => window.scrollTo({ top: 0 })}><ArrowUp size={19} aria-hidden="true" /></button><WhatsAppButton floating /></div>
   </MotionConfig>
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>)
+createRoot(document.getElementById('root')!).render(<StrictMode><AuthProvider><App /></AuthProvider></StrictMode>)

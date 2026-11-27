@@ -1,0 +1,52 @@
+rules_version = '2';
+
+// Règ sekirite Firestore — Genius Agency.
+// Kole yo nan Console Firebase > Firestore Database > Règles > Publier.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function userDoc(uid) { return get(/databases/$(database)/documents/users/$(uid)); }
+    function isAdmin() { return signedIn() && userDoc(request.auth.uid).data.role == 'admin'; }
+
+    // A referrer must be an existing agent (or the admin).
+    function validReferrer(ref) {
+      return ref == null
+        || (ref is string && exists(/databases/$(database)/documents/users/$(ref))
+            && userDoc(ref).data.role in ['agent', 'admin']);
+    }
+
+    match /users/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // Self sign-up: always starts as a plain client, with no agent code,
+      // and the referrer can only be set once, here.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['fullName', 'phone', 'email', 'role', 'referredBy', 'referralCode', 'createdAt'])
+        && request.resource.data.role == 'client'
+        && request.resource.data.referralCode == null
+        && request.resource.data.fullName is string && request.resource.data.fullName.size() <= 100
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 32
+        && request.resource.data.createdAt == request.time
+        && validReferrer(request.resource.data.referredBy);
+
+      // Users may only edit their name and phone; role, referrer and code are admin-only.
+      allow update: if isAdmin()
+        || (signedIn() && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['fullName', 'phone']));
+
+      allow delete: if isAdmin();
+    }
+
+    // Agent code -> agent uid lookup, used while signing up with a referral link.
+    match /referralCodes/{code} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Everything else (orders, commissions, settings… added in phases 2–3): admin only for now.
+    match /{document=**} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
