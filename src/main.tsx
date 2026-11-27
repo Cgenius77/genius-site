@@ -26,6 +26,8 @@ captureReferral()
 function App() {
   const route = useRoute()
   useEffect(() => { document.title = `${titles[route]} | Genius Agency` }, [route])
+  // The admin area has its own layout, without the public navigation.
+  if (route === 'admin') return <Admin />
   return <MotionConfig reducedMotion="user">
     <button type="button" className="skip-link" onClick={() => scrollToId('contenu')}>Aller au contenu</button><Navbar route={route} />
     <main id="contenu" tabIndex={-1} key={route}>
@@ -38,7 +40,6 @@ function App() {
       {route === 'connexion' && <SignIn />}
       {route === 'compte' && <MyAccount />}
       {route === 'paiement' && <Checkout />}
-      {route === 'admin' && <Admin />}
     </main>
     <Footer /><BottomNav route={route} /><div className={`floating-actions ${['inscription', 'connexion', 'paiement'].includes(route) ? 'is-form-page' : ''}`}><FontPicker /><button type="button" className="glass icon-button to-top" aria-label="Retour en haut" onClick={() => window.scrollTo({ top: 0 })}><ArrowUp size={19} aria-hidden="true" /></button><WhatsAppButton floating /></div>
   </MotionConfig>

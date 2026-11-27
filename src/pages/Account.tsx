@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, AtSign, CheckCircle2, LayoutDashboard, Lock, LogOut, MailCheck, Phone, ShieldCheck, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, AtSign, CheckCircle2, Lock, LogOut, MailCheck, Phone, ShieldCheck, UserRound } from 'lucide-react'
 import { GlassCard, Section, whatsapp } from '../components/ui'
 import { AuthLayout, Field, PasswordField, Stepper, StrengthMeter } from '../components/forms'
 import { firebaseReady } from '../lib/firebase'
@@ -194,7 +194,6 @@ export function MyAccount() {
           <div><dt>Statut</dt><dd>{profile ? roleLabel[profile.role] : '—'}</dd></div>
           {profile?.referralCode && <div><dt>Code agent</dt><dd><code>{profile.referralCode}</code></dd></div>}
         </dl>
-        {profile?.role === 'admin' && <a className="button button-primary" href={href('admin')}><LayoutDashboard size={18} aria-hidden="true" /> Espace administrateur</a>}
         <button type="button" className="button button-glass" onClick={() => signOutUser()}><LogOut size={18} aria-hidden="true" /> Se déconnecter</button>
       </GlassCard>
       <GlassCard className="auth-card">

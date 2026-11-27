@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Check, Copy, MessageCircle, Save, X } from 'lucide-react'
+import type { FormEvent, ReactNode } from 'react'
+import { AtSign, Check, Copy, ExternalLink, Lock, LogOut, MessageCircle, Save, ShieldCheck, X } from 'lucide-react'
 import { formations } from '../data/formations'
 import { paymentMethods } from '../data/payments'
-import { GlassCard, Section, whatsapp } from '../components/ui'
-import { useAuth } from '../lib/auth'
+import { GlassCard, Logo, whatsapp } from '../components/ui'
+import { Field, PasswordField } from '../components/forms'
+import { authErrorMessage, signIn, signOutUser, useAuth } from '../lib/auth'
+import { firebaseReady } from '../lib/firebase'
 import { formatAmount, rejectOrder, saveCatalog, useAllOrders, useCatalog, validateOrder } from '../lib/store'
 import type { Catalog, Order, OrderStatus } from '../lib/store'
 import { StatusBadge } from './Account'
@@ -17,17 +20,89 @@ const filters: { id: OrderStatus | 'all'; label: string }[] = [
 export function Admin() {
   const { user, profile, loading } = useAuth()
   const [tab, setTab] = useState<Tab>('orders')
-  if (loading) return <Section id="admin" heading="h1" label="ADMINISTRATION" title="Espace administrateur"><p className="optional">Chargement…</p></Section>
-  if (!user || profile?.role !== 'admin') return <Section id="admin" heading="h1" label="ADMINISTRATION" title="Accès réservé" description="Cette page est réservée à l’administrateur de Genius Agency.">
-    <a className="button button-primary" href={href(user ? 'compte' : 'connexion')}>{user ? 'Retour à mon compte' : 'Se connecter'}</a>
-  </Section>
-  return <Section id="admin" heading="h1" label="ADMINISTRATION" title="Espace administrateur">
-    <div className="tabs" role="tablist">
-      <button role="tab" aria-selected={tab === 'orders'} className="tab" onClick={() => setTab('orders')}>Demandes</button>
-      <button role="tab" aria-selected={tab === 'settings'} className="tab" onClick={() => setTab('settings')}>Prix et paiements</button>
+  useEffect(() => {
+    // Keep the admin page out of search engines.
+    const meta = document.createElement('meta'); meta.name = 'robots'; meta.content = 'noindex, nofollow'
+    document.head.appendChild(meta)
+    return () => meta.remove()
+  }, [])
+
+  if (!firebaseReady) return <AdminGate><p className="auth-subtitle">Firebase n’est pas configuré.</p></AdminGate>
+  if (loading || (user && profile === undefined)) return <AdminGate><p className="auth-subtitle">Chargement…</p></AdminGate>
+  if (!user || profile?.role !== 'admin') return <AdminLogin />
+
+  return <div className="admin-app">
+    <header className="admin-bar">
+      <div className="admin-bar-brand"><Logo /><span>Administration</span></div>
+      <div className="admin-bar-actions">
+        <span className="admin-user">{user.email}</span>
+        <a className="button button-ghost admin-small" href={href('accueil')} target="_blank" rel="noopener"><ExternalLink size={15} aria-hidden="true" /> Voir le site</a>
+        <button type="button" className="button button-ghost admin-small" onClick={() => signOutUser()}><LogOut size={15} aria-hidden="true" /> Déconnexion</button>
+      </div>
+    </header>
+    <main className="admin-main shell" id="contenu">
+      <h1 className="checkout-title">Tableau de bord</h1>
+      <div className="tabs" role="tablist">
+        <button role="tab" aria-selected={tab === 'orders'} className="tab" onClick={() => setTab('orders')}>Demandes</button>
+        <button role="tab" aria-selected={tab === 'settings'} className="tab" onClick={() => setTab('settings')}>Prix et paiements</button>
+      </div>
+      {tab === 'orders' ? <Orders adminUid={user.uid} /> : <Settings />}
+    </main>
+  </div>
+}
+
+function AdminGate({ children }: { children: ReactNode }) {
+  return <div className="admin-login">
+    <div className="admin-login-card">
+      <div className="admin-login-badge"><ShieldCheck size={26} aria-hidden="true" /></div>
+      <p className="admin-login-kicker">GENIUS AGENCY</p>
+      <h1>Administration</h1>
+      {children}
     </div>
-    {tab === 'orders' ? <Orders adminUid={user.uid} /> : <Settings />}
-  </Section>
+  </div>
+}
+
+function AdminLogin() {
+  const { user, profile } = useAuth()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [attempted, setAttempted] = useState(false)
+
+  // Signed in from this form but the account is not an admin: refuse and sign out.
+  useEffect(() => {
+    if (attempted && user && profile !== undefined && profile?.role !== 'admin') {
+      setError('Ce compte n’a pas accès à l’administration.')
+      setAttempted(false)
+      void signOutUser()
+    }
+  }, [attempted, user, profile])
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (!email.trim() || !password) { setError('Saisissez votre e-mail et votre mot de passe.'); return }
+    setBusy(true); setError('')
+    try { await signIn(email.trim(), password); setAttempted(true) }
+    catch (e) { setError(authErrorMessage(e)) }
+    finally { setBusy(false) }
+  }
+
+  // A regular customer who is already signed in on the public site.
+  if (user && !attempted && profile !== undefined && profile?.role !== 'admin') return <AdminGate>
+    <p className="auth-subtitle">Vous êtes connecté avec un compte client ({user.email}). Déconnectez-vous pour accéder à l’administration.</p>
+    <button type="button" className="button button-primary button-block" onClick={() => signOutUser()}>Se déconnecter</button>
+  </AdminGate>
+
+  return <AdminGate>
+    <p className="auth-subtitle">Accès réservé à l’équipe Genius Agency.</p>
+    <form className="auth-form" onSubmit={submit} noValidate>
+      <Field label="E-mail" name="admin-email" icon={AtSign} type="email" autoComplete="username" value={email} onChange={e => setEmail(e.currentTarget.value)} autoFocus />
+      <PasswordField label="Mot de passe" name="admin-password" icon={Lock} autoComplete="current-password" value={password} onChange={e => setPassword(e.currentTarget.value)} />
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button className="button button-primary button-block" type="submit" disabled={busy}>{busy ? 'Connexion…' : 'Accéder au tableau de bord'}</button>
+    </form>
+  </AdminGate>
 }
 
 function Orders({ adminUid }: { adminUid: string }) {

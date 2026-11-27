@@ -8,7 +8,8 @@ import { auth, db } from './firebase'
 export type Role = 'client' | 'agent' | 'admin'
 export type Profile = { fullName: string; phone: string; email: string; role: Role; referredBy: string | null; referralCode: string | null }
 
-type AuthState = { user: User | null; profile: Profile | null; loading: boolean }
+// profile: undefined = still loading for this user, null = no profile document.
+type AuthState = { user: User | null; profile: Profile | null | undefined; loading: boolean }
 const AuthContext = createContext<AuthState>({ user: null, profile: null, loading: true })
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -20,6 +21,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const stopAuth = onAuthStateChanged(auth, user => {
       stopProfile?.()
       if (!user) { setState({ user: null, profile: null, loading: false }); return }
+      setState({ user, profile: undefined, loading: false })
       let repaired = false
       stopProfile = onSnapshot(doc(firestore, 'users', user.uid),
         snap => {
