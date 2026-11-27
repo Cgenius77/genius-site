@@ -20,8 +20,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const stopAuth = onAuthStateChanged(auth, user => {
       stopProfile?.()
       if (!user) { setState({ user: null, profile: null, loading: false }); return }
+      let repaired = false
       stopProfile = onSnapshot(doc(firestore, 'users', user.uid),
-        snap => setState({ user, profile: snap.exists() ? snap.data() as Profile : null, loading: false }),
+        snap => {
+          setState({ user, profile: snap.exists() ? snap.data() as Profile : null, loading: false })
+          if (!snap.exists() && !repaired) { repaired = true; void repairProfile(user) }
+        },
         () => setState({ user, profile: null, loading: false }))
     })
     return () => { stopProfile?.(); stopAuth() }
@@ -30,6 +34,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export const useAuth = () => useContext(AuthContext)
+
+// ---------- Missing profile repair ----------
+const PENDING_KEY = 'genius-pending-profile'
+
+async function repairProfile(user: User) {
+  if (!db) return
+  let saved: { fullName?: string; phone?: string } = {}
+  try { saved = JSON.parse(localStorage.getItem(`${PENDING_KEY}-${user.uid}`) ?? '{}') } catch { /* ignore */ }
+  try {
+    await setDoc(doc(db, 'users', user.uid), {
+      fullName: (saved.fullName ?? user.displayName ?? '').slice(0, 100), phone: (saved.phone ?? '').slice(0, 32),
+      email: user.email ?? '', role: 'client', referredBy: null, referralCode: null, createdAt: serverTimestamp(),
+    })
+    localStorage.removeItem(`${PENDING_KEY}-${user.uid}`)
+  } catch { /* database still unavailable: retried on next sign-in */ }
+}
+
+// ---------- Return after sign-in (e.g. back to a checkout) ----------
+const RETURN_KEY = 'genius-return-to'
+export function rememberReturn(hash: string) { try { sessionStorage.setItem(RETURN_KEY, hash) } catch { /* ignore */ } }
+export function takeReturn(fallback: string) {
+  try { const value = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY); return value?.startsWith('#/') ? value : fallback } catch { return fallback }
+}
 
 // ---------- Referral link (?ref=CODE) ----------
 const REF_KEY = 'genius-ref'
@@ -65,7 +92,12 @@ export async function signUp({ fullName, phone, email, password }: { fullName: s
     await setDoc(doc(db, 'users', user.uid), profile)
   } catch {
     // An invalid/stale referral code must not block the sign-up.
-    await setDoc(doc(db, 'users', user.uid), { ...profile, referredBy: null })
+    try { await setDoc(doc(db, 'users', user.uid), { ...profile, referredBy: null }) }
+    catch {
+      // The account exists but the profile could not be saved (e.g. database unavailable):
+      // keep it locally and let AuthProvider retry on the next session.
+      try { localStorage.setItem(`${PENDING_KEY}-${user.uid}`, JSON.stringify({ fullName, phone })) } catch { /* ignore */ }
+    }
   }
   try { localStorage.removeItem(REF_KEY) } catch { /* ignore */ }
 }
@@ -86,6 +118,8 @@ export function authErrorMessage(error: unknown) {
     'auth/wrong-password': 'E-mail ou mot de passe incorrect.',
     'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes.',
     'auth/network-request-failed': 'Problème de connexion internet. Réessayez.',
+    'auth/configuration-not-found': 'Les inscriptions ne sont pas encore activées. Réessayez plus tard.',
+    'auth/operation-not-allowed': 'Les inscriptions ne sont pas encore activées. Réessayez plus tard.',
   }
   return (code && messages[code]) || 'Une erreur est survenue. Réessayez.'
 }

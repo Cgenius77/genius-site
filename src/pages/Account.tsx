@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, AtSign, Lock, LogOut, MailCheck, Phone, ShieldCheck, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, AtSign, CheckCircle2, LayoutDashboard, Lock, LogOut, MailCheck, Phone, ShieldCheck, UserRound } from 'lucide-react'
 import { GlassCard, Section, whatsapp } from '../components/ui'
 import { AuthLayout, Field, PasswordField, Stepper, StrengthMeter } from '../components/forms'
 import { firebaseReady } from '../lib/firebase'
-import { authErrorMessage, resetPassword, signIn, signOutUser, signUp, storedReferral, useAuth } from '../lib/auth'
+import { authErrorMessage, resetPassword, signIn, signOutUser, signUp, storedReferral, takeReturn, useAuth } from '../lib/auth'
+import { useMyEnrollments, useMyOrders } from '../lib/store'
+import type { OrderStatus } from '../lib/store'
 import { href } from '../router'
 
 const roleLabel = { client: 'Client', agent: 'Agent affilié', admin: 'Administrateur' }
@@ -66,7 +68,7 @@ export function SignUp() {
     setBusy(true); setFormError('')
     try {
       await signUp({ fullName: data.fullName.trim(), phone: data.phone.trim(), email: data.email.trim(), password: data.password })
-      window.location.hash = href('compte')
+      window.location.hash = takeReturn(href('compte'))
     } catch (error) {
       const message = authErrorMessage(error)
       setFormError(message)
@@ -135,7 +137,7 @@ export function SignIn() {
     event.preventDefault()
     if (!emailPattern.test(email.trim()) || !password) { setError('Saisissez votre e-mail et votre mot de passe.'); return }
     setBusy(true); setError('')
-    try { await signIn(email.trim(), password); window.location.hash = href('compte') }
+    try { await signIn(email.trim(), password); window.location.hash = takeReturn(href('compte')) }
     catch (e) { setError(authErrorMessage(e)) }
     finally { setBusy(false) }
   }
@@ -166,8 +168,15 @@ export function SignIn() {
 }
 
 // ---------- My account ----------
+const statusLabel: Record<OrderStatus, string> = { pending: 'En vérification', paid: 'Validée', rejected: 'Refusée' }
+export function StatusBadge({ status }: { status: OrderStatus }) {
+  return <span className={`status status-${status}`}>{statusLabel[status]}</span>
+}
+
 export function MyAccount() {
   const { user, profile, loading } = useAuth()
+  const { orders } = useMyOrders(user?.uid)
+  const enrollments = useMyEnrollments(user?.uid)
   if (!firebaseReady) return <AuthLayout title="Mon compte" subtitle=""><NotConfigured /></AuthLayout>
   if (loading) return <Section id="compte" heading="h1" label="VOTRE ESPACE" title="Mon compte"><p className="optional">Chargement…</p></Section>
   if (!user) return <AuthLayout title="Mon compte" subtitle="Connectez-vous pour accéder à votre espace.">
@@ -185,13 +194,25 @@ export function MyAccount() {
           <div><dt>Statut</dt><dd>{profile ? roleLabel[profile.role] : '—'}</dd></div>
           {profile?.referralCode && <div><dt>Code agent</dt><dd><code>{profile.referralCode}</code></dd></div>}
         </dl>
+        {profile?.role === 'admin' && <a className="button button-primary" href={href('admin')}><LayoutDashboard size={18} aria-hidden="true" /> Espace administrateur</a>}
         <button type="button" className="button button-glass" onClick={() => signOutUser()}><LogOut size={18} aria-hidden="true" /> Se déconnecter</button>
       </GlassCard>
       <GlassCard className="auth-card">
         <span className="tile-icon"><ShieldCheck aria-hidden="true" /></span>
-        <h3>Mes commandes et formations</h3>
-        <p>Le suivi de vos commandes et l’accès à vos formations arrivent très bientôt dans cet espace.</p>
+        <h3>Mes formations</h3>
+        {enrollments.length
+          ? <ul className="mini-list">{enrollments.map(e => <li key={e.id}><CheckCircle2 size={16} aria-hidden="true" />{e.formationName}</li>)}</ul>
+          : <p>Aucune formation active pour le moment.</p>}
         <a className="text-link" href={href('formations')}>Voir les formations <ArrowRight size={15} aria-hidden="true" /></a>
+      </GlassCard>
+      <GlassCard className="auth-card orders-card">
+        <h3>Mes demandes</h3>
+        {orders === null ? <p>Chargement…</p> : orders.length === 0 ? <p>Aucune demande pour le moment.</p> :
+          <ul className="order-list">{orders.map(order => <li key={order.id}>
+            <div><strong>{order.itemName}</strong><small>N° {order.id.slice(0, 8).toUpperCase()} · {order.method}{order.createdAt ? ` · ${order.createdAt.toDate().toLocaleDateString('fr-FR')}` : ''}</small>
+              {order.status === 'rejected' && order.rejectReason && <small className="reject-reason">{order.rejectReason}</small>}</div>
+            <StatusBadge status={order.status} />
+          </li>)}</ul>}
       </GlassCard>
     </div>
   </Section>

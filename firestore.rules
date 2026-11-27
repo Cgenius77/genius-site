@@ -44,7 +44,35 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Everything else (orders, commissions, settings… added in phases 2–3): admin only for now.
+    // Public catalog: prices and payment numbers shown on the site.
+    match /settings/catalog {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Orders: a signed-in user creates their own pending order; only the admin validates/refuses.
+    // referredBy is copied from the user's profile so it cannot be forged (used for commissions in phase 3).
+    match /orders/{orderId} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'userName', 'userPhone', 'userEmail', 'referredBy', 'kind', 'itemId', 'itemName', 'amount', 'currency', 'method', 'reference', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.kind == 'formation'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.referredBy == userDoc(request.auth.uid).data.referredBy
+        && request.resource.data.reference is string && request.resource.data.reference.size() <= 80
+        && request.resource.data.userName is string && request.resource.data.userName.size() <= 100;
+      allow update, delete: if isAdmin();
+    }
+
+    // Access to a formation, granted by the admin when an order is validated.
+    match /enrollments/{enrollmentId} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow write: if isAdmin();
+    }
+
+    // Everything else (commissions, withdrawals… added in phase 3): admin only for now.
     match /{document=**} {
       allow read, write: if isAdmin();
     }

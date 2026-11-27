@@ -15,10 +15,11 @@ import { Formations } from './pages/Formations'
 import { Affiliation } from './pages/Affiliation'
 import { MyAccount, SignIn, SignUp } from './pages/Account'
 import { Checkout } from './pages/Checkout'
+import { Admin } from './pages/Admin'
 import { AuthProvider, captureReferral } from './lib/auth'
 import { scrollToId, useRoute } from './router'
 
-const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation' }
+const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', admin: 'Administration' }
 
 captureReferral()
 
@@ -37,6 +38,7 @@ function App() {
       {route === 'connexion' && <SignIn />}
       {route === 'compte' && <MyAccount />}
       {route === 'paiement' && <Checkout />}
+      {route === 'admin' && <Admin />}
     </main>
     <Footer /><BottomNav route={route} /><div className={`floating-actions ${['inscription', 'connexion', 'paiement'].includes(route) ? 'is-form-page' : ''}`}><FontPicker /><button type="button" className="glass icon-button to-top" aria-label="Retour en haut" onClick={() => window.scrollTo({ top: 0 })}><ArrowUp size={19} aria-hidden="true" /></button><WhatsAppButton floating /></div>
   </MotionConfig>

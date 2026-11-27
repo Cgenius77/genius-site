@@ -16,34 +16,34 @@ Legend: ✅ fini · 🔄 an kou · ⬜ poko kòmanse · 👤 se ou menm ki pou f
 
 ---
 
-## Faz 1 — Kont itilizatè (1–2 jou)
+## Faz 1 — Kont itilizatè (kòd fini ✅ — rete tès)
 
 **Objektif:** moun ka kreye kont, konekte, epi lyen ajan an anrejistre kiyès ki mennen yo.
 
 - 👤 ⬜ Kreye pwojè Firebase la epi voye konfigirasyon an (gade "Etap Firebase" anba a)
-- ⬜ Konekte sit la ak Firebase
-- ⬜ Paj **Inscription** (non, telefòn, imèl, modpas)
-- ⬜ Paj **Connexion** + "Modpas bliye"
-- ⬜ Paj **Mon compte** (pwofil, dekoneksyon)
-- ⬜ Lyen ajan: `…/?ref=KOD` sonje ajan an pandan enskripsyon an
-- ⬜ Règ sekirite Firestore (yon moun pa ka chanje wòl li ni ajan ki mennen l)
+- ✅ Konekte sit la ak Firebase
+- ✅ Paj **Inscription** (non, telefòn, imèl, modpas)
+- ✅ Paj **Connexion** + "Modpas bliye"
+- ✅ Paj **Mon compte** (pwofil, dekoneksyon)
+- ✅ Lyen ajan: `…/?ref=KOD` sonje ajan an pandan enskripsyon an
+- ✅ Règ sekirite Firestore (yon moun pa ka chanje wòl li ni ajan ki mennen l)
 - ⬜ Kont admin pou ou menm
 
 **Fini lè:** ou ka kreye yon kont sou telefòn ou, konekte, epi wè pwofil ou.
 
 ---
 
-## Faz 2 — Kòmand ak peman manyèl (2 jou)
+## Faz 2 — Kòmand ak peman manyèl (kòd fini ✅ — rete tès)
 
 **Objektif:** peman fòmasyon yo pase sou sit la olye de WhatsApp.
 
-- ⬜ Pri fòmasyon yo ak nimewo peman yo nan baz done a (ou chanje yo san manyen kòd)
-- ⬜ Moun nan peye → antre ID tranzaksyon + foto prèv (opsyonèl)
-- ⬜ "Mon compte": lis kòmand ak estati (an atant / valide / refize)
-- ⬜ Paj **Admin**: lis kòmand an atant → **Valide** / **Refize**
-- ⬜ Lè ou valide: moun nan jwenn aksè fòmasyon an otomatikman
+- ✅ Pri fòmasyon yo ak nimewo peman yo nan baz done a (ou chanje yo san manyen kòd)
+- ✅ Moun nan peye → antre ID tranzaksyon (foto prèv: pita)
+- ✅ "Mon compte": lis kòmand ak estati (an atant / valide / refize)
+- ✅ Paj **Admin**: lis kòmand an atant → **Valide** / **Refize**
+- ✅ Lè ou valide: moun nan jwenn aksè fòmasyon an otomatikman
 - ⬜ Notifikasyon pou ou lè gen nouvo kòmand (WhatsApp/imèl — pou detèmine)
-- 👤 ⬜ Pri fòmasyon yo + nimewo MonCash/NatCash
+- 👤 ⬜ Antre pri fòmasyon yo + nimewo MonCash/NatCash nan **Admin → Prix et paiements**
 
 **Fini lè:** yon moun peye yon fòmasyon, ou valide l nan admin, li wè fòmasyon an nan kont li.
 
