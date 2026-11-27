@@ -14,10 +14,11 @@ import { Services } from './pages/Services'
 import { Formations } from './pages/Formations'
 import { Affiliation } from './pages/Affiliation'
 import { MyAccount, SignIn, SignUp } from './pages/Account'
+import { Checkout } from './pages/Checkout'
 import { AuthProvider, captureReferral } from './lib/auth'
 import { scrollToId, useRoute } from './router'
 
-const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte' }
+const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation' }
 
 captureReferral()
 
@@ -35,6 +36,7 @@ function App() {
       {route === 'inscription' && <SignUp />}
       {route === 'connexion' && <SignIn />}
       {route === 'compte' && <MyAccount />}
+      {route === 'paiement' && <Checkout />}
     </main>
     <Footer /><BottomNav route={route} /><div className="floating-actions"><FontPicker /><button type="button" className="glass icon-button to-top" aria-label="Retour en haut" onClick={() => window.scrollTo({ top: 0 })}><ArrowUp size={19} aria-hidden="true" /></button><WhatsAppButton floating /></div>
   </MotionConfig>
