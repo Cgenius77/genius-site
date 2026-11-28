@@ -15,7 +15,7 @@ import { Formations } from './pages/Formations'
 import { Affiliation } from './pages/Affiliation'
 import { SignIn, SignUp } from './pages/Account'
 import { Dashboard } from './pages/Dashboard'
-import { ForgotPassword, ResetPassword } from './pages/Password'
+import { ForgotPassword, ResetPassword, VerifyEmail } from './pages/Password'
 import { captureResetLink } from './lib/account'
 import { Checkout } from './pages/Checkout'
 import { FormationDetail } from './pages/FormationDetail'
@@ -23,7 +23,7 @@ import { Course } from './pages/Course'
 import { AuthProvider, captureReferral } from './lib/auth'
 import { scrollToId, useRoute } from './router'
 
-const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours' }
+const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', verification: 'Vérification de l’e-mail' }
 
 captureReferral()
 captureResetLink()
@@ -44,6 +44,7 @@ function App() {
       {route === 'compte' && <Dashboard />}
       {route === 'mot-de-passe-oublie' && <ForgotPassword />}
       {route === 'reinitialiser' && <ResetPassword />}
+      {route === 'verification' && <VerifyEmail />}
       {route === 'paiement' && <Checkout />}
       {route === 'formation' && <FormationDetail />}
       {route === 'cours' && <Course />}

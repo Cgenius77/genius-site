@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { confirmPasswordReset, EmailAuthProvider, reauthenticateWithCredential, sendEmailVerification, updatePassword, updateProfile, verifyPasswordResetCode } from 'firebase/auth'
+import { applyActionCode, confirmPasswordReset, EmailAuthProvider, reauthenticateWithCredential, sendEmailVerification, updatePassword, updateProfile, verifyPasswordResetCode } from 'firebase/auth'
 import { doc, onSnapshot, updateDoc } from 'firebase/firestore'
 import { auth, db } from './firebase'
 
@@ -49,14 +49,29 @@ export async function sendVerification() {
 // code with Firebase and lets the user choose a new password.
 const RESET_KEY = 'genius-reset-code'
 
-// Called once at startup: picks up ?mode=resetPassword&oobCode=… added by Firebase to the link.
+const VERIFY_KEY = 'genius-verify-code'
+
+// Called once at startup: picks up ?mode=…&oobCode=… that Firebase adds to e-mail links
+// (password reset and e-mail verification) once the site is set as the action URL.
 export function captureResetLink() {
   const params = new URLSearchParams(window.location.search)
   const code = params.get('oobCode')
-  if (params.get('mode') !== 'resetPassword' || !code) return
-  try { sessionStorage.setItem(RESET_KEY, code) } catch { /* ignore */ }
-  // Clean the address bar (the code must not stay in history) and open the reset page.
-  window.history.replaceState(null, '', `${window.location.pathname}#/reinitialiser`)
+  const mode = params.get('mode')
+  if (!code || (mode !== 'resetPassword' && mode !== 'verifyEmail')) return
+  try { sessionStorage.setItem(mode === 'resetPassword' ? RESET_KEY : VERIFY_KEY, code) } catch { /* ignore */ }
+  // Clean the address bar (the code must not stay in history) and open the matching page.
+  window.history.replaceState(null, '', `${window.location.pathname}#/${mode === 'resetPassword' ? 'reinitialiser' : 'verification'}`)
+}
+
+export function storedVerifyCode() {
+  try { return sessionStorage.getItem(VERIFY_KEY) } catch { return null }
+}
+
+export async function applyVerifyCode(code: string) {
+  if (!auth) throw new Error('firebase-not-configured')
+  await applyActionCode(auth, code)
+  try { sessionStorage.removeItem(VERIFY_KEY) } catch { /* ignore */ }
+  await auth.currentUser?.reload().catch(() => undefined)
 }
 
 export function storedResetCode() {

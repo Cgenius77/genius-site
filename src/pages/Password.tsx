@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { ArrowLeft, AtSign, CheckCircle2, KeyRound, Lock, MailCheck } from 'lucide-react'
 import { AuthLayout, Field, PasswordField, StrengthMeter } from '../components/forms'
 import { authErrorMessage, resetPassword } from '../lib/auth'
-import { applyResetCode, checkResetCode, storedResetCode } from '../lib/account'
+import { applyResetCode, applyVerifyCode, checkResetCode, storedResetCode, storedVerifyCode } from '../lib/account'
 import { href } from '../router'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -45,6 +45,28 @@ export function ForgotPassword() {
           </form>
           <p className="auth-switch"><a href={href('connexion')}><ArrowLeft size={14} aria-hidden="true" /> Retour à la connexion</a></p>
         </>}
+  </AuthLayout>
+}
+
+// Opened from the "verify your e-mail" link.
+export function VerifyEmail() {
+  const [code] = useState(() => storedVerifyCode() ?? '')
+  const [status, setStatus] = useState<'checking' | 'done' | 'invalid'>(code ? 'checking' : 'invalid')
+  const [error, setError] = useState('')
+  useEffect(() => {
+    if (!code) return
+    applyVerifyCode(code).then(() => setStatus('done')).catch(e => { setError(authErrorMessage(e)); setStatus('invalid') })
+  }, [code])
+  return <AuthLayout title="Vérification de l’e-mail" subtitle="Confirmation de votre adresse e-mail.">
+    {status === 'checking' && <p className="auth-subtitle">Vérification en cours…</p>}
+    {status === 'done' && <div className="auth-card-body">
+      <p className="form-success" role="status"><CheckCircle2 size={16} aria-hidden="true" /> Adresse e-mail vérifiée</p>
+      <a className="button button-primary button-block" href={href('compte')}>Accéder à mon compte</a>
+    </div>}
+    {status === 'invalid' && <div className="auth-card-body">
+      <p className="form-error" role="alert">{error || 'Lien de vérification absent ou incomplet. Ouvrez le lien reçu par e-mail.'}</p>
+      <a className="button button-primary button-block" href={href('compte')}>Mon compte</a>
+    </div>}
   </AuthLayout>
 }
 
