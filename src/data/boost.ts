@@ -32,6 +32,8 @@ const facebookPlans: BoostPlan[] = [
 ]
 
 // Tarifs journaliers TikTok (prix pour 24 heures). Plusieurs jours = prix × nombre de jours.
+// Les fourchettes suivent une règle constante : minimum = prix × 8 − 1 000 ;
+// maximum = prix × 160 / 11 (≈ 14,55 vues par gourde), arrondi à l'unité inférieure.
 const tiktokDaily: BoostOption[] = [
   { views: '3 000 à 7 272', price: 500 },
   { views: '5 000 à 10 909', price: 750 },
@@ -39,7 +41,7 @@ const tiktokDaily: BoostOption[] = [
   { views: '9 000 à 18 181', price: 1250 },
   { views: '11 000 à 21 818', price: 1500 },
   { views: '15 000 à 29 090', price: 2000 },
-  { views: '17 000 à 22 721', price: 2250 }, // À VÉRIFIER : valeur reçue telle quelle (32 721 ?)
+  { views: '17 000 à 32 727', price: 2250 },
   { views: '19 000 à 36 363', price: 2500 },
 ]
 
