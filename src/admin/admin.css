@@ -69,3 +69,6 @@
 .fm-preview{max-width:480px}
 .fm-promo{margin-left:6px;padding:1px 6px;border-radius:99px;background:#22c55e;color:#03210f;font-weight:900;font-size:.7rem}
 .fm-promo-box legend{display:inline-flex;align-items:center;gap:6px}
+.pm-form{max-width:640px}
+.pm-logo-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.pm-color{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.85rem;color:#8ea0bd}.pm-color input{width:36px;height:28px;padding:0;border:0;background:none}

@@ -1,40 +1,10 @@
 import { useEffect, useState } from 'react'
-import { addDoc, collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
+import { addDoc, collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, updateDoc, where, writeBatch } from 'firebase/firestore'
 import type { Timestamp } from 'firebase/firestore'
 import { db } from './firebase'
-import { paymentMethods } from '../data/payments'
-import type { PaymentMethod } from '../data/payments'
-
-// ---------- Catalog (payment accounts), editable from the admin page ----------
-// Stored in settings/catalog. Formation prices now live in the formations collection.
-export type Catalog = {
-  payments: Record<string, { account: string; holder: string }>
-}
-
-const emptyCatalog: Catalog = { payments: {} }
-
-export function useCatalog() {
-  const [catalog, setCatalog] = useState<Catalog>(emptyCatalog)
-  useEffect(() => {
-    if (!db) return
-    return onSnapshot(doc(db, 'settings', 'catalog'),
-      snap => setCatalog({ ...emptyCatalog, ...(snap.data() as Partial<Catalog> | undefined) }),
-      () => setCatalog(emptyCatalog))
-  }, [])
-  return catalog
-}
 
 export function formatAmount(amount: number | null, currency = 'HTG') {
   return amount === null ? 'Prix à confirmer' : `${amount.toLocaleString('fr-FR')} ${currency}`
-}
-
-export function methodsWithAccounts(catalog: Catalog): PaymentMethod[] {
-  return paymentMethods.map(m => ({ ...m, account: catalog.payments[m.id]?.account || m.account, holder: catalog.payments[m.id]?.holder || m.holder }))
-}
-
-export async function saveCatalog(catalog: Catalog) {
-  if (!db) throw new Error('firebase-not-configured')
-  await setDoc(doc(db, 'settings', 'catalog'), catalog)
 }
 
 // ---------- Orders ----------

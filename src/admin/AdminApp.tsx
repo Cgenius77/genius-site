@@ -1,23 +1,24 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { AtSign, Check, Copy, ExternalLink, Lock, LogOut, MessageCircle, Save, ShieldCheck, X } from 'lucide-react'
-import { paymentMethods } from '../data/payments'
+import { AtSign, Check, Copy, ExternalLink, Lock, LogOut, MessageCircle, ShieldCheck, X } from 'lucide-react'
 import { GlassCard, Logo, whatsapp } from '../components/ui'
 import { Field, PasswordField } from '../components/forms'
 import { authErrorMessage, signIn, signOutUser, useAuth } from '../lib/auth'
 import { db, firebaseReady } from '../lib/firebase'
 import { doc, getDoc } from 'firebase/firestore'
-import { formatAmount, rejectOrder, saveCatalog, useAllOrders, useCatalog, validateOrder } from '../lib/store'
-import type { Catalog, Order, OrderStatus } from '../lib/store'
+import { formatAmount, rejectOrder, useAllOrders, validateOrder } from '../lib/store'
+import type { Order, OrderStatus } from '../lib/store'
 import { StatusBadge } from '../components/status'
 import { GalleryManager } from './GalleryManager'
 import { ClientsManager } from './ClientsManager'
 import { FormationsManager } from './FormationsManager'
+import { PaymentMethodsManager } from './PaymentMethodsManager'
+import { DepositsManager } from './DepositsManager'
 
 // Public customer site, opened from the admin bar.
 const PUBLIC_SITE_URL = import.meta.env.DEV ? 'http://localhost:5173/' : 'https://genius-agency-dd98a.web.app/'
 
-type Tab = 'orders' | 'formations' | 'clients' | 'settings' | 'gallery'
+type Tab = 'orders' | 'deposits' | 'formations' | 'clients' | 'settings' | 'gallery'
 const filters: { id: OrderStatus | 'all'; label: string }[] = [
   { id: 'pending', label: 'À vérifier' }, { id: 'paid', label: 'Validées' }, { id: 'rejected', label: 'Refusées' }, { id: 'all', label: 'Toutes' },
 ]
@@ -69,12 +70,13 @@ export function Admin() {
       <h1 className="checkout-title">Tableau de bord</h1>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'orders'} className="tab" onClick={() => setTab('orders')}>Demandes</button>
+        <button role="tab" aria-selected={tab === 'deposits'} className="tab" onClick={() => setTab('deposits')}>Dépôts</button>
         <button role="tab" aria-selected={tab === 'formations'} className="tab" onClick={() => setTab('formations')}>Formations</button>
         <button role="tab" aria-selected={tab === 'clients'} className="tab" onClick={() => setTab('clients')}>Clients et soldes</button>
-        <button role="tab" aria-selected={tab === 'settings'} className="tab" onClick={() => setTab('settings')}>Informations de paiement</button>
+        <button role="tab" aria-selected={tab === 'settings'} className="tab" onClick={() => setTab('settings')}>Moyens de paiement</button>
         <button role="tab" aria-selected={tab === 'gallery'} className="tab" onClick={() => setTab('gallery')}>Galerie</button>
       </div>
-      {tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'formations' ? <FormationsManager /> : tab === 'clients' ? <ClientsManager /> : tab === 'settings' ? <Settings /> : <GalleryManager />}
+      {tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'formations' ? <FormationsManager /> : tab === 'clients' ? <ClientsManager /> : tab === 'settings' ? <PaymentMethodsManager /> : tab === 'deposits' ? <DepositsManager adminUid={user.uid} /> : <GalleryManager />}
     </main>
   </div>
 }
@@ -173,37 +175,4 @@ function Orders({ adminUid }: { adminUid: string }) {
         </div>}
       </GlassCard>)}</div>}
   </>
-}
-
-function Settings() {
-  const catalog = useCatalog()
-  const [draft, setDraft] = useState<Catalog>(catalog)
-  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
-  useEffect(() => setDraft(catalog), [catalog])
-
-  const setPayment = (id: string, key: 'account' | 'holder', value: string) => setDraft(d => ({ ...d, payments: { ...d.payments, [id]: { account: d.payments[id]?.account ?? '', holder: d.payments[id]?.holder ?? '', [key]: value } } }))
-
-  const save = async () => {
-    setState('saving')
-    try { await saveCatalog(draft); setState('saved') } catch { setState('error') }
-  }
-
-  return <div className="settings-grid">
-    <GlassCard className="auth-card">
-      <h3>Moyens de paiement</h3>
-      <p className="field-hint">Numéros et adresses affichés aux clients au moment de payer.</p>
-      {paymentMethods.map(m => <fieldset className="pay-fieldset" key={m.id}>
-        <legend>{m.name}</legend>
-        <div className="field"><label htmlFor={`acc-${m.id}`}>{m.id === 'usdt' ? 'Adresse du portefeuille' : m.id === 'paypal' ? 'E-mail PayPal' : 'Numéro'}</label>
-          <div className="field-control"><input id={`acc-${m.id}`} value={draft.payments[m.id]?.account ?? ''} onChange={e => setPayment(m.id, 'account', e.currentTarget.value)} /></div></div>
-        <div className="field"><label htmlFor={`hold-${m.id}`}>Nom du titulaire</label>
-          <div className="field-control"><input id={`hold-${m.id}`} value={draft.payments[m.id]?.holder ?? ''} onChange={e => setPayment(m.id, 'holder', e.currentTarget.value)} /></div></div>
-      </fieldset>)}
-    </GlassCard>
-    <div className="settings-save">
-      {state === 'saved' && <p className="form-success" role="status"><Check size={16} aria-hidden="true" /> Modifications enregistrées. Le site est à jour.</p>}
-      {state === 'error' && <p className="form-error" role="alert">Échec de l’enregistrement. Vérifiez les règles Firestore.</p>}
-      <button type="button" className="button button-primary" onClick={save} disabled={state === 'saving'}><Save size={18} aria-hidden="true" /> {state === 'saving' ? 'Enregistrement…' : 'Enregistrer'}</button>
-    </div>
-  </div>
 }

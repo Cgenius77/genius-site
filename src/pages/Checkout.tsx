@@ -9,7 +9,9 @@ import { formatMoney, useWallet } from '../lib/account'
 import { effectivePrice, formatPrice, isPromoActive, payWithWallet, useEnrollment, useFormation } from '../lib/formations'
 import { PriceDisplay } from '../components/price'
 import type { Formation } from '../lib/formations'
-import { createOrder, methodsWithAccounts, useCatalog } from '../lib/store'
+import { createOrder } from '../lib/store'
+import { usePaymentMethods } from '../lib/payments'
+import { MethodLogo } from '../components/method-logo'
 import { href, routeParam } from '../router'
 
 const steps = ['Récapitulatif', 'Moyen de paiement', 'Paiement', 'Confirmation']
@@ -37,8 +39,7 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
   const { user, profile } = useAuth()
   const wallet = useWallet(user?.uid)
   const enrolled = useEnrollment(user?.uid, formation.id)
-  const catalog = useCatalog()
-  const methods = methodsWithAccounts(catalog)
+  const { methods } = usePaymentMethods()
   const charged = effectivePrice(formation)
   const price = formatPrice(charged, formation.currency)
   const payable = charged !== null && charged > 0
@@ -132,7 +133,7 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
               </label>}
               {methods.map(m => <label key={m.id} className={`method ${m.id === methodId ? 'is-active' : ''}`}>
                 <input type="radio" name="method" value={m.id} checked={m.id === methodId} onChange={() => { setMethodId(m.id); setErrors({}); setCopied(false) }} />
-                <span>{m.name}</span>
+                <MethodLogo method={m} size={24} /><span>{m.name}</span>
               </label>)}
             </div>
             {errors.method && <p className="field-error">{errors.method}</p>}
@@ -163,13 +164,13 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
             <div className="pay-box">
               <div className="pay-box-row"><span>Montant</span><strong>{price}</strong></div>
               <div className="pay-box-row"><span>Moyen</span><strong>{method.name}</strong></div>
-              <div className="pay-box-row"><span>{method.id === 'usdt' ? 'Adresse' : 'Numéro'}</span>
+              <div className="pay-box-row"><span>{method.currency === 'USD' ? 'Adresse' : 'Numéro'}</span>
                 {method.account
                   ? <span className="pay-account"><code>{method.account}</code><button type="button" className="chip" onClick={copy}><Copy size={14} aria-hidden="true" />{copied ? 'Copié' : 'Copier'}</button></span>
                   : <span className="optional">Communiqué sur WhatsApp</span>}
               </div>
               {method.holder && <div className="pay-box-row"><span>Titulaire</span><strong>{method.holder}</strong></div>}
-              <p className="field-hint">{method.instruction}{charged === null && ' Le montant exact vous sera confirmé sur WhatsApp.'}</p>
+              <p className="field-hint">{method.instruction}{charged === null && ' Le montant exact vous sera confirmé sur WhatsApp.'}{method.currency !== formation.currency && charged !== null && ` Le prix est en ${formation.currency} : l’équivalent en ${method.currency} vous sera confirmé sur WhatsApp.`}</p>
             </div>
             <Field label="Nom complet" name="name" icon={UserRound} autoComplete="name" value={name || profile?.fullName || ''} onChange={e => setName(e.currentTarget.value)} error={errors.name} />
             <Field label="Téléphone WhatsApp" name="phone" icon={Phone} type="tel" inputMode="tel" autoComplete="tel" value={phone || profile?.phone || ''} onChange={e => setPhone(e.currentTarget.value)} error={errors.phone} />

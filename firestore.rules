@@ -87,6 +87,46 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Payment methods (numbers / addresses / logos) shown to customers; managed by the admin.
+    match /paymentMethods/{methodId} {
+      allow read: if true;
+      allow write: if isAdmin()
+        && (request.resource == null
+            || (request.resource.data.logo is string && request.resource.data.logo.size() < 120000));
+    }
+
+    // Deposit requests: a signed-in user declares a pending deposit (with optional proof);
+    // only the admin can approve (and credit the wallet) or refuse.
+    match /deposits/{depositId} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'userName', 'userEmail', 'methodId', 'methodName', 'amount', 'currency', 'reference', 'hasProof', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && exists(/databases/$(database)/documents/paymentMethods/$(request.resource.data.methodId))
+        && request.resource.data.currency == get(/databases/$(database)/documents/paymentMethods/$(request.resource.data.methodId)).data.currency
+        && request.resource.data.amount is number && request.resource.data.amount > 0
+        && ((request.resource.data.currency == 'HTG' && request.resource.data.amount <= 1000000)
+            || (request.resource.data.currency == 'USD' && request.resource.data.amount <= 10000))
+        && request.resource.data.reference is string && request.resource.data.reference.size() >= 4 && request.resource.data.reference.size() <= 100
+        && request.resource.data.userName is string && request.resource.data.userName.size() <= 100
+        && request.resource.data.hasProof is bool;
+      allow update: if isAdmin();
+      allow delete: if isAdmin();
+    }
+    // Proof screenshot of a deposit (one per deposit, same id).
+    match /depositProofs/{depositId} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'image'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.image is string && request.resource.data.image.matches('data:image/jpeg;base64,.*')
+        && request.resource.data.image.size() < 900000
+        && getAfter(/databases/$(database)/documents/deposits/$(depositId)).data.userId == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
     // Public catalog: prices and payment numbers shown on the site.
     match /settings/catalog {
       allow read: if true;

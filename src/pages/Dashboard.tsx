@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Copy, DollarSign, GraduationCap, KeyRound, Lock, LogOut, Mail, MailWarning, Pencil, Phone, PlayCircle, Receipt, ShieldCheck, UserRound, Wallet, X } from 'lucide-react'
+import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Copy, DollarSign, GraduationCap, KeyRound, Lock, LogOut, Mail, MailWarning, Pencil, Phone, PlayCircle, PlusCircle, Receipt, ShieldCheck, UserRound, Wallet, X } from 'lucide-react'
 import { AuthLayout, Field, PasswordField, StrengthMeter } from '../components/forms'
 import { StatusBadge } from '../components/status'
 import { whatsapp } from '../components/ui'
@@ -8,6 +8,7 @@ import { firebaseReady } from '../lib/firebase'
 import { authErrorMessage, signOutUser, useAuth } from '../lib/auth'
 import { changePassword, formatMoney, saveProfile, sendVerification, useWallet } from '../lib/account'
 import { formatAmount, useMyEnrollments, useMyOrders } from '../lib/store'
+import { useMyDeposits } from '../lib/payments'
 import { href } from '../router'
 
 const roleLabel = { client: 'Client', agent: 'Agent affilié' }
@@ -17,6 +18,7 @@ export function Dashboard() {
   const wallet = useWallet(user?.uid)
   const { orders } = useMyOrders(user?.uid)
   const enrollments = useMyEnrollments(user?.uid)
+  const deposits = useMyDeposits(user?.uid)
 
   if (!firebaseReady) return <AuthLayout title="Mon compte" subtitle="Les comptes ne sont pas encore activés."><a className="button button-primary button-block" href={whatsapp()}>Écrire sur WhatsApp</a></AuthLayout>
   if (loading) return <section className="shell section dash"><p className="optional">Chargement…</p></section>
@@ -39,12 +41,15 @@ export function Dashboard() {
       <button type="button" className="button button-ghost dash-logout" onClick={() => signOutUser()}><LogOut size={16} aria-hidden="true" /> Se déconnecter</button>
     </header>
 
-    {/* Balances */}
+    {/* Deposit button, then balances */}
+    <div className="dash-deposit">
+      <a className="button button-primary" href="#/depot"><PlusCircle size={18} aria-hidden="true" /> Déposer de l’argent</a>
+      <p className="dash-note">MonCash, NatCash ou USDT : votre solde est crédité après vérification de la preuve de paiement. Pour un retrait, <a className="inline-link" href={whatsapp(`Bonjour Genius Agency, je souhaite un retrait sur mon solde. Compte : ${user.email}`)}>contactez-nous sur WhatsApp</a>.</p>
+    </div>
     <div className="dash-balances">
       <BalanceCard icon={<Wallet aria-hidden="true" />} label="Solde en gourdes" value={wallet ? formatMoney(wallet.htg, 'HTG') : '—'} accent="orange" />
       <BalanceCard icon={<DollarSign aria-hidden="true" />} label="Solde en dollars" value={wallet ? formatMoney(wallet.usd, 'USD') : '—'} accent="blue" />
     </div>
-    <p className="dash-note">Votre solde est mis à jour par notre équipe après chaque opération validée. Pour une recharge ou un retrait, <a className="inline-link" href={whatsapp(`Bonjour Genius Agency, je souhaite une opération sur mon solde. Compte : ${user.email}`)}>contactez-nous sur WhatsApp</a>.</p>
 
     {/* Quick stats */}
     <div className="dash-stats">
@@ -62,6 +67,15 @@ export function Dashboard() {
           ? <ul className="course-links">{enrollments.map(e => <li key={e.id}><a href={`#/cours/${e.formationId}`}><PlayCircle size={18} aria-hidden="true" /><span>{e.formationName}</span><small>Accéder</small></a></li>)}</ul>
           : <p className="dash-empty">Aucune formation active pour le moment.</p>}
         <a className="text-link" href={href('formations')}>Voir les formations <ArrowRight size={15} aria-hidden="true" /></a>
+      </DashCard>
+
+      <DashCard title="Mes dépôts" icon={<Wallet size={18} aria-hidden="true" />} action={<a className="chip" href="#/depot"><PlusCircle size={14} aria-hidden="true" /> Déposer</a>}>
+        {deposits === null ? <p className="dash-empty">Chargement…</p> : deposits.length === 0 ? <p className="dash-empty">Aucun dépôt pour le moment.</p> :
+          <ul className="order-list">{deposits.slice(0, 8).map(d => <li key={d.id}>
+            <div><strong>{formatMoney(d.amount, d.currency)}</strong><small>{d.methodName} · ID {d.reference}{d.createdAt ? ` · ${d.createdAt.toDate().toLocaleDateString('fr-FR')}` : ''}</small>
+              {d.status === 'rejected' && d.rejectReason && <small className="reject-reason">{d.rejectReason}</small>}</div>
+            <span className={`status status-${d.status === 'approved' ? 'paid' : d.status}`}>{d.status === 'approved' ? 'Crédité' : d.status === 'rejected' ? 'Refusé' : 'En vérification'}</span>
+          </li>)}</ul>}
       </DashCard>
 
       <DashCard title="Mes demandes" icon={<Receipt size={18} aria-hidden="true" />}>

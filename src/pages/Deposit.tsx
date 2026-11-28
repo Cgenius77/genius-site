@@ -1,0 +1,132 @@
+import { useEffect, useState } from 'react'
+import type { FormEvent } from 'react'
+import { ArrowLeft, ArrowRight, Banknote, CheckCircle2, Copy, Hash, ImagePlus, ShieldCheck, X } from 'lucide-react'
+import { Field, Stepper } from '../components/forms'
+import { GlassCard } from '../components/ui'
+import { MethodLogo } from '../components/method-logo'
+import { rememberReturn, useAuth } from '../lib/auth'
+import { formatMoney } from '../lib/account'
+import { createDeposit, MAX_DEPOSIT, usePaymentMethods } from '../lib/payments'
+import { href } from '../router'
+
+const steps = ['Moyen de paiement', 'Paiement et preuve', 'Confirmation']
+
+const depositError = (e: unknown) => {
+  const m = (e as Error)?.message
+  if (m === 'not-an-image') return 'Le fichier de preuve doit être une image (capture d’écran ou photo).'
+  if (m === 'too-large') return 'Image de preuve trop lourde. Essayez une capture d’écran.'
+  return 'Impossible d’envoyer votre demande. Vérifiez votre connexion et réessayez.'
+}
+
+export function Deposit() {
+  const { user, profile, loading } = useAuth()
+  const { methods, loading: methodsLoading } = usePaymentMethods()
+  const [step, setStep] = useState(0)
+  const [methodId, setMethodId] = useState('')
+  const [amount, setAmount] = useState('')
+  const [reference, setReference] = useState('')
+  const [proof, setProof] = useState<File | null>(null)
+  const [preview, setPreview] = useState('')
+  const [copied, setCopied] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState(false)
+  const [depositId, setDepositId] = useState('')
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
+  const method = methods.find(m => m.id === methodId)
+
+  if (loading) return <section className="shell section"><p className="optional">Chargement…</p></section>
+  if (!user) return <section className="shell section checkout"><GlassCard className="checkout-card done-box">
+    <h1 className="checkout-title">Connectez-vous pour déposer</h1>
+    <button type="button" className="button button-primary" onClick={() => { rememberReturn(window.location.hash); window.location.hash = href('connexion') }}>Se connecter</button>
+  </GlassCard></section>
+
+  const go = (target: number) => { setStep(target); setErrors({}); window.scrollTo({ top: 0 }) }
+
+  const pickProof = (file: File | undefined) => {
+    if (!file) return
+    if (!file.type.startsWith('image/')) { setErrors({ proof: 'Choisissez une image (capture d’écran ou photo).' }); return }
+    setProof(file); setPreview(URL.createObjectURL(file)); setErrors(e => ({ ...e, proof: '' }))
+  }
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (step === 0) { if (!method) { setErrors({ method: 'Choisissez un moyen de paiement.' }); return } go(1); return }
+    if (!method) return
+    const value = Number(amount.replace(',', '.'))
+    const found: Record<string, string> = {}
+    if (!Number.isFinite(value) || value <= 0) found.amount = 'Indiquez le montant envoyé.'
+    else if (value > MAX_DEPOSIT[method.currency]) found.amount = `Montant maximum : ${formatMoney(MAX_DEPOSIT[method.currency], method.currency)}.`
+    if (reference.trim().length < 4) found.reference = 'Indiquez l’ID (numéro) de la transaction.'
+    if (!proof) found.proof = 'Ajoutez la capture d’écran de votre paiement.'
+    setErrors(found)
+    if (Object.keys(found).length) return
+    setBusy(true)
+    try {
+      const id = await createDeposit({ uid: user.uid, name: profile?.fullName || user.displayName || '', email: user.email ?? '', method, amount: value, reference, proof })
+      setDepositId(id); go(2)
+    } catch (e) { setErrors({ form: depositError(e) }) }
+    finally { setBusy(false) }
+  }
+
+  const copy = async () => {
+    if (!method?.account) return
+    try { await navigator.clipboard.writeText(method.account); setCopied(true) } catch { setCopied(false) }
+  }
+
+  return <section className="shell section checkout" aria-labelledby="deposit-title">
+    <a className="back-link" href={href('compte')}><ArrowLeft size={16} aria-hidden="true" /> Mon compte</a>
+    <h1 id="deposit-title" className="checkout-title">Déposer de l’argent</h1>
+    <Stepper steps={steps} current={step} />
+    <GlassCard className="checkout-card deposit-card">
+      <form onSubmit={submit} noValidate className="auth-form">
+        {step === 0 && <>
+          <h2 className="checkout-step-title">Choisissez comment vous envoyez l’argent</h2>
+          {methodsLoading ? <p className="optional">Chargement…</p> : methods.length === 0 ? <p className="optional">Aucun moyen de dépôt disponible pour le moment.</p> :
+            <div className="deposit-methods" role="radiogroup" aria-label="Moyen de paiement">
+              {methods.map(m => <label key={m.id} className={`deposit-method ${m.id === methodId ? 'is-active' : ''}`}>
+                <input type="radio" name="method" value={m.id} checked={m.id === methodId} onChange={() => { setMethodId(m.id); setErrors({}); setCopied(false) }} />
+                <MethodLogo method={m} size={44} />
+                <span className="deposit-method-text"><strong>{m.name}</strong><small>Crédité en {m.currency === 'USD' ? 'dollars (USD)' : 'gourdes (HTG)'}</small></span>
+              </label>)}
+            </div>}
+          {errors.method && <p className="field-error">{errors.method}</p>}
+        </>}
+
+        {step === 1 && method && <>
+          <div className="deposit-head"><MethodLogo method={method} size={44} /><div><h2 className="checkout-step-title">{method.name}</h2><small className="optional">Envoyez le montant, puis renseignez les informations ci-dessous.</small></div></div>
+          <div className="pay-box">
+            <div className="pay-box-row"><span>{method.currency === 'USD' ? 'Adresse' : 'Numéro'}</span>
+              <span className="pay-account"><code>{method.account}</code><button type="button" className="chip" onClick={copy}><Copy size={14} aria-hidden="true" />{copied ? 'Copié' : 'Copier'}</button></span></div>
+            {method.holder && <div className="pay-box-row"><span>Titulaire</span><strong>{method.holder}</strong></div>}
+            {method.instruction && <p className="field-hint">{method.instruction}</p>}
+          </div>
+          <Field label={`Montant envoyé (${method.currency})`} name="amount" icon={Banknote} type="number" inputMode="decimal" min={0} step="any" value={amount} onChange={e => setAmount(e.currentTarget.value)} error={errors.amount} />
+          <Field label="ID de la transaction" name="reference" icon={Hash} maxLength={100} placeholder={method.currency === 'USD' ? 'Hash de la transaction (TxID)' : 'Numéro reçu par SMS'} value={reference} onChange={e => setReference(e.currentTarget.value)} error={errors.reference} />
+          <div className={`field ${errors.proof ? 'has-error' : ''}`}>
+            <label htmlFor="proof">Preuve de paiement (capture d’écran)</label>
+            {preview
+              ? <div className="proof-preview"><img src={preview} alt="Preuve de paiement choisie" /><button type="button" className="icon-button" onClick={() => { setProof(null); setPreview('') }} aria-label="Retirer l’image"><X size={16} /></button></div>
+              : <label className="proof-drop" htmlFor="proof"><ImagePlus size={24} aria-hidden="true" /><span>Ajouter une image</span><small>Capture d’écran du SMS ou de l’application</small></label>}
+            <input id="proof" type="file" accept="image/*" hidden onChange={e => { pickProof(e.currentTarget.files?.[0]); e.currentTarget.value = '' }} />
+            {errors.proof && <p className="field-error">{errors.proof}</p>}
+          </div>
+          <p className="form-note"><ShieldCheck size={15} aria-hidden="true" /> Notre équipe vérifie la preuve puis crédite votre solde.</p>
+          {errors.form && <p className="form-error" role="alert">{errors.form}</p>}
+        </>}
+
+        {step === 2 && method && <div className="done-box">
+          <CheckCircle2 size={44} className="done-icon" aria-hidden="true" />
+          <h2 className="checkout-step-title">Demande de dépôt envoyée</h2>
+          <p className="order-number">N° {depositId.slice(0, 8).toUpperCase()}</p>
+          <p className="auth-subtitle">Dépôt de {formatMoney(Number(amount.replace(',', '.')), method.currency)} par {method.name}. Votre solde sera crédité dès la vérification par notre équipe.</p>
+          <a className="button button-primary button-block" href={href('compte')}>Retour à mon compte</a>
+        </div>}
+
+        {step < 2 && <div className="form-actions">
+          {step > 0 && <button type="button" className="button button-ghost" onClick={() => go(step - 1)} disabled={busy}><ArrowLeft size={16} aria-hidden="true" /> Retour</button>}
+          <button type="submit" className="button button-primary" disabled={busy || (step === 0 && methods.length === 0)}>{step === 1 ? (busy ? 'Envoi…' : 'Envoyer la demande') : 'Continuer'} {!busy && <ArrowRight size={18} aria-hidden="true" />}</button>
+        </div>}
+      </form>
+    </GlassCard>
+  </section>
+}
