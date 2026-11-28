@@ -71,7 +71,7 @@ export function Admin() {
         <button role="tab" aria-selected={tab === 'orders'} className="tab" onClick={() => setTab('orders')}>Demandes</button>
         <button role="tab" aria-selected={tab === 'formations'} className="tab" onClick={() => setTab('formations')}>Formations</button>
         <button role="tab" aria-selected={tab === 'clients'} className="tab" onClick={() => setTab('clients')}>Clients et soldes</button>
-        <button role="tab" aria-selected={tab === 'settings'} className="tab" onClick={() => setTab('settings')}>Paiements</button>
+        <button role="tab" aria-selected={tab === 'settings'} className="tab" onClick={() => setTab('settings')}>Informations de paiement</button>
         <button role="tab" aria-selected={tab === 'gallery'} className="tab" onClick={() => setTab('gallery')}>Galerie</button>
       </div>
       {tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'formations' ? <FormationsManager /> : tab === 'clients' ? <ClientsManager /> : tab === 'settings' ? <Settings /> : <GalleryManager />}

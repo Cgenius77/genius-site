@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { collection, deleteDoc, doc, getDocs, onSnapshot, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
-import { ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, ImagePlus, ListVideo, Pencil, Plus, Save, Trash2, Video } from 'lucide-react'
+import { collection, deleteDoc, doc, getDocs, onSnapshot, setDoc, Timestamp, updateDoc, writeBatch } from 'firebase/firestore'
+import { ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, ImagePlus, ListVideo, Pencil, Percent, Plus, Save, Trash2, Video } from 'lucide-react'
 import { db } from '../lib/firebase'
-import { formatPrice, toEmbedUrl } from '../lib/formations'
+import { discountPercent, effectivePrice, formatPrice, isPromoActive, toEmbedUrl, toFormation } from '../lib/formations'
 import type { Formation, Lesson } from '../lib/formations'
 import { GlassCard } from '../components/ui'
 import { prepareImage } from './galleryAdmin'
@@ -11,13 +11,13 @@ const fs = () => { if (!db) throw new Error('firebase-not-configured'); return d
 const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
 
 type Draft = Omit<Formation, 'id'>
-const emptyDraft = (order: number): Draft => ({ title: '', short: '', description: '', learn: [], duration: '', level: '', format: '', price: null, currency: 'HTG', thumb: '', hasCover: false, published: false, order })
+const emptyDraft = (order: number): Draft => ({ title: '', short: '', description: '', learn: [], duration: '', level: '', format: '', price: null, currency: 'HTG', thumb: '', hasCover: false, published: false, order, promoPrice: null, promoLabel: '', promoEnds: null })
 
 function useAllFormations() {
   const [items, setItems] = useState<Formation[] | null>(null)
   useEffect(() => {
     if (!db) return
-    return onSnapshot(collection(db, 'formations'), snap => setItems(snap.docs.map(d => ({ id: d.id, ...(d.data() as Draft) })).sort((a, b) => a.order - b.order)), () => setItems([]))
+    return onSnapshot(collection(db, 'formations'), snap => setItems(snap.docs.map(d => toFormation(d.id, d.data())).sort((a, b) => a.order - b.order)), () => setItems([]))
   }, [])
   return items
 }
@@ -40,7 +40,7 @@ export function FormationsManager() {
       <ul className="fm-list">{items.map(f => <li key={f.id}>
         <GlassCard className="fm-row">
           {f.thumb ? <img src={f.thumb} alt="" /> : <span className="fm-noimg"><ImagePlus size={20} aria-hidden="true" /></span>}
-          <div className="fm-info"><strong>{f.title || '(sans titre)'}</strong><small>{formatPrice(f.price, f.currency)} · {f.published ? 'Publiée' : 'Brouillon'}</small></div>
+          <div className="fm-info"><strong>{f.title || '(sans titre)'}</strong><small>{formatPrice(effectivePrice(f), f.currency)}{isPromoActive(f) && <span className="fm-promo">−{discountPercent(f)} %</span>} · {f.published ? 'Publiée' : 'Brouillon'}</small></div>
           <span className={`status ${f.published ? 'status-paid' : 'status-pending'}`}>{f.published ? 'En ligne' : 'Masquée'}</span>
           <div className="fm-actions">
             <button type="button" className="chip" onClick={() => setEditing({ id: f.id, tab: 'info' })}><Pencil size={14} aria-hidden="true" /> Modifier</button>
@@ -68,6 +68,11 @@ function InfoForm({ formation, nextOrder, onCreated, onDeleted }: { formation?: 
   const [draft, setDraft] = useState<Draft>(() => { if (!formation) return emptyDraft(nextOrder); const { id: _id, ...rest } = formation; return rest })
   const [learnText, setLearnText] = useState((formation?.learn ?? []).join('\n'))
   const [priceText, setPriceText] = useState(formation?.price === null || formation?.price === undefined ? '' : String(formation.price))
+  const [promoText, setPromoText] = useState(formation?.promoPrice == null ? '' : String(formation.promoPrice))
+  const [promoEndText, setPromoEndText] = useState(formation?.promoEnds ? new Date(formation.promoEnds).toISOString().slice(0, 10) : '')
+  const [pendingFile, setPendingFile] = useState<File | null>(null)
+  const [pendingPreview, setPendingPreview] = useState('')
+  useEffect(() => () => { if (pendingPreview) URL.revokeObjectURL(pendingPreview) }, [pendingPreview])
   const [state, setState] = useState<{ kind: 'idle' | 'busy' | 'ok' | 'error'; text?: string }>({ kind: 'idle' })
   const fileInput = useRef<HTMLInputElement>(null)
   const set = <K extends keyof Draft>(key: K, value: Draft[K]) => setDraft(d => ({ ...d, [key]: value }))
@@ -76,26 +81,32 @@ function InfoForm({ formation, nextOrder, onCreated, onDeleted }: { formation?: 
     if (draft.title.trim().length < 3) { setState({ kind: 'error', text: 'Le titre est obligatoire.' }); return }
     const price = priceText.trim() === '' ? null : Number(priceText)
     if (price !== null && (!Number.isFinite(price) || price < 0)) { setState({ kind: 'error', text: 'Prix invalide.' }); return }
-    const data = { ...draft, title: draft.title.trim(), short: draft.short.trim(), description: draft.description.trim(), price, learn: learnText.split('\n').map(s => s.trim()).filter(Boolean) }
+    const promoPrice = promoText.trim() === '' ? null : Number(promoText)
+    if (promoPrice !== null && (!Number.isFinite(promoPrice) || promoPrice < 0 || price === null || promoPrice >= price)) { setState({ kind: 'error', text: 'Le prix spécial doit être inférieur au prix normal.' }); return }
+    // Firestore Timestamp so firestore.rules can compare the end date with the server time.
+    const promoEnds = promoPrice !== null && promoEndText ? Timestamp.fromDate(new Date(`${promoEndText}T23:59:59`)) : null
+    const data = { ...draft, title: draft.title.trim(), short: draft.short.trim(), description: draft.description.trim(), price, learn: learnText.split('\n').map(s => s.trim()).filter(Boolean),
+      promoPrice, promoLabel: promoPrice === null ? '' : draft.promoLabel.trim().slice(0, 60), promoEnds }
     setState({ kind: 'busy', text: 'Enregistrement…' })
     try {
       if (formation) { await setDoc(doc(fs(), 'formations', formation.id), data); setState({ kind: 'ok', text: 'Formation enregistrée.' }) }
       else {
         const id = `${slug(data.title) || 'formation'}-${Math.random().toString(36).slice(2, 6)}`
         await setDoc(doc(fs(), 'formations', id), data)
+        if (pendingFile) await uploadCover(pendingFile, id)
         onCreated(id)
       }
     } catch { setState({ kind: 'error', text: 'Échec de l’enregistrement.' }) }
   }
 
-  const uploadCover = async (file: File | undefined) => {
-    if (!file || !formation) return
+  const uploadCover = async (file: File | undefined, targetId = formation?.id) => {
+    if (!file || !targetId) return
     setState({ kind: 'busy', text: 'Envoi de l’image…' })
     try {
       const { thumb, image } = await prepareImage(file)
       const batch = writeBatch(fs())
-      batch.set(doc(fs(), 'formationCovers', formation.id), { image })
-      batch.update(doc(fs(), 'formations', formation.id), { thumb, hasCover: true })
+      batch.set(doc(fs(), 'formationCovers', targetId), { image })
+      batch.update(doc(fs(), 'formations', targetId), { thumb, hasCover: true })
       await batch.commit()
       setDraft(d => ({ ...d, thumb, hasCover: true }))
       setState({ kind: 'ok', text: 'Fiche mise à jour.' })
@@ -149,6 +160,22 @@ function InfoForm({ formation, nextOrder, onCreated, onDeleted }: { formation?: 
           <div className="field"><label htmlFor="fm-cur">Devise</label>
             <div className="field-control"><select id="fm-cur" className="fm-select" value={draft.currency} onChange={e => set('currency', e.currentTarget.value as Draft['currency'])}><option value="HTG">HTG (gourdes)</option><option value="USD">USD (dollars)</option></select></div></div>
         </div>
+        <fieldset className="pay-fieldset fm-promo-box">
+          <legend><Percent size={14} aria-hidden="true" /> Prix spécial / réduction <span className="optional">(facultatif)</span></legend>
+          <div className="fm-row2">
+            <div className="field"><label htmlFor="fm-promo">Prix spécial ({draft.currency})</label>
+              <div className="field-control"><input id="fm-promo" type="number" inputMode="decimal" min={0} step="any" value={promoText} placeholder="Vide = pas de promo" onChange={e => setPromoText(e.currentTarget.value)} /></div></div>
+            <div className="field"><label htmlFor="fm-promo-end">Fin de l’offre <span className="optional">(facultatif)</span></label>
+              <div className="field-control"><input id="fm-promo-end" type="date" value={promoEndText} onChange={e => setPromoEndText(e.currentTarget.value)} /></div></div>
+          </div>
+          <div className="field"><label htmlFor="fm-promo-label">Libellé affiché <span className="optional">(ex. « Offre de lancement »)</span></label>
+            <div className="field-control"><input id="fm-promo-label" maxLength={60} value={draft.promoLabel} onChange={e => set('promoLabel', e.currentTarget.value)} /></div></div>
+          {(() => {
+            const p = Number(priceText), q = Number(promoText)
+            if (!priceText.trim() || !promoText.trim() || !(q < p) || p <= 0) return <p className="field-hint">Le prix spécial remplace le prix normal sur le site (prix barré + badge de réduction) jusqu’à la date de fin.</p>
+            return <p className="form-success">Réduction de {Math.round((1 - q / p) * 100)} % : {formatPrice(q, draft.currency)} au lieu de {formatPrice(p, draft.currency)}</p>
+          })()}
+        </fieldset>
         <div className="field"><label htmlFor="fm-order">Ordre d’affichage</label>
           <div className="field-control"><input id="fm-order" type="number" value={draft.order} onChange={e => set('order', Number(e.currentTarget.value) || 0)} /></div></div>
         <label className="check fm-publish"><input type="checkbox" checked={draft.published} onChange={e => set('published', e.currentTarget.checked)} />
@@ -157,7 +184,13 @@ function InfoForm({ formation, nextOrder, onCreated, onDeleted }: { formation?: 
 
       <GlassCard className="auth-card">
         <h3>Fiche de la formation</h3>
-        {!formation ? <p className="field-hint">Enregistrez d’abord la formation pour ajouter sa fiche.</p> : <>
+        {!formation ? <>
+          {pendingPreview ? <img className="fm-cover" src={pendingPreview} alt="Image choisie" /> : <p className="field-hint">Choisissez l’image (affiche) de la formation. Elle sera envoyée à la création et apparaîtra sur le site.</p>}
+          <div className="gallery-admin-actions">
+            <button type="button" className="chip" onClick={() => fileInput.current?.click()}><ImagePlus size={14} aria-hidden="true" /> {pendingFile ? 'Changer l’image' : 'Choisir une image'}</button>
+            <input ref={fileInput} type="file" accept="image/*" hidden onChange={e => { const f = e.currentTarget.files?.[0]; if (f) { setPendingFile(f); setPendingPreview(URL.createObjectURL(f)) } e.currentTarget.value = '' }} />
+          </div>
+        </> : <>
           {draft.thumb ? <img className="fm-cover" src={draft.thumb} alt="Fiche actuelle" /> : <p className="field-hint">Aucune image. Ajoutez la fiche (affiche) de la formation : elle apparaît sur la carte et sur la page de détail.</p>}
           <div className="gallery-admin-actions">
             <button type="button" className="chip" onClick={() => fileInput.current?.click()}><ImagePlus size={14} aria-hidden="true" /> {draft.thumb ? 'Remplacer l’image' : 'Ajouter une image'}</button>

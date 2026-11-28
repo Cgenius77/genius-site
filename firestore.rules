@@ -102,7 +102,7 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.kind == 'formation'
         && formationExists(request.resource.data.itemId)
-        && request.resource.data.amount == formationDoc(request.resource.data.itemId).price
+        && request.resource.data.amount == chargedPrice(formationDoc(request.resource.data.itemId))
         && request.resource.data.currency == formationDoc(request.resource.data.itemId).currency
         && (request.resource.data.status == 'pending'
             || (request.resource.data.status == 'paid'
@@ -140,6 +140,13 @@ service cloud.firestore {
 
     // ---------- Formations ----------
     function formationDoc(id) { return get(/databases/$(database)/documents/formations/$(id)).data; }
+    // Price charged now: the special price while the promotion is active, otherwise the normal price.
+    function chargedPrice(f) {
+      return (f.get('promoPrice', null) is number && f.price is number
+              && f.get('promoPrice', null) < f.price
+              && (f.get('promoEnds', null) == null || request.time < f.get('promoEnds', null)))
+        ? f.promoPrice : f.price;
+    }
     function formationExists(id) { return id is string && exists(/databases/$(database)/documents/formations/$(id)); }
     function isEnrolled(fid) { return signedIn() && exists(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + fid)); }
 

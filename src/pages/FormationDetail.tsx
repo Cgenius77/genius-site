@@ -3,7 +3,8 @@ import { ArrowLeft, ArrowRight, BarChart3, CheckCircle2, Clock, GraduationCap, M
 import { GlassCard } from '../components/ui'
 import { Lightbox } from '../components/lightbox'
 import { useAuth } from '../lib/auth'
-import { formatPrice, useCover, useEnrollment, useFormation } from '../lib/formations'
+import { useCover, useEnrollment, useFormation } from '../lib/formations'
+import { PriceDisplay } from '../components/price'
 import { href, routeParam } from '../router'
 
 // Step before checkout: the formation sheet (fiche), presentation and what you will learn.
@@ -54,7 +55,7 @@ export function FormationDetail() {
             ? <button type="button" className="fdetail-cover" onClick={() => setZoom(true)} aria-label="Agrandir la fiche de la formation"><img src={image} alt={`Fiche de la formation ${formation.title}`} /></button>
             : <div className="fdetail-cover is-empty"><GraduationCap size={40} aria-hidden="true" /></div>}
           <div className="fdetail-card-body">
-            <p className="fdetail-price">{formatPrice(formation.price, formation.currency)}</p>
+            <PriceDisplay formation={formation} size="lg" showDetails />
             {enrolled
               ? <a className="button button-primary button-block" href={`#/cours/${formation.id}`}><PlayCircle size={18} aria-hidden="true" /> Accéder à la formation</a>
               : <a className="button button-primary button-block" href={`#/paiement/${formation.id}`}>S’inscrire <ArrowRight size={18} aria-hidden="true" /></a>}

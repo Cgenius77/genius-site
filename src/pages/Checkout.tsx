@@ -6,7 +6,8 @@ import { GlassCard, whatsapp } from '../components/ui'
 import { rememberReturn, useAuth } from '../lib/auth'
 import { firebaseReady } from '../lib/firebase'
 import { formatMoney, useWallet } from '../lib/account'
-import { formatPrice, payWithWallet, useEnrollment, useFormation } from '../lib/formations'
+import { effectivePrice, formatPrice, isPromoActive, payWithWallet, useEnrollment, useFormation } from '../lib/formations'
+import { PriceDisplay } from '../components/price'
 import type { Formation } from '../lib/formations'
 import { createOrder, methodsWithAccounts, useCatalog } from '../lib/store'
 import { href, routeParam } from '../router'
@@ -38,10 +39,11 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
   const enrolled = useEnrollment(user?.uid, formation.id)
   const catalog = useCatalog()
   const methods = methodsWithAccounts(catalog)
-  const price = formatPrice(formation.price, formation.currency)
-  const payable = formation.price !== null && formation.price > 0
+  const charged = effectivePrice(formation)
+  const price = formatPrice(charged, formation.currency)
+  const payable = charged !== null && charged > 0
   const balance = wallet ? (formation.currency === 'USD' ? wallet.usd : wallet.htg) : 0
-  const enough = payable && balance >= (formation.price ?? 0)
+  const enough = payable && balance >= (charged ?? 0)
 
   const [step, setStep] = useState(0)
   const [methodId, setMethodId] = useState('')
@@ -77,7 +79,7 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
           if (Object.keys(found).length || !method) { setErrors(found); setBusy(false); return }
           const orderId = await createOrder({
             userId: user.uid, userName: fullName, userPhone: phoneValue, userEmail: user.email ?? '', referredBy: profile?.referredBy ?? null,
-            kind: 'formation', itemId: formation.id, itemName: formation.title, amount: formation.price, currency: formation.currency, method: method.name, reference: reference.trim(),
+            kind: 'formation', itemId: formation.id, itemName: formation.title, amount: charged, currency: formation.currency, method: method.name, reference: reference.trim(),
           })
           setResult({ orderId, paid: false })
         }
@@ -150,7 +152,7 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
             <div className="pay-box">
               <div className="pay-box-row"><span>Solde actuel</span><strong>{wallet ? formatMoney(balance, formation.currency) : '…'}</strong></div>
               <div className="pay-box-row"><span>Prix de la formation</span><strong>− {price}</strong></div>
-              <div className="pay-box-row total"><span>Solde après paiement</span><strong className={enough ? '' : 'is-negative'}>{wallet ? formatMoney(balance - (formation.price ?? 0), formation.currency) : '…'}</strong></div>
+              <div className="pay-box-row total"><span>Solde après paiement</span><strong className={enough ? '' : 'is-negative'}>{wallet ? formatMoney(balance - (charged ?? 0), formation.currency) : '…'}</strong></div>
             </div>
             {wallet && !enough && <div className="form-error" role="alert">Solde insuffisant. Choisissez un autre moyen de paiement ou <a className="inline-link" href={whatsapp(`Bonjour Genius Agency, je souhaite recharger mon solde pour la formation « ${formation.title} ».`)}>rechargez votre solde sur WhatsApp</a>.</div>}
             <p className="form-note"><ShieldCheck size={15} aria-hidden="true" /> Le montant est débité immédiatement et votre accès est activé tout de suite.</p>
@@ -167,7 +169,7 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
                   : <span className="optional">Communiqué sur WhatsApp</span>}
               </div>
               {method.holder && <div className="pay-box-row"><span>Titulaire</span><strong>{method.holder}</strong></div>}
-              <p className="field-hint">{method.instruction}{formation.price === null && ' Le montant exact vous sera confirmé sur WhatsApp.'}</p>
+              <p className="field-hint">{method.instruction}{charged === null && ' Le montant exact vous sera confirmé sur WhatsApp.'}</p>
             </div>
             <Field label="Nom complet" name="name" icon={UserRound} autoComplete="name" value={name || profile?.fullName || ''} onChange={e => setName(e.currentTarget.value)} error={errors.name} />
             <Field label="Téléphone WhatsApp" name="phone" icon={Phone} type="tel" inputMode="tel" autoComplete="tel" value={phone || profile?.phone || ''} onChange={e => setPhone(e.currentTarget.value)} error={errors.phone} />
@@ -205,7 +207,8 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
         <p className="eyebrow">RÉCAPITULATIF</p>
         <div className="pay-box-row"><span>Formation</span><strong>{formation.title}</strong></div>
         {methodId && <div className="pay-box-row"><span>Paiement</span><strong>{isWallet ? 'Mon solde' : method?.name}</strong></div>}
-        <div className="pay-box-row total"><span>Total</span><strong>{price}</strong></div>
+        <div className="pay-box-row total"><span>Total</span><PriceDisplay formation={formation} /></div>
+        {isPromoActive(formation) && <p className="field-hint">Prix spécial appliqué automatiquement.</p>}
         <p className="secure-note"><ShieldCheck size={15} aria-hidden="true" /> {isWallet ? 'Accès immédiat après paiement.' : 'Accès activé après vérification du paiement.'}</p>
       </aside>
     </div>

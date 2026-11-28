@@ -433,3 +433,13 @@ form .form-actions .button-ghost:hover{color:#fff}
   .course-outline{position:sticky;top:110px;max-height:calc(100vh - 130px);overflow-y:auto}
 }
 @media(max-width:520px){.lesson-nav{width:100%}.lesson-nav .button{flex:1}.lesson-actions .button-glass,.lesson-actions .button-ghost:first-child{width:100%}}
+
+/* ---------- Price display (promo) ---------- */
+.price-display{display:grid;gap:4px;justify-items:start;margin-top:12px}
+.price-row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.price-now{font:900 1.15rem/1.1 var(--font-display);color:#ffad61}.price-now.is-muted{font:800 .82rem/1.2 var(--font-body);color:var(--muted);padding:4px 10px;border-radius:99px;background:#ffffff12}
+.price-old{color:#8ea0bd;font-weight:700;font-size:.9rem}
+.price-badge{padding:2px 8px;border-radius:99px;background:#22c55e;color:#03210f;font-weight:900;font-size:.75rem}
+.price-label{display:inline-flex;align-items:center;gap:5px;color:#86efac;font-weight:800;font-size:.82rem}
+.price-display.is-lg{margin-top:0}.price-display.is-lg .price-now{font-size:1.9rem}.price-display.is-lg .price-old{font-size:1.05rem}
+.checkout-summary .price-display{margin:0;justify-items:end}.checkout-summary .price-now{font-size:1.2rem}

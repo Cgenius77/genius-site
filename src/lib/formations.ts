@@ -22,7 +22,18 @@ export type Formation = {
   hasCover: boolean        // a large fiche exists in formationCovers/{id}
   published: boolean
   order: number
+  // Special price (discount). Active when promoPrice is set and promoEnds is empty or in the future.
+  promoPrice: number | null
+  promoLabel: string       // e.g. "Offre de lancement"
+  promoEnds: number | null // end date (ms since epoch), null = no end date
 }
+
+// The price actually charged right now (promo if active). firestore.rules applies the same logic.
+export function isPromoActive(f: Pick<Formation, 'price' | 'promoPrice' | 'promoEnds'>, now = Date.now()) {
+  return f.promoPrice !== null && f.price !== null && f.promoPrice < f.price && (f.promoEnds === null || now < f.promoEnds)
+}
+export const effectivePrice = (f: Formation) => isPromoActive(f) ? f.promoPrice : f.price
+export const discountPercent = (f: Formation) => isPromoActive(f) && f.price ? Math.round((1 - (f.promoPrice ?? 0) / f.price) * 100) : 0
 
 export type Lesson = { id: string; section: string; title: string; videoUrl: string; text: string; order: number }
 
@@ -30,12 +41,21 @@ export const formatPrice = (price: number | null, currency: Currency = 'HTG') =>
   ? 'Prix à confirmer'
   : price === 0 ? 'Gratuit' : `${price.toLocaleString('fr-FR')} ${currency}`
 
-const toFormation = (id: string, d: Partial<Formation>): Formation => ({
+export const toFormation = (id: string, d: Partial<Formation>): Formation => ({
   id, title: d.title ?? '', short: d.short ?? '', description: d.description ?? '', learn: d.learn ?? [],
   duration: d.duration ?? '', level: d.level ?? '', format: d.format ?? '',
   price: typeof d.price === 'number' ? d.price : null, currency: d.currency === 'USD' ? 'USD' : 'HTG',
   thumb: d.thumb ?? '', hasCover: Boolean(d.hasCover), published: Boolean(d.published), order: Number(d.order ?? 0),
+  promoPrice: typeof d.promoPrice === 'number' ? d.promoPrice : null, promoLabel: d.promoLabel ?? '',
+  promoEnds: toMillis((d as { promoEnds?: unknown }).promoEnds),
 })
+
+function toMillis(v: unknown): number | null {
+  if (!v) return null
+  if (typeof v === 'number') return v
+  if (typeof (v as { toMillis?: () => number }).toMillis === 'function') return (v as { toMillis: () => number }).toMillis()
+  return null
+}
 
 // ---------- Public reads ----------
 export function useFormations() {
@@ -117,8 +137,8 @@ export async function payWithWallet(params: { uid: string; email: string; name: 
   if (!db) throw new Error('firebase-not-configured')
   const firestore = db
   const { uid, formation } = params
-  if (formation.price === null || formation.price <= 0) throw new Error('no-price')
-  const price = formation.price
+  const price = effectivePrice(formation)
+  if (price === null || price <= 0) throw new Error('no-price')
   const field = formation.currency === 'USD' ? 'usd' : 'htg'
   const orderRef = doc(collection(firestore, 'orders'))
   await runTransaction(firestore, async tx => {

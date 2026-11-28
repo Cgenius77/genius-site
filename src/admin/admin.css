@@ -67,3 +67,5 @@
 .fm-lessons li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:#060f22;border:1px solid #ffffff14}
 .fm-lesson-num{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#ff7a0022;color:#ff9e47;font-weight:900;flex:none}
 .fm-preview{max-width:480px}
+.fm-promo{margin-left:6px;padding:1px 6px;border-radius:99px;background:#22c55e;color:#03210f;font-weight:900;font-size:.7rem}
+.fm-promo-box legend{display:inline-flex;align-items:center;gap:6px}

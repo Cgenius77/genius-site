@@ -1,6 +1,7 @@
 import { ArrowRight, GraduationCap } from 'lucide-react'
 import { GlassCard, Section } from '../components/ui'
-import { formatPrice, useFormations } from '../lib/formations'
+import { useFormations } from '../lib/formations'
+import { PriceDisplay } from '../components/price'
 
 const steps = ['Choisissez votre formation', 'Payez avec votre solde, MonCash, NatCash, USDT ou PayPal', 'Accédez à vos cours depuis votre compte', 'Apprenez à votre rythme']
 
@@ -18,7 +19,7 @@ export function Formations() {
               ? <img className="formation-thumb" src={formation.thumb} alt="" loading="lazy" decoding="async" />
               : <span className="tile-icon"><GraduationCap aria-hidden="true" /></span>}
             <h3>{formation.title}</h3><p>{formation.short}</p>
-            <span className={`price-tag ${formation.price === null ? '' : 'is-set'}`}>{formatPrice(formation.price, formation.currency)}</span>
+            <PriceDisplay formation={formation} />
             <a className="button button-primary" href={`#/formation/${formation.id}`}>S’inscrire <ArrowRight size={18} aria-hidden="true" /></a>
           </GlassCard>)}</div>}
     </section>
