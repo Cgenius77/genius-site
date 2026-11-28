@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react'
-import { ArrowUpRight, Instagram, Facebook, Home, Wallet, GraduationCap, HandCoins, MessageCircle, UserRound } from 'lucide-react'
+import { ArrowUpRight, Instagram, Facebook, Home, Wallet, GraduationCap, HandCoins, LogIn, MessageCircle } from 'lucide-react'
 import { useAuth } from '../lib/auth'
 import { categories } from '../data/services'
 import { href, navLinks } from '../router'
@@ -16,9 +16,13 @@ export function Navbar({ route }: { route: Route }) {
   </nav></header>
 }
 
+// Signed out: "Se connecter". Signed in: avatar initial + "Mon compte" (opens the dashboard).
 function AccountButton() {
-  const { user } = useAuth()
-  return <a className="icon-button account-button" href={href(user ? 'compte' : 'connexion')} aria-label={user ? 'Mon compte' : 'Se connecter'} title={user ? 'Mon compte' : 'Se connecter'}><UserRound size={19} aria-hidden="true" /></a>
+  const { user, profile, loading } = useAuth()
+  if (loading) return <span className="account-button is-loading" aria-hidden="true" />
+  if (!user) return <a className="account-button" href={href('connexion')} title="Se connecter"><LogIn size={18} aria-hidden="true" /><span className="account-label">Se connecter</span></a>
+  const initial = (profile?.fullName || user.displayName || user.email || '?').trim()[0]?.toUpperCase() ?? '?'
+  return <a className="account-button is-signed-in" href={href('compte')} title="Mon compte"><span className="account-avatar" aria-hidden="true">{initial}</span><span className="account-label">Mon compte</span></a>
 }
 
 const tabIcons: Partial<Record<Route, typeof Home>> = { accueil: Home, services: Wallet, formations: GraduationCap, affiliation: HandCoins, contact: MessageCircle }
