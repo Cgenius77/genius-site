@@ -13,7 +13,7 @@ export function Services() {
     <div className="service-zone">{categories.map(category => <Section key={category.id} id={category.id} label={category.short.toUpperCase()} title={category.title} description={category.description}>
       {category.id === 'design'
         ? <DesignAccordion />
-        : category.id === 'paiements'
+        : category.id === 'paiements' || category.id === 'marketing'
         ? <CompactServices services={category.services} category={category.short} />
         : <div className="service-grid">{category.services.map(service => <ServiceCard key={service.name} service={service} category={category.short} />)}</div>}
       {category.id === 'marketing' && <BoostPlans />}

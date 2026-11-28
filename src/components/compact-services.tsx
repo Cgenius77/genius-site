@@ -1,14 +1,40 @@
-import { ArrowUpRight } from 'lucide-react'
+import { useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import type { Service } from '../data/services'
 import { whatsapp } from './ui'
 
 // Compact rows (icon, name, short description, WhatsApp order button) instead of large cards.
+// A service with `bullets` gets a "Détails" toggle that expands its list.
 export function CompactServices({ services, category }: { services: Service[]; category: string }) {
-  return <ul className="acc-services compact-services">{services.map(service => <li key={service.name}>
-    <span className="acc-service-icon"><service.icon size={18} aria-hidden="true" /></span>
-    <div className="acc-service-text"><strong>{service.name}</strong><p>{service.description}</p></div>
-    <a className="acc-order" href={whatsapp(`Bonjour Genius Agency, je souhaite commander « ${service.name} » (${category}). Pouvez-vous me préciser le prix et les modalités ?`)} aria-label={`Commander ${service.name} sur WhatsApp`}>
-      <span className="order-label">Commander</span> <ArrowUpRight size={15} aria-hidden="true" />
-    </a>
-  </li>)}</ul>
+  return <ul className={`acc-services compact-services ${services.length === 1 ? 'is-single' : ''}`}>
+    {services.map(service => <CompactRow key={service.name} service={service} category={category} />)}
+  </ul>
+}
+
+function CompactRow({ service, category }: { service: Service; category: string }) {
+  const [open, setOpen] = useState(false)
+  const reduced = useReducedMotion()
+  const detailsId = `details-${service.name.replace(/\W+/g, '-').toLowerCase()}`
+  return <li className={service.bullets ? 'has-details' : ''}>
+    <div className="compact-main">
+      <span className="acc-service-icon"><service.icon size={18} aria-hidden="true" /></span>
+      <div className="acc-service-text"><strong>{service.name}</strong><p>{service.description}</p></div>
+      <a className="acc-order" href={whatsapp(`Bonjour Genius Agency, je souhaite commander « ${service.name} » (${category}). Pouvez-vous me préciser le prix et les modalités ?`)} aria-label={`Commander ${service.name} sur WhatsApp`}>
+        <span className="order-label">Commander</span> <ArrowUpRight size={15} aria-hidden="true" />
+      </a>
+    </div>
+    {service.bullets && <>
+      <button type="button" className="details-toggle" aria-expanded={open} aria-controls={detailsId} onClick={() => setOpen(o => !o)}>
+        {open ? 'Masquer les détails' : 'Voir les détails'} <ChevronDown size={16} className="details-chevron" aria-hidden="true" />
+      </button>
+      <AnimatePresence initial={false}>
+        {open && <motion.div id={detailsId} className="details-panel"
+          initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+          transition={{ duration: reduced ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}>
+          <ul className="service-bullets">{service.bullets.map(item => <li key={item}>{item}</li>)}</ul>
+        </motion.div>}
+      </AnimatePresence>
+    </>}
+  </li>
 }
