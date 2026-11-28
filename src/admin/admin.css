@@ -72,3 +72,34 @@
 .pm-form{max-width:640px}
 .pm-logo-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .pm-color{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.85rem;color:#8ea0bd}.pm-color input{width:36px;height:28px;padding:0;border:0;background:none}
+/* Tabs: horizontal scroll on small screens (7 tabs) */
+.admin-main .tabs{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.admin-main .tabs::-webkit-scrollbar{display:none}
+.admin-main .tab{flex:none;white-space:nowrap}
+/* ---------- Financial overview ---------- */
+.overview{display:grid;gap:16px}
+.overview-filters{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff14}
+.seg button{min-height:36px;padding:6px 12px;border:0;border-radius:9px;background:none;color:#b8c4d9;font-weight:800;font-size:.85rem;cursor:pointer}
+.seg button[aria-pressed="true"]{background:#ffffff1f;color:#fff}
+.kpi-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.kpi{display:grid;gap:6px;align-content:start;padding:18px;border-radius:18px;background:#0a1630;border:1px solid #ffffff1a;min-width:0}
+.kpi.is-hero{grid-column:1/-1;background:linear-gradient(135deg,#ff7a0024,#0a1630 60%);border-color:#ff7a0055}
+.kpi-label{display:flex;align-items:center;gap:8px;color:#b8c4d9;font-weight:800;font-size:.88rem}.kpi-label span{display:inline-flex;color:#ff9e47}
+.kpi-value{font:900 clamp(1.4rem,4vw,1.8rem)/1.1 var(--font-display);color:#fff;overflow-wrap:anywhere}
+.kpi.is-hero .kpi-value{font-size:clamp(2rem,7vw,2.8rem)}
+.kpi-hint{color:#8ea0bd;font-weight:600}
+.chart-card{display:grid;gap:10px;padding:18px}
+.chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}.chart-head h3{margin:0;font-size:1rem}
+.money-chart{position:relative}
+.money-chart svg{display:block;max-width:100%}
+.money-chart .grid{stroke:#ffffff14;stroke-width:1}
+.money-chart .axis{fill:#8ea0bd;font-size:11px;font-weight:600}
+.money-chart .bar{fill:#ff9e47;transition:fill .15s}.money-chart .bar.is-hover{fill:#ffc18a}
+.chart-tip{position:absolute;top:0;transform:translateX(-50%);display:grid;gap:2px;padding:8px 10px;border-radius:10px;background:#020a1af2;border:1px solid #ffffff2e;pointer-events:none;white-space:nowrap;font-size:.82rem;box-shadow:0 8px 24px #0008}
+.chart-tip span{color:#b8c4d9}
+.source-list{display:grid;gap:10px;list-style:none;padding:0;margin:0}
+.source-list li{display:grid;grid-template-columns:minmax(90px,140px) 1fr auto;align-items:center;gap:12px}
+.source-name{font-weight:800}
+.source-bar{height:10px;border-radius:6px;background:#ffffff0d;overflow:hidden}.source-bar span{display:block;height:100%;border-radius:6px;background:#ff9e47}
+.source-value{font-weight:900;text-align:right;white-space:nowrap}.source-value small{color:#8ea0bd;font-weight:700}
+@media(max-width:520px){.source-list li{grid-template-columns:1fr auto}.source-bar{grid-column:1/-1;grid-row:2}}
