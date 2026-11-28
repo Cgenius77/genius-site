@@ -275,3 +275,10 @@ form .form-actions .button-ghost:hover{color:#fff}
   .boost-tab{justify-content:center;padding:8px 6px;font-size:.88rem;white-space:normal;text-align:center}
 }
 @media(min-width:900px){.boost-plans{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.boost-daily{max-width:560px}
+.days-picker{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border-radius:12px;background:#ff7a0010;border:1px solid #ff7a0040}
+.days-picker label{display:inline-flex;align-items:center;gap:7px;font-weight:800}
+.days-control{display:flex;align-items:center;gap:6px}
+.days-control button{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid #ffffff2e;background:#060f22;color:#fff;cursor:pointer}
+.days-control button:disabled{opacity:.4;cursor:not-allowed}
+.days-control input{width:64px;height:40px;text-align:center;border-radius:10px;border:1px solid #ffffff2e;background:#060f22;color:#fff;font-weight:900;font-size:16px}

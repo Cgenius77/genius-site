@@ -1,12 +1,15 @@
 // Boostage plans shown on the Services page (Boostage marketing > Facebook / TikTok tabs).
-// Prices in HTG. Add or edit rows here; an empty `plans` list shows "Tarifs sur demande".
+// Prices in HTG.
 export type BoostOption = { views: string; price: number }
 export type BoostPlan = { id: string; title: string; duration: string; options: BoostOption[] }
-export type BoostPlatform = { id: 'facebook' | 'tiktok'; name: string; plans: BoostPlan[] }
 
-// Same plans and prices for Facebook and TikTok. To give TikTok its own prices later,
-// replace `plans: standardPlans` in the TikTok entry with its own list.
-const standardPlans: BoostPlan[] = [
+// mode 'plans'  : several fixed plans (24 h / 7 jours / 30 jours), one price each.
+// mode 'daily'  : one daily plan; the customer picks a number of days and the price is multiplied.
+export type BoostPlatform =
+  | { id: 'facebook'; name: string; mode: 'plans'; plans: BoostPlan[] }
+  | { id: 'tiktok'; name: string; mode: 'daily'; daily: BoostOption[] }
+
+const facebookPlans: BoostPlan[] = [
   { id: 'jour', title: 'Plan journalier', duration: '24 heures', options: [
     { views: '1.2K à 3.6K', price: 250 },
     { views: '2.5K à 7.2K', price: 500 },
@@ -28,9 +31,15 @@ const standardPlans: BoostPlan[] = [
   ] },
 ]
 
+// À COMPLÉTER : tarifs journaliers TikTok (prix pour 1 jour). Tant que la liste est vide,
+// l'onglet TikTok affiche « Tarifs sur demande ».
+const tiktokDaily: BoostOption[] = []
+
 export const boostPlatforms: BoostPlatform[] = [
-  { id: 'facebook', name: 'Boostage Facebook', plans: standardPlans },
-  { id: 'tiktok', name: 'Boostage TikTok', plans: standardPlans },
+  { id: 'facebook', name: 'Boostage Facebook', mode: 'plans', plans: facebookPlans },
+  { id: 'tiktok', name: 'Boostage TikTok', mode: 'daily', daily: tiktokDaily },
 ]
+
+export const MAX_BOOST_DAYS = 30
 
 export const formatHTG = (amount: number) => `${amount.toLocaleString('fr-FR')} HTG`
