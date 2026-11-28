@@ -4,6 +4,7 @@ import { animate, useInView, useReducedMotion } from 'framer-motion'
 import { ArrowLeft, ArrowRight, ArrowUpRight, ChartNoAxesCombined, ChevronDown, ClipboardList, Clock, HandCoins, Headphones, MapPin, MessageCircle, PackageCheck, Quote, Sparkles, Target } from 'lucide-react'
 import { categories, serviceCount } from '../data/services'
 import { formations } from '../data/formations'
+import { boostPlatforms } from '../data/boost'
 import { GlassCard, phones, Section, whatsapp } from './ui'
 
 const strengths = [
@@ -95,7 +96,10 @@ export function Contact() {
     <div className="contact-grid"><GlassCard><h3>Joindre notre équipe</h3><p>Basée en Haïti · Échanges en français et en créole</p><div className="phone-list">{phones.map(([number, label]) => <a className="button button-glass" key={number} href={whatsapp(undefined, number)}><MessageCircle size={18} aria-hidden="true" />{label}</a>)}</div></GlassCard>
       <GlassCard><form onSubmit={submit}><div className="form-row"><label>Nom complet <input name="name" autoComplete="name" maxLength={100} required onInput={event => event.currentTarget.setCustomValidity('')} /></label><label>Téléphone <input name="phone" type="tel" autoComplete="tel" maxLength={32} required onInput={event => event.currentTarget.setCustomValidity('')} /></label></div>
         <label>Sujet <select name="service" required defaultValue=""><option disabled value="">Sélectionnez un sujet</option>
-          {categories.map(category => <optgroup key={category.id} label={category.title}>{category.services.map(({ name }) => <option key={name} value={`${category.short} — ${name}`}>{name}</option>)}</optgroup>)}
+          {categories.map(category => <optgroup key={category.id} label={category.title}>
+            {category.services.map(({ name }) => <option key={name} value={`${category.short} — ${name}`}>{name}</option>)}
+            {category.id === 'marketing' && boostPlatforms.map(p => <option key={p.id} value={`${category.short} — ${p.name}`}>{p.name}</option>)}
+          </optgroup>)}
           <optgroup label="Formations">{formations.map(({ id, name }) => <option key={id} value={`Formation — ${name}`}>{name}</option>)}</optgroup>
           <optgroup label="Autre"><option value="Programme d’affiliation">Programme d’affiliation</option><option value="Autre demande">Autre demande</option></optgroup>
         </select></label>

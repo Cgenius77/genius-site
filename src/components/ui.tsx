@@ -36,8 +36,9 @@ export function Section({ id, label, title, description, children, heading = 'h2
 }
 
 export function ServiceCard({ service, category }: { service: Service; category: string }) {
-  const { name, description, icon: Icon, price } = service
+  const { name, description, icon: Icon, price, bullets } = service
   return <GlassCard className="service-card"><span className="tile-icon"><Icon aria-hidden="true" /></span><h3>{name}</h3><p>{description}</p>
+    {bullets && <ul className="service-bullets">{bullets.map(item => <li key={item}>{item}</li>)}</ul>}
     <span className="price-tag">{price ?? 'Prix sur demande'}</span>
     <a className="text-link" href={whatsapp(`Bonjour Genius Agency, je souhaite commander « ${name} » (${category}). Pouvez-vous me préciser le prix et les modalités ?`)} aria-label={`Commander : ${name}`}>Commander sur WhatsApp <ArrowUpRight size={15} aria-hidden="true" /></a>
   </GlassCard>

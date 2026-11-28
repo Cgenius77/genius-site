@@ -1,5 +1,6 @@
 import { categories, serviceCount } from '../data/services'
 import { Section, ServiceCard } from '../components/ui'
+import { BoostPlans } from '../components/boost'
 import { scrollToId } from '../router'
 
 export function Services() {
@@ -9,6 +10,7 @@ export function Services() {
     </Section>
     <div className="service-zone">{categories.map(category => <Section key={category.id} id={category.id} label={category.short.toUpperCase()} title={category.title} description={category.description}>
       <div className="service-grid">{category.services.map(service => <ServiceCard key={service.name} service={service} category={category.short} />)}</div>
+      {category.id === 'marketing' && <BoostPlans />}
     </Section>)}</div>
   </>
 }
