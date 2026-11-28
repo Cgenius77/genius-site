@@ -3,6 +3,7 @@ import { Section, ServiceCard } from '../components/ui'
 import { BoostPlans } from '../components/boost'
 import { DesignAccordion } from '../components/design'
 import { scrollToId } from '../router'
+import { CompactServices } from '../components/compact-services'
 
 export function Services() {
   return <>
@@ -12,6 +13,8 @@ export function Services() {
     <div className="service-zone">{categories.map(category => <Section key={category.id} id={category.id} label={category.short.toUpperCase()} title={category.title} description={category.description}>
       {category.id === 'design'
         ? <DesignAccordion />
+        : category.id === 'paiements'
+        ? <CompactServices services={category.services} category={category.short} />
         : <div className="service-grid">{category.services.map(service => <ServiceCard key={service.name} service={service} category={category.short} />)}</div>}
       {category.id === 'marketing' && <BoostPlans />}
     </Section>)}</div>
