@@ -49,6 +49,16 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Account balances (HTG / USD). The owner can only read; only an admin can set amounts.
+    match /wallets/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['htg', 'usd', 'updatedAt', 'updatedBy'])
+        && request.resource.data.htg is number && request.resource.data.htg >= 0
+        && request.resource.data.usd is number && request.resource.data.usd >= 0;
+      allow delete: if isAdmin();
+    }
+
     // Agent code -> agent uid lookup, used while signing up with a referral link.
     match /referralCodes/{code} {
       allow read: if signedIn();

@@ -1,15 +1,12 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, AtSign, CheckCircle2, Lock, LogOut, MailCheck, Phone, ShieldCheck, UserRound } from 'lucide-react'
-import { GlassCard, Section, whatsapp } from '../components/ui'
+import { ArrowLeft, ArrowRight, AtSign, Lock, Phone, UserRound } from 'lucide-react'
+import { whatsapp } from '../components/ui'
 import { AuthLayout, Field, PasswordField, Stepper, StrengthMeter } from '../components/forms'
 import { firebaseReady } from '../lib/firebase'
-import { authErrorMessage, resetPassword, signIn, signOutUser, signUp, storedReferral, takeReturn, useAuth } from '../lib/auth'
-import { useMyEnrollments, useMyOrders } from '../lib/store'
-import { StatusBadge } from '../components/status'
+import { authErrorMessage, signIn, signUp, storedReferral, takeReturn, useAuth } from '../lib/auth'
 import { href } from '../router'
 
-const roleLabel = { client: 'Client', agent: 'Agent affilié' }
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
 function NotConfigured() {
@@ -119,7 +116,7 @@ export function SignUp() {
           </button>
         </div>
       </form>
-      <p className="auth-switch">Déjà inscrit ? <a href={href('connexion')}>Se connecter</a></p>
+      <p className="auth-switch">Déjà inscrit ? <a href={href('connexion')}>Se connecter</a><span className="auth-switch-sep">·</span><a href={href('mot-de-passe-oublie')}>Mot de passe oublié ?</a></p>
     </>}
   </AuthLayout>
 }
@@ -131,7 +128,6 @@ export function SignIn() {
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [resetSent, setResetSent] = useState(false)
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -142,73 +138,18 @@ export function SignIn() {
     finally { setBusy(false) }
   }
 
-  const forgot = async () => {
-    if (!emailPattern.test(email.trim())) { setError('Saisissez d’abord votre adresse e-mail.'); return }
-    setBusy(true); setError('')
-    try { await resetPassword(email.trim()); setResetSent(true) }
-    catch (e) { setError(authErrorMessage(e)) }
-    finally { setBusy(false) }
-  }
-
   return <AuthLayout title="Bon retour" subtitle="Connectez-vous à votre espace Genius Agency.">
     {!firebaseReady ? <NotConfigured /> : user ? <AlreadySignedIn /> : <>
       <form className="auth-form" onSubmit={submit} noValidate>
         <Field label="Adresse e-mail" name="email" icon={AtSign} type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.currentTarget.value)} autoFocus />
         <div>
           <PasswordField label="Mot de passe" name="password" icon={Lock} autoComplete="current-password" value={password} onChange={e => setPassword(e.currentTarget.value)} />
-          <button type="button" className="forgot-link" onClick={forgot} disabled={busy}>Mot de passe oublié ?</button>
+          <a className="forgot-link" href={href('mot-de-passe-oublie')}>Mot de passe oublié ?</a>
         </div>
         {error && <p className="form-error" role="alert">{error}</p>}
-        {resetSent && <p className="form-success" role="status"><MailCheck size={16} aria-hidden="true" /> Lien de réinitialisation envoyé. Pensez à vérifier vos spams.</p>}
         <button className="button button-primary button-block" type="submit" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</button>
       </form>
       <p className="auth-switch">Pas encore de compte ? <a href={href('inscription')}>Créer un compte</a></p>
     </>}
   </AuthLayout>
-}
-
-// ---------- My account ----------
-
-export function MyAccount() {
-  const { user, profile, loading } = useAuth()
-  const { orders } = useMyOrders(user?.uid)
-  const enrollments = useMyEnrollments(user?.uid)
-  if (!firebaseReady) return <AuthLayout title="Mon compte" subtitle=""><NotConfigured /></AuthLayout>
-  if (loading) return <Section id="compte" heading="h1" label="VOTRE ESPACE" title="Mon compte"><p className="optional">Chargement…</p></Section>
-  if (!user) return <AuthLayout title="Mon compte" subtitle="Connectez-vous pour accéder à votre espace.">
-    <div className="auth-card-body"><a className="button button-primary button-block" href={href('connexion')}>Se connecter</a><a className="button button-ghost button-block" href={href('inscription')}>Créer un compte</a></div>
-  </AuthLayout>
-  const firstName = (profile?.fullName ?? user.displayName ?? '').split(' ')[0]
-  return <Section id="compte" heading="h1" label="VOTRE ESPACE" title={firstName ? `Bonjour ${firstName}` : 'Mon compte'} description="Retrouvez ici vos informations, vos commandes et vos formations.">
-    <div className="account-grid">
-      <GlassCard className="auth-card">
-        <span className="tile-icon"><UserRound aria-hidden="true" /></span>
-        <dl className="profile-list">
-          <div><dt>Nom</dt><dd>{profile?.fullName ?? user.displayName ?? '—'}</dd></div>
-          <div><dt>E-mail</dt><dd>{user.email}</dd></div>
-          <div><dt>Téléphone</dt><dd>{profile?.phone || '—'}</dd></div>
-          <div><dt>Statut</dt><dd>{profile ? roleLabel[profile.role] : '—'}</dd></div>
-          {profile?.referralCode && <div><dt>Code agent</dt><dd><code>{profile.referralCode}</code></dd></div>}
-        </dl>
-        <button type="button" className="button button-glass" onClick={() => signOutUser()}><LogOut size={18} aria-hidden="true" /> Se déconnecter</button>
-      </GlassCard>
-      <GlassCard className="auth-card">
-        <span className="tile-icon"><ShieldCheck aria-hidden="true" /></span>
-        <h3>Mes formations</h3>
-        {enrollments.length
-          ? <ul className="mini-list">{enrollments.map(e => <li key={e.id}><CheckCircle2 size={16} aria-hidden="true" />{e.formationName}</li>)}</ul>
-          : <p>Aucune formation active pour le moment.</p>}
-        <a className="text-link" href={href('formations')}>Voir les formations <ArrowRight size={15} aria-hidden="true" /></a>
-      </GlassCard>
-      <GlassCard className="auth-card orders-card">
-        <h3>Mes demandes</h3>
-        {orders === null ? <p>Chargement…</p> : orders.length === 0 ? <p>Aucune demande pour le moment.</p> :
-          <ul className="order-list">{orders.map(order => <li key={order.id}>
-            <div><strong>{order.itemName}</strong><small>N° {order.id.slice(0, 8).toUpperCase()} · {order.method}{order.createdAt ? ` · ${order.createdAt.toDate().toLocaleDateString('fr-FR')}` : ''}</small>
-              {order.status === 'rejected' && order.rejectReason && <small className="reject-reason">{order.rejectReason}</small>}</div>
-            <StatusBadge status={order.status} />
-          </li>)}</ul>}
-      </GlassCard>
-    </div>
-  </Section>
 }

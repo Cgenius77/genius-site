@@ -348,3 +348,42 @@ form .form-actions .button-ghost:hover{color:#fff}
 .details-chevron{transition:transform .28s cubic-bezier(.22,1,.36,1)}.details-toggle[aria-expanded="true"] .details-chevron{transform:rotate(180deg)}
 .details-panel{overflow:hidden}.details-panel .service-bullets{margin:8px 0 2px 48px}
 @media(max-width:420px){.details-toggle,.details-panel .service-bullets{margin-left:0}}
+
+/* ---------- User dashboard ---------- */
+.dash{display:grid;gap:18px;padding-top:28px}
+.dash-head{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.dash-avatar{display:grid;place-items:center;width:60px;height:60px;border-radius:18px;background:linear-gradient(135deg,var(--orange),#ffb067);color:var(--navy);font:900 1.6rem/1 var(--font-display);flex:none}
+.dash-hello{flex:1;min-width:0}.dash-hello h1{margin:4px 0 0;font-size:clamp(1.5rem,4vw,2.1rem);text-transform:none;letter-spacing:-.02em;line-height:1.1}
+.dash-sub{display:flex;align-items:center;gap:6px;margin:4px 0 0;color:var(--muted);font-weight:700}.dash-badge{color:#22c55e}
+.dash-logout{min-height:42px;padding:8px 14px;font-size:.9rem}
+.dash-balances{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.balance-card{display:flex;align-items:center;gap:16px;padding:20px;border-radius:22px;border:1px solid #ffffff1f;background:#0a1630;position:relative;overflow:hidden}
+.balance-card::after{content:'';position:absolute;right:-40px;top:-40px;width:140px;height:140px;border-radius:50%;opacity:.18;pointer-events:none}
+.balance-card.is-orange::after{background:var(--orange)}.balance-card.is-blue::after{background:var(--sky)}
+.balance-icon{display:grid;place-items:center;width:50px;height:50px;border-radius:15px;flex:none}
+.is-orange .balance-icon{background:#ff7a0022;color:#ff9e47}.is-blue .balance-icon{background:#0a7cff22;color:var(--light)}
+.balance-label{margin:0;color:var(--muted);font-weight:700;font-size:.9rem}
+.balance-value{margin:4px 0 0;font:900 clamp(1.6rem,5vw,2.2rem)/1.05 var(--font-display);letter-spacing:-.02em;overflow-wrap:normal}
+.dash-note{margin:-4px 0 0;color:#8ea0bd;font-size:.86rem}
+.dash-stats{display:grid;gap:10px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.dash-stat{display:grid;justify-items:start;gap:2px;padding:14px;border-radius:16px;background:#ffffff08;border:1px solid #ffffff14}
+.dash-stat-icon{color:#ff9e47}.dash-stat strong{font:900 1.5rem/1.1 var(--font-display)}.dash-stat small{color:var(--muted);font-weight:700}
+.dash-grid{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.dash-card{display:grid;gap:14px;align-content:start;padding:20px;border-radius:22px;border:1px solid #ffffff1f;background:#0a1630;min-width:0}
+.dash-card-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dash-card-head h2{display:flex;align-items:center;gap:8px;margin:0;font-size:1.05rem;text-transform:none;letter-spacing:-.01em}.dash-card-head h2 svg{color:#ff9e47}
+.dash-empty{margin:0;color:var(--muted)}
+.dash-form{margin-top:0}
+.info-list{display:grid;gap:0;margin:0}
+.info-list div{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid #ffffff12}.info-list div:last-child{border-bottom:0}
+.info-list dt{display:flex;align-items:center;gap:7px;color:var(--muted);font-weight:700;flex:none}.info-list dt svg{color:#8ea0bd}
+.info-list dd{margin:0;font-weight:800;text-align:right;min-width:0;overflow-wrap:anywhere}
+.verify-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:#f59e0b14;border:1px solid #f59e0b40;color:#fcd34d;font-weight:700}
+.verify-line.is-ok{background:#22c55e14;border-color:#22c55e40;color:#86efac}
+.verify-line span{flex:1}.verify-line small{width:100%;color:#d6e0f0;font-weight:600}
+.dash .order-list li:first-child{border-top:0}
+.auth-switch-sep{margin:0 8px;color:#56698a}
+@media(min-width:700px){.dash-balances{grid-template-columns:1fr 1fr}}
+@media(min-width:960px){.dash-grid{grid-template-columns:1fr 1fr}.dash-card.is-wide{grid-column:1/-1}}
+@media(max-width:480px){.dash-logout{width:100%}.dash-stats{gap:8px}.dash-stat{padding:12px 10px}.dash-stat small{font-size:.75rem}.info-list div{flex-wrap:wrap}.info-list dd{text-align:left}}
+.auth-switch a{display:inline-flex;align-items:center;gap:4px}

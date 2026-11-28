@@ -8,11 +8,12 @@ import { auth, db } from './firebase'
 // Customer roles only. Admins are not a profile role: they live in the separate `admins`
 // collection (see firestore.rules), managed from the Firebase console only.
 export type Role = 'client' | 'agent'
-export type Profile = { fullName: string; phone: string; email: string; role: Role; referredBy: string | null; referralCode: string | null }
+export type Profile = { fullName: string; phone: string; email: string; role: Role; referredBy: string | null; referralCode: string | null; createdAt?: { toDate(): Date } }
 
 // profile: undefined = still loading for this user, null = no profile document.
 type AuthState = { user: User | null; profile: Profile | null | undefined; loading: boolean }
-const AuthContext = createContext<AuthState>({ user: null, profile: null, loading: true })
+// Exported so isolated previews/tests can provide a fake session; the app uses AuthProvider.
+export const AuthContext = createContext<AuthState>({ user: null, profile: null, loading: true })
 
 // createMissingProfile: the public site creates a customer profile when one is missing;
 // the admin site passes false so admin accounts never get a customer profile.
@@ -124,6 +125,12 @@ export function authErrorMessage(error: unknown) {
     'auth/wrong-password': 'E-mail ou mot de passe incorrect.',
     'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes.',
     'auth/network-request-failed': 'Problème de connexion internet. Réessayez.',
+    'auth/expired-action-code': 'Ce code a expiré. Demandez un nouvel e-mail de réinitialisation.',
+    'auth/invalid-action-code': 'Ce code n’est plus valide (déjà utilisé ou incorrect). Demandez un nouvel e-mail.',
+    'auth/user-disabled': 'Ce compte a été désactivé. Contactez-nous sur WhatsApp.',
+    'auth/requires-recent-login': 'Pour votre sécurité, reconnectez-vous puis réessayez.',
+    'auth/missing-password': 'Saisissez votre mot de passe.',
+    'permission-denied': 'Action non autorisée.',
     'auth/configuration-not-found': 'Les inscriptions ne sont pas encore activées. Réessayez plus tard.',
     'auth/operation-not-allowed': 'Les inscriptions ne sont pas encore activées. Réessayez plus tard.',
   }

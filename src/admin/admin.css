@@ -39,3 +39,11 @@
 .chip:disabled{opacity:.4;cursor:not-allowed}
 .chip-danger{border-color:#ff6b6b66;background:#ff4d4d14}.chip-danger:hover{background:#ff4d4d30}
 @media(max-width:600px){.gallery-admin-item{flex-direction:column}.gallery-admin-item img{width:100%}}
+.client-search{max-width:520px}
+.clients-list{display:grid;gap:10px}
+.client-row{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 16px}
+.client-id{display:grid;gap:2px;min-width:0}.client-id small{color:#8ea0bd}
+.client-wallet{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
+.client-wallet label{display:grid;gap:4px;font-size:.78rem;font-weight:800;color:#8ea0bd}
+.client-wallet input{width:120px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid #ffffff2e;background:#060f22;color:#fff;font-weight:800;font-size:16px}
+.client-ok{display:inline-flex;align-items:center;gap:4px;color:#86efac;font-weight:800;font-size:.85rem}.client-err{color:#fca5a5;font-weight:800;font-size:.85rem}

@@ -12,11 +12,12 @@ import { formatAmount, rejectOrder, saveCatalog, useAllOrders, useCatalog, valid
 import type { Catalog, Order, OrderStatus } from '../lib/store'
 import { StatusBadge } from '../components/status'
 import { GalleryManager } from './GalleryManager'
+import { ClientsManager } from './ClientsManager'
 
 // Public customer site, opened from the admin bar.
 const PUBLIC_SITE_URL = import.meta.env.DEV ? 'http://localhost:5173/' : 'https://genius-agency-dd98a.web.app/'
 
-type Tab = 'orders' | 'settings' | 'gallery'
+type Tab = 'orders' | 'clients' | 'settings' | 'gallery'
 const filters: { id: OrderStatus | 'all'; label: string }[] = [
   { id: 'pending', label: 'À vérifier' }, { id: 'paid', label: 'Validées' }, { id: 'rejected', label: 'Refusées' }, { id: 'all', label: 'Toutes' },
 ]
@@ -68,10 +69,11 @@ export function Admin() {
       <h1 className="checkout-title">Tableau de bord</h1>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'orders'} className="tab" onClick={() => setTab('orders')}>Demandes</button>
+        <button role="tab" aria-selected={tab === 'clients'} className="tab" onClick={() => setTab('clients')}>Clients et soldes</button>
         <button role="tab" aria-selected={tab === 'settings'} className="tab" onClick={() => setTab('settings')}>Prix et paiements</button>
         <button role="tab" aria-selected={tab === 'gallery'} className="tab" onClick={() => setTab('gallery')}>Galerie</button>
       </div>
-      {tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'settings' ? <Settings /> : <GalleryManager />}
+      {tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'clients' ? <ClientsManager /> : tab === 'settings' ? <Settings /> : <GalleryManager />}
     </main>
   </div>
 }
