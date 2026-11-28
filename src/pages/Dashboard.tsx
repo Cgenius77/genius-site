@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Copy, DollarSign, GraduationCap, KeyRound, Lock, LogOut, Mail, MailWarning, Pencil, Phone, Receipt, ShieldCheck, UserRound, Wallet, X } from 'lucide-react'
+import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Copy, DollarSign, GraduationCap, KeyRound, Lock, LogOut, Mail, MailWarning, Pencil, Phone, PlayCircle, Receipt, ShieldCheck, UserRound, Wallet, X } from 'lucide-react'
 import { AuthLayout, Field, PasswordField, StrengthMeter } from '../components/forms'
 import { StatusBadge } from '../components/status'
 import { whatsapp } from '../components/ui'
@@ -59,7 +59,7 @@ export function Dashboard() {
 
       <DashCard title="Mes formations" icon={<GraduationCap size={18} aria-hidden="true" />}>
         {enrollments.length
-          ? <ul className="mini-list">{enrollments.map(e => <li key={e.id}><CheckCircle2 size={16} aria-hidden="true" />{e.formationName}</li>)}</ul>
+          ? <ul className="course-links">{enrollments.map(e => <li key={e.id}><a href={`#/cours/${e.formationId}`}><PlayCircle size={18} aria-hidden="true" /><span>{e.formationName}</span><small>Accéder</small></a></li>)}</ul>
           : <p className="dash-empty">Aucune formation active pour le moment.</p>}
         <a className="text-link" href={href('formations')}>Voir les formations <ArrowRight size={15} aria-hidden="true" /></a>
       </DashCard>

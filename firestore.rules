@@ -53,10 +53,32 @@ service cloud.firestore {
     match /wallets/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['htg', 'usd', 'updatedAt', 'updatedBy'])
+        && request.resource.data.keys().hasOnly(['htg', 'usd', 'updatedAt', 'updatedBy', 'lastOrderId'])
         && request.resource.data.htg is number && request.resource.data.htg >= 0
         && request.resource.data.usd is number && request.resource.data.usd >= 0;
+      // Owner debit: only as part of buying a formation with the balance (same transaction creates
+      // the paid order). The amount removed must equal that order's amount, in its currency.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['htg', 'usd', 'lastOrderId'])
+        && walletPurchase(uid, request.resource.data.lastOrderId);
       allow delete: if isAdmin();
+    }
+
+    function orderAfter(id) { return getAfter(/databases/$(database)/documents/orders/$(id)).data; }
+    function walletPurchase(uid, orderId) {
+      return orderId is string
+        && !exists(/databases/$(database)/documents/orders/$(orderId))
+        && existsAfter(/databases/$(database)/documents/orders/$(orderId))
+        && orderAfter(orderId).userId == uid
+        && orderAfter(orderId).paidWith == 'wallet'
+        && orderAfter(orderId).status == 'paid'
+        && ((orderAfter(orderId).currency == 'HTG'
+              && request.resource.data.htg == resource.data.htg - orderAfter(orderId).amount
+              && request.resource.data.usd == resource.data.usd)
+          || (orderAfter(orderId).currency == 'USD'
+              && request.resource.data.usd == resource.data.usd - orderAfter(orderId).amount
+              && request.resource.data.htg == resource.data.htg))
+        && request.resource.data.htg >= 0 && request.resource.data.usd >= 0;
     }
 
     // Agent code -> agent uid lookup, used while signing up with a referral link.
@@ -76,10 +98,17 @@ service cloud.firestore {
     match /orders/{orderId} {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['userId', 'userName', 'userPhone', 'userEmail', 'referredBy', 'kind', 'itemId', 'itemName', 'amount', 'currency', 'method', 'reference', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(['userId', 'userName', 'userPhone', 'userEmail', 'referredBy', 'kind', 'itemId', 'itemName', 'amount', 'currency', 'method', 'reference', 'status', 'paidWith', 'createdAt'])
         && request.resource.data.userId == request.auth.uid
-        && request.resource.data.status == 'pending'
         && request.resource.data.kind == 'formation'
+        && formationExists(request.resource.data.itemId)
+        && request.resource.data.amount == formationDoc(request.resource.data.itemId).price
+        && request.resource.data.currency == formationDoc(request.resource.data.itemId).currency
+        && (request.resource.data.status == 'pending'
+            || (request.resource.data.status == 'paid'
+                && request.resource.data.paidWith == 'wallet'
+                && request.resource.data.amount is number && request.resource.data.amount > 0
+                && getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.lastOrderId == orderId))
         && request.resource.data.createdAt == request.time
         && request.resource.data.referredBy == userDoc(request.auth.uid).data.referredBy
         && request.resource.data.reference is string && request.resource.data.reference.size() <= 80
@@ -109,10 +138,43 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Access to a formation, granted by the admin when an order is validated.
-    match /enrollments/{enrollmentId} {
-      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    // ---------- Formations ----------
+    function formationDoc(id) { return get(/databases/$(database)/documents/formations/$(id)).data; }
+    function formationExists(id) { return id is string && exists(/databases/$(database)/documents/formations/$(id)); }
+    function isEnrolled(fid) { return signedIn() && exists(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + fid)); }
+
+    // Visitors see published formations only; the admin manages everything.
+    match /formations/{fid} {
+      allow read: if resource.data.published == true || isAdmin();
       allow write: if isAdmin();
+    }
+    // Large "fiche" image of a formation.
+    match /formationCovers/{fid} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    // Course content: only enrolled students (and the admin) can read lessons and videos.
+    match /formationContent/{fid}/lessons/{lessonId} {
+      allow read: if isAdmin() || isEnrolled(fid);
+      allow write: if isAdmin();
+    }
+
+    // Access to a formation: granted by the admin when a manual payment is validated,
+    // or created by the student in the same transaction as a balance payment.
+    match /enrollments/{enrollmentId} {
+      allow read: if signedIn() && (enrollmentId.matches(request.auth.uid + '_.*') || isAdmin());
+      allow create: if isAdmin()
+        || (signedIn()
+            && request.resource.data.keys().hasOnly(['userId', 'formationId', 'formationName', 'orderId', 'createdAt'])
+            && request.resource.data.userId == request.auth.uid
+            && enrollmentId == request.auth.uid + '_' + request.resource.data.formationId
+            && request.resource.data.orderId is string
+            && !exists(/databases/$(database)/documents/orders/$(request.resource.data.orderId))
+            && orderAfter(request.resource.data.orderId).userId == request.auth.uid
+            && orderAfter(request.resource.data.orderId).paidWith == 'wallet'
+            && orderAfter(request.resource.data.orderId).status == 'paid'
+            && orderAfter(request.resource.data.orderId).itemId == request.resource.data.formationId);
+      allow update, delete: if isAdmin();
     }
   }
 }

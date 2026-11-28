@@ -2,18 +2,16 @@ import { useEffect, useState } from 'react'
 import { addDoc, collection, doc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch } from 'firebase/firestore'
 import type { Timestamp } from 'firebase/firestore'
 import { db } from './firebase'
-import type { Formation } from '../data/formations'
 import { paymentMethods } from '../data/payments'
 import type { PaymentMethod } from '../data/payments'
 
-// ---------- Catalog (prices + payment accounts), editable from the admin page ----------
-// Stored in settings/catalog. Values there override the defaults in src/data/*.
+// ---------- Catalog (payment accounts), editable from the admin page ----------
+// Stored in settings/catalog. Formation prices now live in the formations collection.
 export type Catalog = {
-  prices: Record<string, number | null>
   payments: Record<string, { account: string; holder: string }>
 }
 
-const emptyCatalog: Catalog = { prices: {}, payments: {} }
+const emptyCatalog: Catalog = { payments: {} }
 
 export function useCatalog() {
   const [catalog, setCatalog] = useState<Catalog>(emptyCatalog)
@@ -24,11 +22,6 @@ export function useCatalog() {
       () => setCatalog(emptyCatalog))
   }, [])
   return catalog
-}
-
-export function priceOf(formation: Formation, catalog: Catalog) {
-  const override = catalog.prices[formation.id]
-  return override === undefined ? formation.price : override
 }
 
 export function formatAmount(amount: number | null, currency = 'HTG') {

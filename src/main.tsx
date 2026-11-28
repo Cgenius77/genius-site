@@ -18,10 +18,12 @@ import { Dashboard } from './pages/Dashboard'
 import { ForgotPassword, ResetPassword } from './pages/Password'
 import { captureResetLink } from './lib/account'
 import { Checkout } from './pages/Checkout'
+import { FormationDetail } from './pages/FormationDetail'
+import { Course } from './pages/Course'
 import { AuthProvider, captureReferral } from './lib/auth'
 import { scrollToId, useRoute } from './router'
 
-const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe' }
+const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours' }
 
 captureReferral()
 captureResetLink()
@@ -43,6 +45,8 @@ function App() {
       {route === 'mot-de-passe-oublie' && <ForgotPassword />}
       {route === 'reinitialiser' && <ResetPassword />}
       {route === 'paiement' && <Checkout />}
+      {route === 'formation' && <FormationDetail />}
+      {route === 'cours' && <Course />}
     </main>
     <Footer /><BottomNav route={route} /><div className={`floating-actions ${['inscription', 'connexion', 'paiement', 'mot-de-passe-oublie', 'reinitialiser'].includes(route) ? 'is-form-page' : ''}`}><FontPicker /><button type="button" className="glass icon-button to-top" aria-label="Retour en haut" onClick={() => window.scrollTo({ top: 0 })}><ArrowUp size={19} aria-hidden="true" /></button><WhatsAppButton floating /></div>
   </MotionConfig>

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 // Hash-based routing (#/services, #/formations…) so the site works on any static host without server rewrites.
-export const routes = ['accueil', 'services', 'formations', 'affiliation', 'contact', 'inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser'] as const
+export const routes = ['accueil', 'services', 'formations', 'affiliation', 'contact', 'inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'formation', 'cours'] as const
 export type Route = typeof routes[number]
 
 export const navLinks: [label: string, route: Route][] = [

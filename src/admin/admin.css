@@ -47,3 +47,23 @@
 .client-wallet label{display:grid;gap:4px;font-size:.78rem;font-weight:800;color:#8ea0bd}
 .client-wallet input{width:120px;min-height:40px;padding:6px 10px;border-radius:10px;border:1px solid #ffffff2e;background:#060f22;color:#fff;font-weight:800;font-size:16px}
 .client-ok{display:inline-flex;align-items:center;gap:4px;color:#86efac;font-weight:800;font-size:.85rem}.client-err{color:#fca5a5;font-weight:800;font-size:.85rem}
+.fm-list{display:grid;gap:10px;list-style:none;padding:0;margin:0}
+.fm-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 14px}
+.fm-row img,.fm-noimg{width:88px;aspect-ratio:16/10;object-fit:cover;border-radius:10px;flex:none}
+.fm-noimg{display:grid;place-items:center;background:#060f22;border:1px dashed #ffffff2b;color:#56698a}
+.fm-info{display:grid;gap:2px;flex:1;min-width:160px}.fm-info small{display:inline-flex;align-items:center;gap:4px;color:#8ea0bd}
+.fm-actions{display:flex;gap:6px;flex-wrap:wrap}
+.fm-back{border:0;background:none;padding:0;cursor:pointer;justify-self:start}
+.fm-title{margin:0;font-size:1.3rem}
+.fm-textarea{width:100%;padding:10px 12px;border-radius:12px;border:1px solid #ffffff26;background:#060f22;color:#fff;font:inherit;font-size:16px;resize:vertical}
+.fm-select{width:100%;min-height:50px;padding:10px 12px;border-radius:12px;border:1px solid #ffffff26;background:#060f22;color:#fff;font-size:16px}
+.fm-row2,.fm-row3{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.fm-side{display:grid;gap:14px;align-content:start}
+.fm-cover{width:100%;max-height:260px;object-fit:contain;border-radius:12px;background:#060f22}
+.fm-publish{padding:10px 12px;border-radius:12px;background:#ffffff08}.fm-publish span{display:inline-flex;align-items:center;gap:6px}
+.fm-save{grid-column:1/-1}
+.fm-delete{color:#fca5a5;border-color:#ff6b6b55}
+.fm-lessons{display:grid;gap:8px;list-style:none;padding:0;margin:0}
+.fm-lessons li{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:#060f22;border:1px solid #ffffff14}
+.fm-lesson-num{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#ff7a0022;color:#ff9e47;font-weight:900;flex:none}
+.fm-preview{max-width:480px}

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
 import { AtSign, Check, Copy, ExternalLink, Lock, LogOut, MessageCircle, Save, ShieldCheck, X } from 'lucide-react'
-import { formations } from '../data/formations'
 import { paymentMethods } from '../data/payments'
 import { GlassCard, Logo, whatsapp } from '../components/ui'
 import { Field, PasswordField } from '../components/forms'
@@ -13,11 +12,12 @@ import type { Catalog, Order, OrderStatus } from '../lib/store'
 import { StatusBadge } from '../components/status'
 import { GalleryManager } from './GalleryManager'
 import { ClientsManager } from './ClientsManager'
+import { FormationsManager } from './FormationsManager'
 
 // Public customer site, opened from the admin bar.
 const PUBLIC_SITE_URL = import.meta.env.DEV ? 'http://localhost:5173/' : 'https://genius-agency-dd98a.web.app/'
 
-type Tab = 'orders' | 'clients' | 'settings' | 'gallery'
+type Tab = 'orders' | 'formations' | 'clients' | 'settings' | 'gallery'
 const filters: { id: OrderStatus | 'all'; label: string }[] = [
   { id: 'pending', label: 'À vérifier' }, { id: 'paid', label: 'Validées' }, { id: 'rejected', label: 'Refusées' }, { id: 'all', label: 'Toutes' },
 ]
@@ -69,11 +69,12 @@ export function Admin() {
       <h1 className="checkout-title">Tableau de bord</h1>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'orders'} className="tab" onClick={() => setTab('orders')}>Demandes</button>
+        <button role="tab" aria-selected={tab === 'formations'} className="tab" onClick={() => setTab('formations')}>Formations</button>
         <button role="tab" aria-selected={tab === 'clients'} className="tab" onClick={() => setTab('clients')}>Clients et soldes</button>
-        <button role="tab" aria-selected={tab === 'settings'} className="tab" onClick={() => setTab('settings')}>Prix et paiements</button>
+        <button role="tab" aria-selected={tab === 'settings'} className="tab" onClick={() => setTab('settings')}>Paiements</button>
         <button role="tab" aria-selected={tab === 'gallery'} className="tab" onClick={() => setTab('gallery')}>Galerie</button>
       </div>
-      {tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'clients' ? <ClientsManager /> : tab === 'settings' ? <Settings /> : <GalleryManager />}
+      {tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'formations' ? <FormationsManager /> : tab === 'clients' ? <ClientsManager /> : tab === 'settings' ? <Settings /> : <GalleryManager />}
     </main>
   </div>
 }
@@ -180,7 +181,6 @@ function Settings() {
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   useEffect(() => setDraft(catalog), [catalog])
 
-  const setPrice = (id: string, value: string) => setDraft(d => ({ ...d, prices: { ...d.prices, [id]: value.trim() === '' ? null : Math.max(0, Number(value)) } }))
   const setPayment = (id: string, key: 'account' | 'holder', value: string) => setDraft(d => ({ ...d, payments: { ...d.payments, [id]: { account: d.payments[id]?.account ?? '', holder: d.payments[id]?.holder ?? '', [key]: value } } }))
 
   const save = async () => {
@@ -189,14 +189,6 @@ function Settings() {
   }
 
   return <div className="settings-grid">
-    <GlassCard className="auth-card">
-      <h3>Prix des formations</h3>
-      <p className="field-hint">Laissez vide pour afficher « Prix à confirmer ».</p>
-      {formations.map(f => <div className="field" key={f.id}>
-        <label htmlFor={`price-${f.id}`}>{f.name} <span className="optional">({f.currency})</span></label>
-        <div className="field-control"><input id={`price-${f.id}`} type="number" inputMode="numeric" min={0} step={50} value={draft.prices[f.id] ?? ''} onChange={e => setPrice(f.id, e.currentTarget.value)} /></div>
-      </div>)}
-    </GlassCard>
     <GlassCard className="auth-card">
       <h3>Moyens de paiement</h3>
       <p className="field-hint">Numéros et adresses affichés aux clients au moment de payer.</p>

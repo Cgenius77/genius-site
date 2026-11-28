@@ -1,71 +1,90 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Hash, LogIn, MessageCircle, Phone, ShieldCheck, UserPlus, UserRound } from 'lucide-react'
-import { formations } from '../data/formations'
+import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Hash, LogIn, MessageCircle, Phone, PlayCircle, ShieldCheck, UserPlus, UserRound, Wallet } from 'lucide-react'
 import { Field, Stepper } from '../components/forms'
 import { GlassCard, whatsapp } from '../components/ui'
 import { rememberReturn, useAuth } from '../lib/auth'
 import { firebaseReady } from '../lib/firebase'
-import { createOrder, formatAmount, methodsWithAccounts, priceOf, useCatalog } from '../lib/store'
+import { formatMoney, useWallet } from '../lib/account'
+import { formatPrice, payWithWallet, useEnrollment, useFormation } from '../lib/formations'
+import type { Formation } from '../lib/formations'
+import { createOrder, methodsWithAccounts, useCatalog } from '../lib/store'
 import { href, routeParam } from '../router'
 
-const steps = ['Formation', 'Moyen de paiement', 'Paiement', 'Confirmation']
+const steps = ['Récapitulatif', 'Moyen de paiement', 'Paiement', 'Confirmation']
+const WALLET = 'wallet'
 
 export function Checkout() {
-  const formation = formations.find(f => f.id === routeParam())
+  const { formation, loading } = useFormation(routeParam())
+  if (loading) return <section className="shell section checkout"><p className="optional">Chargement…</p></section>
   if (!formation) return <section className="shell section checkout">
     <GlassCard className="checkout-card"><h1 className="checkout-title">Formation introuvable</h1><p className="auth-subtitle">Cette formation n’existe pas ou n’est plus disponible.</p>
       <a className="button button-primary" href={href('formations')}>Voir les formations</a></GlassCard>
   </section>
-  return <CheckoutFlow key={formation.id} formationId={formation.id} />
+  return <CheckoutFlow key={formation.id} formation={formation} />
 }
 
-function CheckoutFlow({ formationId }: { formationId: string }) {
-  const formation = formations.find(f => f.id === formationId)!
+const payError = (e: unknown) => {
+  const m = (e as Error)?.message
+  if (m === 'insufficient-funds') return 'Solde insuffisant pour cette formation.'
+  if (m === 'already-enrolled') return 'Vous êtes déjà inscrit à cette formation.'
+  if (m === 'no-price') return 'Le prix de cette formation n’est pas encore fixé.'
+  return 'Le paiement n’a pas pu être effectué. Vérifiez votre connexion et réessayez.'
+}
+
+function CheckoutFlow({ formation }: { formation: Formation }) {
   const { user, profile } = useAuth()
+  const wallet = useWallet(user?.uid)
+  const enrolled = useEnrollment(user?.uid, formation.id)
   const catalog = useCatalog()
   const methods = methodsWithAccounts(catalog)
-  const amount = priceOf(formation, catalog)
-  const price = formatAmount(amount, formation.currency)
+  const price = formatPrice(formation.price, formation.currency)
+  const payable = formation.price !== null && formation.price > 0
+  const balance = wallet ? (formation.currency === 'USD' ? wallet.usd : wallet.htg) : 0
+  const enough = payable && balance >= (formation.price ?? 0)
 
   const [step, setStep] = useState(0)
   const [methodId, setMethodId] = useState('')
-  const [name, setName] = useState(profile?.fullName ?? '')
-  const [phone, setPhone] = useState(profile?.phone ?? '')
+  const [name, setName] = useState('')
+  const [phone, setPhone] = useState('')
   const [reference, setReference] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [copied, setCopied] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [orderId, setOrderId] = useState('')
+  const [result, setResult] = useState<{ orderId: string; paid: boolean } | null>(null)
   const method = methods.find(m => m.id === methodId)
+  const isWallet = methodId === WALLET
+  const needsAccount = firebaseReady && !user
+  const fullName = (name || profile?.fullName || '').trim()
+  const phoneValue = (phone || profile?.phone || '').trim()
 
   const go = (target: number) => { setStep(target); setErrors({}); window.scrollTo({ top: 0 }) }
-  const needsAccount = firebaseReady && !user
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (step === 1 && !method) { setErrors({ method: 'Choisissez un moyen de paiement.' }); return }
+    if (step === 1 && !methodId) { setErrors({ method: 'Choisissez un moyen de paiement.' }); return }
     if (step === 2) {
-      if (needsAccount) return
-      const found: Record<string, string> = {}
-      if ((name || profile?.fullName || '').trim().length < 3) found.name = 'Indiquez votre nom complet.'
-      if ((phone || profile?.phone || '').replace(/\D/g, '').length < 8) found.phone = 'Numéro de téléphone invalide.'
-      setErrors(found)
-      if (Object.keys(found).length || !method) return
-      if (firebaseReady && user) {
-        setBusy(true)
-        try {
-          const id = await createOrder({
-            userId: user.uid, userName: (name || profile?.fullName || '').trim(), userPhone: (phone || profile?.phone || '').trim(), userEmail: user.email ?? '',
-            referredBy: profile?.referredBy ?? null, kind: 'formation', itemId: formation.id, itemName: formation.name,
-            amount, currency: formation.currency, method: method.name, reference: reference.trim(),
+      if (needsAccount || !user) return
+      setBusy(true); setErrors({})
+      try {
+        if (isWallet) {
+          const orderId = await payWithWallet({ uid: user.uid, email: user.email ?? '', name: fullName, phone: phoneValue, referredBy: profile?.referredBy ?? null, formation })
+          setResult({ orderId, paid: true })
+        } else {
+          const found: Record<string, string> = {}
+          if (fullName.length < 3) found.name = 'Indiquez votre nom complet.'
+          if (phoneValue.replace(/\D/g, '').length < 8) found.phone = 'Numéro de téléphone invalide.'
+          if (Object.keys(found).length || !method) { setErrors(found); setBusy(false); return }
+          const orderId = await createOrder({
+            userId: user.uid, userName: fullName, userPhone: phoneValue, userEmail: user.email ?? '', referredBy: profile?.referredBy ?? null,
+            kind: 'formation', itemId: formation.id, itemName: formation.title, amount: formation.price, currency: formation.currency, method: method.name, reference: reference.trim(),
           })
-          setOrderId(id)
-        } catch {
-          setErrors({ form: 'Impossible d’enregistrer votre demande. Vérifiez votre connexion et réessayez.' }); setBusy(false); return
+          setResult({ orderId, paid: false })
         }
-        setBusy(false)
+      } catch (e) {
+        setErrors({ form: isWallet ? payError(e) : 'Impossible d’enregistrer votre demande. Vérifiez votre connexion et réessayez.' }); setBusy(false); return
       }
+      setBusy(false)
     }
     go(step + 1)
   }
@@ -74,12 +93,17 @@ function CheckoutFlow({ formationId }: { formationId: string }) {
     if (!method?.account) return
     try { await navigator.clipboard.writeText(method.account); setCopied(true) } catch { setCopied(false) }
   }
-
   const goAuth = (target: 'connexion' | 'inscription') => { rememberReturn(window.location.hash); window.location.hash = href(target) }
-  const notifyMessage = `Bonjour Genius Agency, je viens de payer une formation.\nFormation : ${formation.name}\nMontant : ${price}\nMoyen : ${method?.name ?? ''}\nRéférence : ${reference.trim() || 'à venir'}${orderId ? `\nN° de demande : ${orderId.slice(0, 8).toUpperCase()}` : ''}\nNom : ${(name || profile?.fullName || '').trim()}`
+  const notifyMessage = `Bonjour Genius Agency, je viens de payer une formation.\nFormation : ${formation.title}\nMontant : ${price}\nMoyen : ${method?.name ?? ''}\nRéférence : ${reference.trim() || 'à venir'}${result ? `\nN° de demande : ${result.orderId.slice(0, 8).toUpperCase()}` : ''}\nNom : ${fullName}`
+
+  if (enrolled && !result) return <section className="shell section checkout">
+    <GlassCard className="checkout-card done-box"><CheckCircle2 size={44} className="done-icon" aria-hidden="true" />
+      <h1 className="checkout-title">Vous êtes déjà inscrit</h1><p className="auth-subtitle">Votre accès à « {formation.title} » est actif.</p>
+      <a className="button button-primary" href={`#/cours/${formation.id}`}><PlayCircle size={18} aria-hidden="true" /> Accéder à la formation</a></GlassCard>
+  </section>
 
   return <section className="shell section checkout" aria-labelledby="checkout-title">
-    <a className="back-link" href={href('formations')}><ArrowLeft size={16} aria-hidden="true" /> Toutes les formations</a>
+    <a className="back-link" href={`#/formation/${formation.id}`}><ArrowLeft size={16} aria-hidden="true" /> Retour à la formation</a>
     <h1 id="checkout-title" className="checkout-title">Inscription à la formation</h1>
     <Stepper steps={steps} current={step} />
 
@@ -88,17 +112,22 @@ function CheckoutFlow({ formationId }: { formationId: string }) {
         <form onSubmit={submit} noValidate className="auth-form">
           {step === 0 && <>
             <h2 className="checkout-step-title">Votre formation</h2>
-            <div className="course-line"><span className="tile-icon"><formation.icon aria-hidden="true" /></span><div><strong>{formation.name}</strong><p>{formation.description}</p></div></div>
+            <div className="course-line">{formation.thumb ? <img className="course-line-img" src={formation.thumb} alt="" /> : null}<div><strong>{formation.title}</strong><p>{formation.short}</p></div></div>
+            {formation.learn.length > 0 && <ul className="check-list">{formation.learn.slice(0, 4).map(item => <li key={item}><CheckCircle2 size={17} aria-hidden="true" /> {item}</li>)}</ul>}
             <ul className="check-list">
-              <li><CheckCircle2 size={17} aria-hidden="true" /> Accès confirmé après vérification du paiement</li>
-              <li><CheckCircle2 size={17} aria-hidden="true" /> Accompagnement de l’équipe Genius Agency</li>
-              <li><CheckCircle2 size={17} aria-hidden="true" /> Paiement par MonCash, NatCash, USDT ou PayPal</li>
+              <li><CheckCircle2 size={17} aria-hidden="true" /> Accès immédiat en cas de paiement avec votre solde</li>
+              <li><CheckCircle2 size={17} aria-hidden="true" /> Cours disponibles depuis votre compte</li>
             </ul>
           </>}
 
           {step === 1 && <>
             <h2 className="checkout-step-title">Choisissez votre moyen de paiement</h2>
             <div className="method-grid" role="radiogroup" aria-label="Moyen de paiement">
+              {payable && <label className={`method method-wallet ${isWallet ? 'is-active' : ''}`}>
+                <input type="radio" name="method" value={WALLET} checked={isWallet} onChange={() => { setMethodId(WALLET); setErrors({}) }} />
+                <span><Wallet size={16} aria-hidden="true" /> Mon solde</span>
+                {user && wallet && <small>{formatMoney(balance, formation.currency)}</small>}
+              </label>}
               {methods.map(m => <label key={m.id} className={`method ${m.id === methodId ? 'is-active' : ''}`}>
                 <input type="radio" name="method" value={m.id} checked={m.id === methodId} onChange={() => { setMethodId(m.id); setErrors({}); setCopied(false) }} />
                 <span>{m.name}</span>
@@ -107,7 +136,27 @@ function CheckoutFlow({ formationId }: { formationId: string }) {
             {errors.method && <p className="field-error">{errors.method}</p>}
           </>}
 
-          {step === 2 && method && <>
+          {step === 2 && needsAccount && <div className="login-gate">
+            <p><strong>Connectez-vous pour payer</strong></p>
+            <p className="field-hint">Votre compte vous permet de payer avec votre solde, de suivre la validation et d’accéder aux cours.</p>
+            <div className="form-actions">
+              <button type="button" className="button button-ghost" onClick={() => goAuth('connexion')}><LogIn size={16} aria-hidden="true" /> Connexion</button>
+              <button type="button" className="button button-primary" onClick={() => goAuth('inscription')}><UserPlus size={18} aria-hidden="true" /> Créer un compte</button>
+            </div>
+          </div>}
+
+          {step === 2 && !needsAccount && isWallet && <>
+            <h2 className="checkout-step-title">Payer avec mon solde</h2>
+            <div className="pay-box">
+              <div className="pay-box-row"><span>Solde actuel</span><strong>{wallet ? formatMoney(balance, formation.currency) : '…'}</strong></div>
+              <div className="pay-box-row"><span>Prix de la formation</span><strong>− {price}</strong></div>
+              <div className="pay-box-row total"><span>Solde après paiement</span><strong className={enough ? '' : 'is-negative'}>{wallet ? formatMoney(balance - (formation.price ?? 0), formation.currency) : '…'}</strong></div>
+            </div>
+            {wallet && !enough && <div className="form-error" role="alert">Solde insuffisant. Choisissez un autre moyen de paiement ou <a className="inline-link" href={whatsapp(`Bonjour Genius Agency, je souhaite recharger mon solde pour la formation « ${formation.title} ».`)}>rechargez votre solde sur WhatsApp</a>.</div>}
+            <p className="form-note"><ShieldCheck size={15} aria-hidden="true" /> Le montant est débité immédiatement et votre accès est activé tout de suite.</p>
+          </>}
+
+          {step === 2 && !needsAccount && method && <>
             <h2 className="checkout-step-title">Effectuez le paiement</h2>
             <div className="pay-box">
               <div className="pay-box-row"><span>Montant</span><strong>{price}</strong></div>
@@ -118,43 +167,35 @@ function CheckoutFlow({ formationId }: { formationId: string }) {
                   : <span className="optional">Communiqué sur WhatsApp</span>}
               </div>
               {method.holder && <div className="pay-box-row"><span>Titulaire</span><strong>{method.holder}</strong></div>}
-              <p className="field-hint">{method.instruction}{amount === null && ' Le montant exact vous sera confirmé sur WhatsApp.'}</p>
+              <p className="field-hint">{method.instruction}{formation.price === null && ' Le montant exact vous sera confirmé sur WhatsApp.'}</p>
             </div>
-            {needsAccount
-              ? <div className="login-gate">
-                  <p><strong>Connectez-vous pour enregistrer votre paiement</strong></p>
-                  <p className="field-hint">Votre compte vous permet de suivre la validation et d’accéder à la formation.</p>
-                  <div className="form-actions">
-                    <button type="button" className="button button-ghost" onClick={() => goAuth('connexion')}><LogIn size={16} aria-hidden="true" /> Connexion</button>
-                    <button type="button" className="button button-primary" onClick={() => goAuth('inscription')}><UserPlus size={18} aria-hidden="true" /> Créer un compte</button>
-                  </div>
-                </div>
-              : <>
-                  <Field label="Nom complet" name="name" icon={UserRound} autoComplete="name" value={name || profile?.fullName || ''} onChange={e => setName(e.currentTarget.value)} error={errors.name} />
-                  <Field label="Téléphone WhatsApp" name="phone" icon={Phone} type="tel" inputMode="tel" autoComplete="tel" value={phone || profile?.phone || ''} onChange={e => setPhone(e.currentTarget.value)} error={errors.phone} />
-                  <Field label="Référence de la transaction" name="reference" icon={Hash} maxLength={80} placeholder="Ex. 1234567890" value={reference} onChange={e => setReference(e.currentTarget.value)} hint="Le numéro reçu par SMS après le paiement. Laissez vide si vous n’avez pas encore payé." />
-                </>}
-            {errors.form && <p className="form-error" role="alert">{errors.form}</p>}
+            <Field label="Nom complet" name="name" icon={UserRound} autoComplete="name" value={name || profile?.fullName || ''} onChange={e => setName(e.currentTarget.value)} error={errors.name} />
+            <Field label="Téléphone WhatsApp" name="phone" icon={Phone} type="tel" inputMode="tel" autoComplete="tel" value={phone || profile?.phone || ''} onChange={e => setPhone(e.currentTarget.value)} error={errors.phone} />
+            <Field label="Référence de la transaction" name="reference" icon={Hash} maxLength={80} placeholder="Ex. 1234567890" value={reference} onChange={e => setReference(e.currentTarget.value)} hint="Le numéro reçu par SMS après le paiement. Laissez vide si vous n’avez pas encore payé." />
           </>}
+          {errors.form && <p className="form-error" role="alert">{errors.form}</p>}
 
-          {step === 3 && method && <div className="done-box">
+          {step === 3 && result && <div className="done-box">
             <CheckCircle2 size={44} className="done-icon" aria-hidden="true" />
-            {orderId ? <>
+            {result.paid ? <>
+              <h2 className="checkout-step-title">Paiement réussi</h2>
+              <p className="order-number">N° {result.orderId.slice(0, 8).toUpperCase()}</p>
+              <p className="auth-subtitle">Votre accès à « {formation.title} » est activé. Bonne formation !</p>
+              <a className="button button-primary button-block" href={`#/cours/${formation.id}`}><PlayCircle size={18} aria-hidden="true" /> Commencer la formation</a>
+            </> : <>
               <h2 className="checkout-step-title">Demande enregistrée</h2>
-              <p className="order-number">N° {orderId.slice(0, 8).toUpperCase()}</p>
-              <p className="auth-subtitle">Notre équipe vérifie votre paiement. Votre formation apparaîtra dans votre compte dès la validation.</p>
+              <p className="order-number">N° {result.orderId.slice(0, 8).toUpperCase()}</p>
+              <p className="auth-subtitle">Notre équipe vérifie votre paiement. La formation apparaîtra dans votre compte dès la validation.</p>
               <a className="button button-primary button-block" href={href('compte')}>Suivre ma demande</a>
               <a className="button button-ghost button-block" href={whatsapp(notifyMessage)}><MessageCircle size={18} aria-hidden="true" /> Prévenir l’équipe sur WhatsApp</a>
-            </> : <>
-              <h2 className="checkout-step-title">Dernière étape : envoyez votre demande</h2>
-              <p className="auth-subtitle">Envoyez le récapitulatif sur WhatsApp. Notre équipe vérifie votre paiement et active votre accès.</p>
-              <a className="button button-primary button-block" href={whatsapp(notifyMessage)}><MessageCircle size={18} aria-hidden="true" /> Envoyer sur WhatsApp</a>
             </>}
           </div>}
 
           {step < 3 && !(step === 2 && needsAccount) && <div className="form-actions">
             {step > 0 && <button type="button" className="button button-ghost" onClick={() => go(step - 1)} aria-label="Étape précédente"><ArrowLeft size={16} aria-hidden="true" /> Retour</button>}
-            <button type="submit" className="button button-primary" disabled={busy}>{step === 2 ? (busy ? 'Envoi…' : 'Valider') : 'Continuer'} {!busy && <ArrowRight size={18} aria-hidden="true" />}</button>
+            <button type="submit" className="button button-primary" disabled={busy || (step === 2 && isWallet && (!wallet || !enough))}>
+              {step === 2 ? (busy ? 'Paiement…' : isWallet ? `Payer ${price}` : 'Valider') : 'Continuer'} {!busy && <ArrowRight size={18} aria-hidden="true" />}
+            </button>
           </div>}
           {step === 2 && needsAccount && <button type="button" className="button button-ghost" onClick={() => go(1)}><ArrowLeft size={16} aria-hidden="true" /> Retour</button>}
         </form>
@@ -162,10 +203,10 @@ function CheckoutFlow({ formationId }: { formationId: string }) {
 
       <aside className="checkout-summary glass">
         <p className="eyebrow">RÉCAPITULATIF</p>
-        <div className="pay-box-row"><span>Formation</span><strong>{formation.name}</strong></div>
-        {method && <div className="pay-box-row"><span>Paiement</span><strong>{method.name}</strong></div>}
+        <div className="pay-box-row"><span>Formation</span><strong>{formation.title}</strong></div>
+        {methodId && <div className="pay-box-row"><span>Paiement</span><strong>{isWallet ? 'Mon solde' : method?.name}</strong></div>}
         <div className="pay-box-row total"><span>Total</span><strong>{price}</strong></div>
-        <p className="secure-note"><ShieldCheck size={15} aria-hidden="true" /> Votre accès est activé après vérification du paiement.</p>
+        <p className="secure-note"><ShieldCheck size={15} aria-hidden="true" /> {isWallet ? 'Accès immédiat après paiement.' : 'Accès activé après vérification du paiement.'}</p>
       </aside>
     </div>
   </section>
