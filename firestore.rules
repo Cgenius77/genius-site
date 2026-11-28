@@ -77,6 +77,28 @@ service cloud.firestore {
       allow update, delete: if isAdmin();
     }
 
+    // Portfolio gallery (design section). Public read; admin writes with size limits.
+    function galleryCategory(c) { return c in ['identite', 'supports', 'publicite', 'digital']; }
+    match /gallery/{imageId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['category', 'caption', 'thumb', 'order', 'createdAt'])
+        && galleryCategory(request.resource.data.category)
+        && request.resource.data.caption is string && request.resource.data.caption.size() <= 140
+        && request.resource.data.thumb is string && request.resource.data.thumb.matches('data:image/jpeg;base64,.*')
+        && request.resource.data.thumb.size() < 200000
+        && request.resource.data.order is number;
+      allow delete: if isAdmin();
+    }
+    match /galleryFull/{imageId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['image'])
+        && request.resource.data.image is string && request.resource.data.image.matches('data:image/jpeg;base64,.*')
+        && request.resource.data.image.size() < 900000;
+      allow delete: if isAdmin();
+    }
+
     // Access to a formation, granted by the admin when an order is validated.
     match /enrollments/{enrollmentId} {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());

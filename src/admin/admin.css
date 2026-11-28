@@ -28,3 +28,14 @@
 .admin-main{padding-block:24px 48px;display:grid;gap:16px}
 .admin-main .tabs{margin-bottom:0}
 @media(max-width:600px){.admin-user{display:none}.admin-bar-actions .button span{display:none}}
+.gallery-admin{display:grid;gap:14px}
+.gallery-admin-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.gallery-admin-head label.button{cursor:pointer}
+.gallery-admin-list{display:grid;gap:10px;list-style:none;padding:0;margin:0}
+.gallery-admin-item{display:flex;gap:14px;align-items:flex-start;padding:12px;border-radius:14px;background:#060f22;border:1px solid #ffffff14}
+.gallery-admin-item img{width:120px;aspect-ratio:4/3;object-fit:cover;border-radius:10px;flex:none}
+.gallery-admin-fields{display:grid;gap:10px;flex:1;min-width:0}
+.gallery-admin-actions{display:flex;gap:6px;flex-wrap:wrap}
+.chip:disabled{opacity:.4;cursor:not-allowed}
+.chip-danger{border-color:#ff6b6b66;background:#ff4d4d14}.chip-danger:hover{background:#ff4d4d30}
+@media(max-width:600px){.gallery-admin-item{flex-direction:column}.gallery-admin-item img{width:100%}}

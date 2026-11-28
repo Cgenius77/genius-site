@@ -11,11 +11,12 @@ import { doc, getDoc } from 'firebase/firestore'
 import { formatAmount, rejectOrder, saveCatalog, useAllOrders, useCatalog, validateOrder } from '../lib/store'
 import type { Catalog, Order, OrderStatus } from '../lib/store'
 import { StatusBadge } from '../components/status'
+import { GalleryManager } from './GalleryManager'
 
 // Public customer site, opened from the admin bar.
 const PUBLIC_SITE_URL = import.meta.env.DEV ? 'http://localhost:5173/' : 'https://genius-agency-dd98a.web.app/'
 
-type Tab = 'orders' | 'settings'
+type Tab = 'orders' | 'settings' | 'gallery'
 const filters: { id: OrderStatus | 'all'; label: string }[] = [
   { id: 'pending', label: 'À vérifier' }, { id: 'paid', label: 'Validées' }, { id: 'rejected', label: 'Refusées' }, { id: 'all', label: 'Toutes' },
 ]
@@ -68,8 +69,9 @@ export function Admin() {
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === 'orders'} className="tab" onClick={() => setTab('orders')}>Demandes</button>
         <button role="tab" aria-selected={tab === 'settings'} className="tab" onClick={() => setTab('settings')}>Prix et paiements</button>
+        <button role="tab" aria-selected={tab === 'gallery'} className="tab" onClick={() => setTab('gallery')}>Galerie</button>
       </div>
-      {tab === 'orders' ? <Orders adminUid={user.uid} /> : <Settings />}
+      {tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'settings' ? <Settings /> : <GalleryManager />}
     </main>
   </div>
 }
