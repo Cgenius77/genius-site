@@ -1,20 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { animate, useInView, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChartNoAxesCombined, ChevronDown, ClipboardList, Clock, HandCoins, Headphones, MapPin, MessageCircle, PackageCheck, Quote, Sparkles, Target } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ClipboardList, MessageCircle, PackageCheck, Quote, Sparkles } from 'lucide-react'
 import { categories, serviceCount } from '../data/services'
 import { formations } from '../data/formations'
 import { boostPlatforms } from '../data/boost'
 import { GlassCard, phones, Section, whatsapp } from './ui'
-
-const strengths = [
-  { icon: Clock, title: 'Délais clairs', text: 'Un calendrier défini ensemble avant le lancement.' },
-  { icon: Target, title: 'Accompagnement personnalisé', text: 'Des choix adaptés à vos objectifs et à vos ressources.' },
-  { icon: HandCoins, title: 'Prix accessibles', text: 'Un devis selon vos besoins, communiqué avant tout engagement.' },
-  { icon: MapPin, title: 'Expertise locale', text: 'Une équipe basée en Haïti, proche de votre réalité.' },
-  { icon: ChartNoAxesCombined, title: 'Résultats mesurables', text: 'Des indicateurs définis ensemble pour évaluer vos campagnes.' },
-  { icon: Headphones, title: 'Support sur WhatsApp', text: 'Un canal direct pour poser vos questions et suivre votre projet.' },
-]
 
 const steps = [
   { icon: MessageCircle, title: 'Contact WhatsApp', text: 'Présentez-nous votre projet en quelques mots.' },
@@ -40,9 +31,7 @@ function Counter({ value }: { value: number }) {
 }
 
 export function About() {
-  return <><Section id="a-propos" label="QUI SOMMES-NOUS" title="Pourquoi choisir Genius Agency ?" description="Nous accompagnons les entrepreneurs et les équipes en Haïti, du premier échange jusqu’à la livraison.">
-    <div className="service-grid">{strengths.map(({icon: Icon, title, text}) => <GlassCard key={title}><span className="tile-icon"><Icon aria-hidden="true" /></span><h3>{title}</h3><p>{text}</p></GlassCard>)}</div>
-  </Section><Section id="processus" label="EN 4 ÉTAPES" title="Notre processus">
+  return <><Section id="processus" label="EN 4 ÉTAPES" title="Notre processus">
     <ol className="timeline">{steps.map(({icon: Icon, title, text}, index) => <li key={title}><span className="step-number">0{index + 1}</span><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></li>)}</ol>
   </Section><Section id="chiffres" label="EN CHIFFRES" title="Genius Agency en chiffres">
     <div className="stat-grid">{figures.map(({value, label, demo}) => <GlassCard className="stat" key={label}><strong><Counter value={value} /></strong><p>{label}</p>{demo && <small>Donnée de démonstration</small>}</GlassCard>)}</div>
@@ -66,16 +55,28 @@ export function Testimonials() {
   </Section>
 }
 
-const questions = [
+type Answer = string | { intro: string; steps: [title: string, text: string][] }
+const questions: [question: string, answer: Answer][] = [
   ['Quels sont les délais de réalisation ?', 'Le délai dépend du service, du volume et des éléments à fournir. Nous vous communiquons un calendrier avant de démarrer.'],
   ['Quels moyens de paiement acceptez-vous ?', 'MonCash, NatCash, USDT et PayPal. Les frais et modalités vous sont confirmés avant tout paiement.'],
   ['Comment se déroulent les formations ?', 'Choisissez une formation, payez avec le moyen de votre choix, puis envoyez votre preuve de paiement. Votre accès est confirmé après vérification.'],
-  ['Comment devenir agent affilié ?', 'Rendez-vous sur la page Affiliation et contactez-nous sur WhatsApp. Le tableau de bord des agents sera bientôt disponible sur le site.'],
+  ['Comment devenir agent affilié ?', {
+    intro: 'Devenir agent affilié Genius Agency se fait en quatre étapes :',
+    steps: [
+      ['Inscription', 'créez votre compte et déposez votre demande pour devenir agent.'],
+      ['Vérification', 'notre équipe étudie votre profil. Une fois votre candidature validée, un code d’agent personnel vous est attribué.'],
+      ['Contrat', 'vous recevez sur WhatsApp le contrat d’agent affilié, à lire attentivement puis à accepter.'],
+      ['Activation', 'votre badge d’agent est activé : vous pouvez commencer à recommander nos services et nos formations, et percevoir vos commissions.'],
+    ],
+  }],
 ]
 
 export function FAQ() {
   return <Section id="faq" label="QUESTIONS FRÉQUENTES" title="Vos questions, nos réponses">
-    <div className="faq-list">{questions.map(([question, answer]) => <details name="faq" className="glass" key={question}><summary>{question}<ChevronDown aria-hidden="true" size={19} /></summary><p>{answer}</p></details>)}</div>
+    <div className="faq-list">{questions.map(([question, answer]) => <details name="faq" className="glass" key={question}><summary>{question}<ChevronDown aria-hidden="true" size={19} /></summary>
+      {typeof answer === 'string' ? <p>{answer}</p> : <div className="faq-steps"><p>{answer.intro}</p>
+        <ol>{answer.steps.map(([title, text]) => <li key={title}><strong>{title}</strong> : {text}</li>)}</ol></div>}
+    </details>)}</div>
   </Section>
 }
 

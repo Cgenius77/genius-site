@@ -282,3 +282,4 @@ form .form-actions .button-ghost:hover{color:#fff}
 .days-control button{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid #ffffff2e;background:#060f22;color:#fff;cursor:pointer}
 .days-control button:disabled{opacity:.4;cursor:not-allowed}
 .days-control input{width:64px;height:40px;text-align:center;border-radius:10px;border:1px solid #ffffff2e;background:#060f22;color:#fff;font-weight:900;font-size:16px}
+.faq-steps{padding:0 19px 18px;color:var(--muted)}.faq-steps p{padding:0;margin:0 0 10px}.faq-steps ol{display:grid;gap:8px;margin:0;padding-left:22px;list-style:decimal}.faq-steps li::marker{color:#ff9e47;font-weight:900}.faq-steps strong{color:#fff}
