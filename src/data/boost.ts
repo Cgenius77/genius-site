@@ -31,9 +31,17 @@ const facebookPlans: BoostPlan[] = [
   ] },
 ]
 
-// À COMPLÉTER : tarifs journaliers TikTok (prix pour 1 jour). Tant que la liste est vide,
-// l'onglet TikTok affiche « Tarifs sur demande ».
-const tiktokDaily: BoostOption[] = []
+// Tarifs journaliers TikTok (prix pour 24 heures). Plusieurs jours = prix × nombre de jours.
+const tiktokDaily: BoostOption[] = [
+  { views: '3 000 à 7 272', price: 500 },
+  { views: '5 000 à 10 909', price: 750 },
+  { views: '7 000 à 14 545', price: 1000 },
+  { views: '9 000 à 18 181', price: 1250 },
+  { views: '11 000 à 21 818', price: 1500 },
+  { views: '15 000 à 29 090', price: 2000 },
+  { views: '17 000 à 22 721', price: 2250 }, // À VÉRIFIER : valeur reçue telle quelle (32 721 ?)
+  { views: '19 000 à 36 363', price: 2500 },
+]
 
 export const boostPlatforms: BoostPlatform[] = [
   { id: 'facebook', name: 'Boostage Facebook', mode: 'plans', plans: facebookPlans },

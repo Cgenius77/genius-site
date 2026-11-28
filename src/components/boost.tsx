@@ -60,7 +60,7 @@ export function DailyPlan({ name, options }: { name: string; options: BoostOptio
   const label = `${days} jour${days > 1 ? 's' : ''}`
   return <>
     <GlassCard className="boost-plan boost-daily">
-      <div className="boost-plan-head"><h4>Plan journalier</h4><span className="boost-duration"><Clock size={14} aria-hidden="true" />Prix par jour × nombre de jours</span></div>
+      <div className="boost-plan-head"><h4>Plan journalier</h4><span className="boost-duration"><Clock size={14} aria-hidden="true" />24 heures</span></div>
       <div className="days-picker">
         <label htmlFor="boost-days"><CalendarDays size={16} aria-hidden="true" /> Nombre de jours</label>
         <div className="days-control">
