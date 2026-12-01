@@ -9,7 +9,10 @@
     "build": "tsc --noEmit && vite build && node scripts/prerender.mjs",
     "build:admin": "tsc --noEmit && vite build --config vite.admin.config.ts",
     "build:all": "npm run build && npm run build:admin",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:rules": "node tests/run.mjs rules",
+    "test:ui": "npm run build && node tests/run.mjs ui",
+    "test": "npm run build && node tests/run.mjs all"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",

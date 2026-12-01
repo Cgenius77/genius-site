@@ -112,6 +112,7 @@ export function Home() {
         <div className="account-actions">
           <p>Vous êtes connecté{user.email ? ` avec ${user.email}` : ''}.</p>
           <a className="button button-primary" href={href('compte')}><LayoutDashboard size={18} aria-hidden="true" /> Accéder à mon compte</a>
+          <a className="text-link" href="/compte/avis">Donner mon avis sur Genius Agency</a>
         </div>
       </GlassCard>
     </Section> : <Section id="compte" label="VOTRE ESPACE" title="Créez votre compte Genius Agency" description="Un seul compte pour commander, suivre vos formations et gérer vos commissions d’agent.">

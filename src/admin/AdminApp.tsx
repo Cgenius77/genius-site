@@ -1,28 +1,59 @@
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import type { ComponentType } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { AtSign, Check, Copy, ExternalLink, Lock, LogOut, MessageCircle, ShieldCheck, X } from 'lucide-react'
+import { AtSign, Check, Copy, CreditCard, ExternalLink, GraduationCap, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, MessageSquareQuote, Receipt, Settings2, ShieldCheck, Tag, Users, Wallet, X } from 'lucide-react'
 import { GlassCard, Logo, whatsapp } from '../components/ui'
 import { Field, PasswordField } from '../components/forms'
 import { authErrorMessage, signIn, signOutUser, useAuth } from '../lib/auth'
 import { db, firebaseReady } from '../lib/firebase'
-import { doc, getDoc } from 'firebase/firestore'
+import { collection, doc, getDoc, onSnapshot, query, where } from 'firebase/firestore'
 import { formatAmount, rejectOrder, useAllOrders, validateOrder } from '../lib/store'
 import type { Order, OrderStatus } from '../lib/store'
 import { StatusBadge } from '../components/status'
-import { GalleryManager } from './GalleryManager'
-import { ClientsManager } from './ClientsManager'
-import { FormationsManager } from './FormationsManager'
-import { PaymentMethodsManager } from './PaymentMethodsManager'
-import { DepositsManager } from './DepositsManager'
-import { Overview } from './Overview'
-import { ContentManager } from './ContentManager'
-import { SiteContentManager } from './SiteContentManager'
-import { ServicesManager } from './ServicesManager'
+// Each section is downloaded only when it is opened (lighter admin start).
+type SectionProps = { adminUid: string }
+const section = <K extends string>(load: () => Promise<Record<K, ComponentType<SectionProps>>>, name: K) => lazy(() => load().then(m => ({ default: m[name] })))
+const Overview = section(() => import('./Overview'), 'Overview')
+const DepositsManager = section(() => import('./DepositsManager'), 'DepositsManager')
+const ClientsManager = section(() => import('./ClientsManager'), 'ClientsManager')
+const FormationsManager = section(() => import('./FormationsManager'), 'FormationsManager')
+const ServicesManager = section(() => import('./ServicesManager'), 'ServicesManager')
+const ReviewsManager = section(() => import('./SiteContentManager'), 'ReviewsManager')
+const SiteContentManager = section(() => import('./SiteContentManager'), 'SiteContentManager')
+const PaymentMethodsManager = section(() => import('./PaymentMethodsManager'), 'PaymentMethodsManager')
 
 // Public customer site, opened from the admin bar.
 const PUBLIC_SITE_URL = import.meta.env.DEV ? 'http://localhost:5173/' : 'https://genius-agency-dd98a.web.app/'
 
-type Tab = 'overview' | 'orders' | 'deposits' | 'formations' | 'content' | 'clients' | 'settings' | 'gallery' | 'site' | 'services'
+// Sidebar sections. The current one is kept in the address (#depots…) so a refresh stays on it.
+const sections = [
+  { id: 'tableau-de-bord', label: 'Tableau de bord', icon: LayoutDashboard, badge: null },
+  { id: 'demandes', label: 'Demandes', icon: Receipt, badge: 'orders' },
+  { id: 'depots', label: 'Dépôts', icon: Wallet, badge: 'deposits' },
+  { id: 'clients', label: 'Clients et soldes', icon: Users, badge: null },
+  { id: 'formations', label: 'Formations', icon: GraduationCap, badge: null },
+  { id: 'services', label: 'Services et prix', icon: Tag, badge: null },
+  { id: 'avis', label: 'Avis clients', icon: MessageSquareQuote, badge: 'reviews' },
+  { id: 'contenu', label: 'Contenu du site', icon: Settings2, badge: null },
+  { id: 'paiements', label: 'Moyens de paiement', icon: CreditCard, badge: null },
+] as const
+type Tab = typeof sections[number]['id']
+type CountKey = 'orders' | 'deposits' | 'reviews'
+const tabFromHash = (): Tab => sections.find(x => x.id === window.location.hash.slice(1))?.id ?? 'tableau-de-bord'
+
+// Items waiting for the admin, shown as badges in the menu.
+function usePendingCounts() {
+  const [counts, setCounts] = useState<Record<CountKey, number>>({ orders: 0, deposits: 0, reviews: 0 })
+  useEffect(() => {
+    const firestore = db
+    if (!firestore) return
+    const watch = (col: string, field: string, value: unknown, key: CountKey) =>
+      onSnapshot(query(collection(firestore, col), where(field, '==', value)), snap => setCounts(c => ({ ...c, [key]: snap.size })), () => {})
+    const stops = [watch('orders', 'status', 'pending', 'orders'), watch('deposits', 'status', 'pending', 'deposits'), watch('testimonials', 'published', false, 'reviews')]
+    return () => stops.forEach(stop => stop())
+  }, [])
+  return counts
+}
 const filters: { id: OrderStatus | 'all'; label: string }[] = [
   { id: 'pending', label: 'À vérifier' }, { id: 'paid', label: 'Validées' }, { id: 'rejected', label: 'Refusées' }, { id: 'all', label: 'Toutes' },
 ]
@@ -50,7 +81,9 @@ export function Admin() {
   const { user, loading } = useAuth()
   const [attempt, setAttempt] = useState(0)
   const adminStatus = useAdminStatus(user?.uid, attempt)
-  const [tab, setTab] = useState<Tab>('overview')
+  const [tab, setTabState] = useState<Tab>(tabFromHash)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const setTab = (t: Tab) => { setTabState(t); setMenuOpen(false); window.history.replaceState(null, '', '#' + t); window.scrollTo({ top: 0 }) }
 
   if (!firebaseReady) return <AdminGate><p className="auth-subtitle">Firebase n’est pas configuré.</p></AdminGate>
   if (loading || (user && adminStatus === 'loading')) return <AdminGate><p className="auth-subtitle">Vérification…</p></AdminGate>
@@ -61,31 +94,45 @@ export function Admin() {
   </AdminGate>
   if (!user || adminStatus !== 'yes') return <AdminLogin denied={Boolean(user)} />
 
-  return <div className="admin-app">
+  return <AdminShell email={user.email ?? ''} adminUid={user.uid} tab={tab} setTab={setTab} menuOpen={menuOpen} setMenuOpen={setMenuOpen} />
+}
+
+export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen }: { email: string; adminUid: string; tab: Tab; setTab: (t: Tab) => void; menuOpen: boolean; setMenuOpen: (open: boolean) => void }) {
+  const counts = usePendingCounts()
+  const current = sections.find(x => x.id === tab) ?? sections[0]
+  const CurrentIcon = current.icon
+  return <div className={'admin-app' + (menuOpen ? ' is-menu-open' : '')}>
     <header className="admin-bar">
+      <button type="button" className="icon-button admin-menu-toggle" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen} aria-controls="admin-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
       <div className="admin-bar-brand"><Logo /><span>Administration</span></div>
       <div className="admin-bar-actions">
-        <span className="admin-user">{user.email}</span>
-        <a className="button button-ghost admin-small" href={PUBLIC_SITE_URL} target="_blank" rel="noopener"><ExternalLink size={15} aria-hidden="true" /> Voir le site</a>
-        <button type="button" className="button button-ghost admin-small" onClick={() => signOutUser()}><LogOut size={15} aria-hidden="true" /> Déconnexion</button>
+        <span className="admin-user">{email}</span>
+        <a className="button button-ghost admin-small" href={PUBLIC_SITE_URL} target="_blank" rel="noopener"><ExternalLink size={15} aria-hidden="true" /> <span>Voir le site</span></a>
       </div>
     </header>
-    <main className="admin-main shell" id="contenu">
-      <h1 className="checkout-title">Espace administrateur</h1>
-      <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'overview'} className="tab" onClick={() => setTab('overview')}>Tableau de bord</button>
-        <button role="tab" aria-selected={tab === 'orders'} className="tab" onClick={() => setTab('orders')}>Demandes</button>
-        <button role="tab" aria-selected={tab === 'deposits'} className="tab" onClick={() => setTab('deposits')}>Dépôts</button>
-        <button role="tab" aria-selected={tab === 'services'} className="tab" onClick={() => setTab('services')}>Services</button>
-        <button role="tab" aria-selected={tab === 'formations'} className="tab" onClick={() => setTab('formations')}>Formations</button>
-        <button role="tab" aria-selected={tab === 'content'} className="tab" onClick={() => setTab('content')}>Contenu des formations</button>
-        <button role="tab" aria-selected={tab === 'clients'} className="tab" onClick={() => setTab('clients')}>Clients et soldes</button>
-        <button role="tab" aria-selected={tab === 'settings'} className="tab" onClick={() => setTab('settings')}>Moyens de paiement</button>
-        <button role="tab" aria-selected={tab === 'gallery'} className="tab" onClick={() => setTab('gallery')}>Galerie</button>
-        <button role="tab" aria-selected={tab === 'site'} className="tab" onClick={() => setTab('site')}>Contenu du site</button>
-      </div>
-      {tab === 'overview' ? <Overview /> : tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'formations' ? <FormationsManager /> : tab === 'content' ? <ContentManager /> : tab === 'clients' ? <ClientsManager /> : tab === 'settings' ? <PaymentMethodsManager /> : tab === 'deposits' ? <DepositsManager adminUid={user.uid} /> : tab === 'site' ? <SiteContentManager /> : tab === 'services' ? <ServicesManager /> : <GalleryManager />}
-    </main>
+    <div className="admin-layout">
+      <nav id="admin-nav" className="admin-nav" aria-label="Menu de l’administration">
+        {sections.map(({ id, label, icon: Icon, badge }) => { const count = badge ? counts[badge] : 0; return <button key={id} type="button" className="admin-nav-item" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
+          <Icon size={18} aria-hidden="true" /><span>{label}</span>{count > 0 && <span className="admin-nav-badge" aria-label={count + ' en attente'}>{count}</span>}
+        </button> })}
+        <button type="button" className="admin-nav-item admin-nav-logout" onClick={() => signOutUser()}><LogOut size={18} aria-hidden="true" /><span>Déconnexion</span></button>
+      </nav>
+      {menuOpen && <button type="button" className="admin-nav-backdrop" aria-label="Fermer le menu" onClick={() => setMenuOpen(false)} />}
+      <main className="admin-main" id="contenu">
+        <h1 className="admin-title"><CurrentIcon size={22} aria-hidden="true" /> {current.label}</h1>
+        <Suspense fallback={<p className="optional">Chargement…</p>}>
+          {tab === 'tableau-de-bord' ? <Overview adminUid={adminUid} />
+            : tab === 'demandes' ? <Orders adminUid={adminUid} />
+            : tab === 'depots' ? <DepositsManager adminUid={adminUid} />
+            : tab === 'clients' ? <ClientsManager adminUid={adminUid} />
+            : tab === 'formations' ? <FormationsManager adminUid={adminUid} />
+            : tab === 'services' ? <ServicesManager adminUid={adminUid} />
+            : tab === 'avis' ? <ReviewsManager adminUid={adminUid} />
+            : tab === 'contenu' ? <SiteContentManager adminUid={adminUid} />
+            : <PaymentMethodsManager adminUid={adminUid} />}
+        </Suspense>
+      </main>
+    </div>
   </div>
 }
 

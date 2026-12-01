@@ -160,10 +160,23 @@ service cloud.firestore {
     }
 
     // Customer testimonials: visitors only read the published ones.
+    // A signed-in customer may submit ONE review (document id = their uid), always unpublished:
+    // it appears on the site only after the admin approves it. The author can read their own.
     match /testimonials/{testimonialId} {
-      allow read: if resource.data.published == true || isAdmin();
+      allow read: if resource.data.published == true || isAdmin()
+        || (signedIn() && resource.data.get('userId', '') == request.auth.uid);
+      allow create: if signedIn() && testimonialId == request.auth.uid
+        && request.resource.data.keys().hasOnly(['name', 'role', 'text', 'rating', 'order', 'published', 'userId', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.published == false
+        && request.resource.data.order == 0
+        && request.resource.data.createdAt == request.time
+        && shortText(request.resource.data.name, 2, 80)
+        && shortText(request.resource.data.role, 0, 80)
+        && shortText(request.resource.data.text, 10, 600)
+        && request.resource.data.rating is number && request.resource.data.rating >= 1 && request.resource.data.rating <= 5;
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name', 'role', 'text', 'rating', 'order', 'published'])
+        && request.resource.data.keys().hasOnly(['name', 'role', 'text', 'rating', 'order', 'published', 'userId', 'createdAt'])
         && shortText(request.resource.data.name, 2, 80)
         && shortText(request.resource.data.role, 0, 80)
         && shortText(request.resource.data.text, 10, 600)
@@ -201,12 +214,6 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['times', 'updatedAt'])
         && request.resource.data.times is map
         && request.resource.data.times.size() <= 80;
-    }
-
-    // Public catalog: prices and payment numbers shown on the site.
-    match /settings/catalog {
-      allow read: if true;
-      allow write: if isAdmin();
     }
 
     // Orders: a signed-in user creates their own pending order; only the admin validates/refuses.

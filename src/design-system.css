@@ -308,6 +308,18 @@ main>.section:first-child,main>section:first-child.section{padding-top:var(--sec
 .not-found h1{margin:0}
 .not-found p{color:var(--muted);margin:0}
 
+/* Customer review (client space) */
+.rating-field{border:0;margin:0;padding:0}
+.rating-field legend{font-weight:600;font-size:.9rem;color:var(--text-soft);margin-bottom:6px}
+.rating-stars{display:flex;gap:4px}
+.rating-stars button{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:10px;background:transparent;color:var(--border-strong);cursor:pointer}
+.rating-stars button.is-on{color:#fbbf24}
+.rating-stars button.is-on svg{fill:#fbbf24}
+.rating-stars button:hover{background:var(--surface-2)}
+.my-review{display:grid;gap:10px;justify-items:start}
+.my-review blockquote{margin:0}.my-review blockquote p{margin:0;color:var(--text-soft);white-space:pre-line}
+.review-stars{margin:0;color:#fbbf24;letter-spacing:2px}
+
 /* Admin: boost price grid */
 .boost-admin-rows{display:grid;gap:8px;margin:12px 0}
 .boost-admin-row{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) 44px;gap:8px;align-items:center}

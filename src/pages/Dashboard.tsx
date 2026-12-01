@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Copy, DollarSign, GraduationCap, KeyRound, LayoutDashboard, Lock, LogOut, Mail, MailWarning, Pencil, Phone, PlayCircle, PlusCircle, Receipt, ShieldCheck, UserRound, Wallet, X } from 'lucide-react'
+import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Copy, DollarSign, GraduationCap, KeyRound, LayoutDashboard, Lock, LogOut, Mail, MailWarning, MessageSquareQuote, Pencil, Phone, PlayCircle, PlusCircle, Receipt, Send, ShieldCheck, Star, UserRound, Wallet, X } from 'lucide-react'
 import { AuthLayout, Field, PasswordField, StrengthMeter } from '../components/forms'
 import { StatusBadge } from '../components/status'
 import { whatsapp } from '../components/ui'
@@ -9,6 +9,7 @@ import { authErrorMessage, signOutUser, useAuth } from '../lib/auth'
 import { changePassword, formatMoney, saveProfile, sendVerification, useWallet } from '../lib/account'
 import { formatAmount, useMyEnrollments, useMyOrders } from '../lib/store'
 import { useMyDeposits } from '../lib/payments'
+import { submitReview, useMyReview } from '../lib/site'
 import { href, routeParam } from '../router'
 
 const roleLabel = { client: 'Client', agent: 'Agent affilié' }
@@ -19,6 +20,7 @@ const dashTabs = [
   { id: 'formations', label: 'Mes formations', icon: GraduationCap },
   { id: 'depots', label: 'Mes dépôts', icon: Wallet },
   { id: 'demandes', label: 'Mes demandes', icon: Receipt },
+  { id: 'avis', label: 'Mon avis', icon: MessageSquareQuote },
   { id: 'profil', label: 'Profil et sécurité', icon: UserRound },
 ] as const
 type DashTab = typeof dashTabs[number]['id']
@@ -87,6 +89,8 @@ export function Dashboard() {
       <Stat icon={<ShieldCheck size={18} aria-hidden="true" />} value={pending} label="En vérification" />
     </div>
     </>}
+
+    {tab === 'avis' && <ReviewCard uid={user.uid} defaultName={name} />}
 
     {tab === 'profil' && <div className="dash-grid">
       <ProfileCard name={name} phone={profile?.phone ?? ''} email={user.email ?? ''} memberSince={profile?.createdAt?.toDate()} referralCode={profile?.referralCode ?? null} />
@@ -244,5 +248,49 @@ function SecurityCard({ emailVerified }: { emailVerified: boolean }) {
           {message && <p className={message.ok ? 'form-success' : 'form-error'} role="status">{message.ok && <CheckCircle2 size={16} aria-hidden="true" />} {message.text}</p>}
           <p className="field-hint">Mot de passe oublié ? Déconnectez-vous puis utilisez « Mot de passe oublié » sur la page de connexion.</p>
         </>}
+  </DashCard>
+}
+
+// Customer review: one per account, published on the site only after the admin approves it.
+function ReviewCard({ uid, defaultName }: { uid: string; defaultName: string }) {
+  const review = useMyReview(uid)
+  const [form, setForm] = useState({ name: defaultName, role: '', text: '', rating: 5 })
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  useEffect(() => { setForm(f => f.name ? f : { ...f, name: defaultName }) }, [defaultName])
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    if (form.name.trim().length < 2) { setError('Indiquez le nom à afficher.'); return }
+    if (form.text.trim().length < 10) { setError('Votre avis doit contenir au moins 10 caractères.'); return }
+    setBusy(true); setError('')
+    try { await submitReview(uid, form) }
+    catch (e) { setError(authErrorMessage(e)) }
+    finally { setBusy(false) }
+  }
+
+  return <DashCard wide title="Mon avis" icon={<MessageSquareQuote size={18} aria-hidden="true" />}>
+    {review === undefined ? <p className="dash-empty">Chargement…</p>
+      : review ? <div className="my-review">
+          <span className={'status ' + (review.published ? 'status-paid' : 'status-pending')}>{review.published ? 'Publié sur le site' : 'En attente de validation'}</span>
+          <p className="review-stars" aria-label={review.rating + ' sur 5'}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</p>
+          <blockquote><p>{review.text}</p></blockquote>
+          <p className="field-hint">{review.name}{review.role ? ' · ' + review.role : ''}</p>
+          <p className="field-hint">{review.published ? 'Merci ! Votre avis est visible sur la page d’accueil.' : 'Merci ! Notre équipe va relire votre avis avant de le publier sur le site.'}</p>
+        </div>
+      : <form className="auth-form dash-form" onSubmit={submit} noValidate>
+          <p className="field-hint">Partagez votre expérience avec Genius Agency. Votre avis sera publié sur le site après validation par notre équipe.</p>
+          <Field label="Nom affiché" name="review-name" icon={UserRound} maxLength={80} value={form.name} onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, name: v })) }} />
+          <Field label="Activité ou ville (facultatif)" name="review-role" icon={BadgeCheck} maxLength={80} value={form.role} onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, role: v })) }} />
+          <fieldset className="rating-field">
+            <legend>Votre note</legend>
+            <div className="rating-stars">{[1, 2, 3, 4, 5].map(n => <button key={n} type="button" className={n <= form.rating ? 'is-on' : ''} aria-label={n + ' sur 5'} aria-pressed={form.rating === n} onClick={() => setForm(f => ({ ...f, rating: n }))}><Star size={26} aria-hidden="true" /></button>)}</div>
+          </fieldset>
+          <div className="field"><label htmlFor="review-text">Votre avis</label>
+            <textarea id="review-text" className="fm-textarea" rows={5} maxLength={600} value={form.text} onChange={e => { const v = e.currentTarget.value; setForm(f => ({ ...f, text: v })) }} placeholder="Ce que vous avez apprécié, le service utilisé…" />
+            <p className="field-hint">{form.text.trim().length}/600</p></div>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          <button type="submit" className="button button-primary" disabled={busy}><Send size={18} aria-hidden="true" /> {busy ? 'Envoi…' : 'Envoyer mon avis'}</button>
+        </form>}
   </DashCard>
 }

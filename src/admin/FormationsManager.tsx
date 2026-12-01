@@ -44,7 +44,7 @@ export function FormationsManager() {
           <span className={`status ${f.published ? 'status-paid' : 'status-pending'}`}>{f.published ? 'En ligne' : 'Masquée'}</span>
           <div className="fm-actions">
             <button type="button" className="chip" onClick={() => setEditing({ id: f.id, tab: 'info' })}><Pencil size={14} aria-hidden="true" /> Modifier</button>
-            <button type="button" className="chip" onClick={() => setEditing({ id: f.id, tab: 'content' })}><ListVideo size={14} aria-hidden="true" /> Contenu</button>
+            <button type="button" className="chip" onClick={() => setEditing({ id: f.id, tab: 'content' })}><ListVideo size={14} aria-hidden="true" /> Leçons et contenu</button>
           </div>
         </GlassCard>
       </li>)}</ul>}
@@ -58,7 +58,7 @@ function FormationEditor({ formation, nextOrder, initialTab, onClose, onCreated 
     <h3 className="fm-title">{formation ? formation.title || 'Formation' : 'Nouvelle formation'}</h3>
     {formation && <div className="tabs" role="tablist">
       <button role="tab" aria-selected={tab === 'info'} className="tab" onClick={() => setTab('info')}>Informations et fiche</button>
-      <button role="tab" aria-selected={tab === 'content'} className="tab" onClick={() => setTab('content')}>Contenu (leçons)</button>
+      <button role="tab" aria-selected={tab === 'content'} className="tab" onClick={() => setTab('content')}>Leçons et contenu</button>
     </div>}
     {tab === 'info' ? <InfoForm formation={formation} nextOrder={nextOrder} onCreated={onCreated} onDeleted={onClose} /> : formation && <LessonsEditor formationId={formation.id} />}
   </div>

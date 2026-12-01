@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { collection, doc, onSnapshot, query, where } from 'firebase/firestore'
+import { collection, doc, onSnapshot, query, serverTimestamp, setDoc, where } from 'firebase/firestore'
 import { db } from './firebase'
 
 // Site content managed from the admin (nothing here is hard-coded: empty = hidden on the site).
@@ -9,7 +9,8 @@ import { db } from './firebase'
 //   settings/delivery     : times { serviceKey: "24 à 48 h" }
 
 export type Stat = { id: string; value: string; label: string; order: number }
-export type Testimonial = { id: string; name: string; role: string; text: string; rating: number; order: number; published: boolean }
+// userId / createdAt: set when the review was submitted by a customer from their account.
+export type Testimonial = { id: string; name: string; role: string; text: string; rating: number; order: number; published: boolean; userId?: string; createdAt?: Date }
 export type AffiliationSettings = { servicesRate: number | null; formationsRate: number | null; agentsRate: number | null; commissionsEnabled: boolean }
 export type RateKey = 'servicesRate' | 'formationsRate' | 'agentsRate'
 
@@ -22,6 +23,8 @@ export const toStat = (id: string, d: Record<string, unknown>): Stat => ({
 export const toTestimonial = (id: string, d: Record<string, unknown>): Testimonial => ({
   id, name: String(d.name ?? ''), role: String(d.role ?? ''), text: String(d.text ?? ''),
   rating: Math.max(0, Math.min(5, Number(d.rating ?? 0) || 0)), order: Number(d.order ?? 0), published: d.published === true,
+  userId: typeof d.userId === 'string' ? d.userId : undefined,
+  createdAt: (d.createdAt as { toDate?: () => Date } | undefined)?.toDate?.(),
 })
 export const emptyAffiliation: AffiliationSettings = { servicesRate: null, formationsRate: null, agentsRate: null, commissionsEnabled: false }
 
@@ -50,6 +53,25 @@ export function useTestimonials(all = false) {
     return onSnapshot(source, snap => setItems(snap.docs.map(d => toTestimonial(d.id, d.data())).sort(byOrder)), () => setItems([]))
   }, [all])
   return items
+}
+
+// ---------- Customer reviews ----------
+// One review per customer: testimonials/{uid}, unpublished until the admin approves it.
+export function useMyReview(uid: string | undefined) {
+  const [review, setReview] = useState<Testimonial | null | undefined>(undefined)
+  useEffect(() => {
+    if (!db || !uid) { setReview(null); return }
+    return onSnapshot(doc(db, 'testimonials', uid), snap => setReview(snap.exists() ? toTestimonial(snap.id, snap.data()) : null), () => setReview(null))
+  }, [uid])
+  return review // undefined = loading, null = none yet
+}
+
+export async function submitReview(uid: string, r: { name: string; role: string; text: string; rating: number }) {
+  if (!db) throw new Error('firebase-not-configured')
+  await setDoc(doc(db, 'testimonials', uid), {
+    name: r.name.trim().slice(0, 80), role: r.role.trim().slice(0, 80), text: r.text.trim().slice(0, 600),
+    rating: Math.max(1, Math.min(5, Math.round(r.rating))), order: 0, published: false, userId: uid, createdAt: serverTimestamp(),
+  })
 }
 
 export function useAffiliationSettings() {

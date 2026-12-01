@@ -23,5 +23,6 @@ export function Testimonials() {
       <blockquote><p>{t.text}</p></blockquote>
       <p className="testimonial-author"><strong>{t.name}</strong>{t.role && <span>{t.role}</span>}</p>
     </li>)}</ul>
+    <p className="section-more"><a className="text-link" href="/compte/avis">Vous êtes client ? Laissez votre avis</a></p>
   </Section>
 }

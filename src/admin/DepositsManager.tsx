@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { collection, doc, getDoc, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc } from 'firebase/firestore'
-import { Check, Copy, ImageIcon, X } from 'lucide-react'
+import { Check, ChevronDown, Copy, ImageIcon, X } from 'lucide-react'
 import { db } from '../lib/firebase'
 import { formatMoney } from '../lib/account'
 import type { Deposit, DepositStatus } from '../lib/payments'
@@ -72,23 +72,30 @@ export function DepositsManager({ adminUid }: { adminUid: string }) {
       {f.label} <span className="chip-count">{counts[f.id]}</span></button>)}</div>
     {error && <p className="form-error" role="alert">{error}</p>}
     {deposits === null ? <p className="optional">Chargement…</p> : visible.length === 0 ? <GlassCard><p>Aucun dépôt dans cette catégorie.</p></GlassCard> :
-      <div className="admin-orders">{visible.map(d => <GlassCard key={d.id} className="admin-order">
-        <div className="admin-order-head">
-          <div><strong>{formatMoney(d.amount, d.currency)} · {d.methodName}</strong><small>N° {d.id.slice(0, 8).toUpperCase()}{d.createdAt ? ` · ${d.createdAt.toDate().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}</small></div>
+      // Compact rows: one line per deposit, details and actions when opened.
+      <ul className="deposit-list">{visible.map(d => <li key={d.id}><details className="deposit-row">
+        <summary>
+          <span className="deposit-main"><strong>{formatMoney(d.amount, d.currency)} · {d.methodName}</strong>
+            <small>{d.userName || '—'}{d.createdAt ? ` · ${d.createdAt.toDate().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}{d.hasProof ? ' · preuve jointe' : ''}</small></span>
           <span className={`status status-${d.status === 'approved' ? 'paid' : d.status}`}>{d.status === 'approved' ? 'Crédité' : d.status === 'rejected' ? 'Refusé' : 'À vérifier'}</span>
+          <ChevronDown size={18} className="deposit-chevron" aria-hidden="true" />
+        </summary>
+        <div className="deposit-body">
+          <dl className="summary-list">
+            <div><dt>N°</dt><dd>{d.id.slice(0, 8).toUpperCase()}</dd></div>
+            <div><dt>E-mail</dt><dd>{d.userEmail || '—'}</dd></div>
+            <div><dt>ID transaction</dt><dd><span className="pay-account"><code>{d.reference}</code><button type="button" className="chip" onClick={() => navigator.clipboard?.writeText(d.reference)} aria-label="Copier l’ID"><Copy size={13} /></button></span></dd></div>
+            {d.rejectReason && <div><dt>Raison du refus</dt><dd>{d.rejectReason}</dd></div>}
+          </dl>
+          <div className="deposit-actions">
+            {d.hasProof && <button type="button" className="button button-ghost" onClick={() => showProof(d)}><ImageIcon size={16} aria-hidden="true" /> Voir la preuve</button>}
+            {d.status === 'pending' && <>
+              <button type="button" className="button button-ghost" disabled={busyId === d.id} onClick={() => reject(d)}><X size={16} aria-hidden="true" /> Refuser</button>
+              <button type="button" className="button button-primary" disabled={busyId === d.id} onClick={() => approve(d)}><Check size={18} aria-hidden="true" /> {busyId === d.id ? 'Validation…' : 'Valider et créditer'}</button>
+            </>}
+          </div>
         </div>
-        <dl className="summary-list">
-          <div><dt>Client</dt><dd>{d.userName || '—'}</dd></div>
-          <div><dt>E-mail</dt><dd>{d.userEmail}</dd></div>
-          <div><dt>ID transaction</dt><dd><span className="pay-account"><code>{d.reference}</code><button type="button" className="chip" onClick={() => navigator.clipboard?.writeText(d.reference)} aria-label="Copier l’ID"><Copy size={13} /></button></span></dd></div>
-          {d.rejectReason && <div><dt>Raison</dt><dd>{d.rejectReason}</dd></div>}
-        </dl>
-        {d.hasProof && <button type="button" className="button button-ghost" onClick={() => showProof(d)}><ImageIcon size={16} aria-hidden="true" /> Voir la preuve</button>}
-        {d.status === 'pending' && <div className="form-actions">
-          <button type="button" className="button button-ghost" disabled={busyId === d.id} onClick={() => reject(d)}><X size={16} aria-hidden="true" /> Refuser</button>
-          <button type="button" className="button button-primary" disabled={busyId === d.id} onClick={() => approve(d)}><Check size={18} aria-hidden="true" /> {busyId === d.id ? 'Validation…' : 'Valider et créditer'}</button>
-        </div>}
-      </GlassCard>)}</div>}
+      </details></li>)}</ul>}
     {proof && <Lightbox items={[{ id: `proof-${proof.id}`, category: '', caption: proof.caption, thumb: proof.image, order: 0 }]} index={0} onIndex={() => {}} onClose={() => setProof(null)} />}
   </>
 }
