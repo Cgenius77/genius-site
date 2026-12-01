@@ -142,3 +142,17 @@ Aucune modification de la base de données, de l'authentification, des paiements
 - **Phase 4 — Pages secondaires** : services administrables par catégories, formations (recherche/filtres), affiliation, contact, espace client avec sidebar, cohérence admin.
 - **Phase 5 — Technique** : URL réelles (si validé), Firebase chargé à la demande, préchargement des polices, données structurées, accessibilité, mesures Lighthouse.
 - **Phase 6 — Tests** : routes, boutons, formulaires, commandes sans transaction réelle, permissions (scripts de test des règles), largeurs 320 → 1920 px, console.
+
+---
+
+## 9. Décisions du propriétaire (1er décembre 2026)
+
+| Question | Décision |
+|---|---|
+| Footer | **Footer complet V2.0** (logo, description, navigation, services, formations, affiliation, coordonnées, réseaux sociaux, liens légaux, copyright dynamique) |
+| Témoignages et statistiques | **Gérés depuis l'admin**, sections **masquées tant qu'elles sont vides** (aucune donnée inventée) |
+| URL | **Vraies adresses** (`/services`, `/formations/…`) avec redirection automatique des anciens liens `#/…` |
+| Typographie | **Plus Jakarta Sans** (titres) + **Inter** (textes), auto-hébergées ; retrait du sélecteur de police « T » |
+
+Les pages légales seront créées avec une structure vide à compléter : aucun texte juridique ne sera inventé
+(raison sociale, adresse, responsable du traitement des données à fournir).
