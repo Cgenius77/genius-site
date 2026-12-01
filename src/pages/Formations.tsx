@@ -53,7 +53,7 @@ export function Formations() {
               : <span className="tile-icon"><GraduationCap aria-hidden="true" /></span>}
             <h3>{formation.title}</h3><p>{formation.short}</p>
             <PriceDisplay formation={formation} />
-            <a className="button button-primary" href={`#/formation/${formation.id}`}>Voir la formation <ArrowRight size={18} aria-hidden="true" /></a>
+            <a className="button button-primary" href={`/formation/${formation.id}`}>Voir la formation <ArrowRight size={18} aria-hidden="true" /></a>
           </GlassCard>)}</div>}
     </section>
     <FinalCta id="formations-cta" title="Une question sur une formation ?" text="Notre équipe vous aide à choisir la formation adaptée à votre objectif." message="Bonjour Genius Agency, j’ai une question sur vos formations." />

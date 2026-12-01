@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { applyActionCode, confirmPasswordReset, EmailAuthProvider, reauthenticateWithCredential, sendEmailVerification, updatePassword, updateProfile, verifyPasswordResetCode } from 'firebase/auth'
 import { doc, onSnapshot, updateDoc } from 'firebase/firestore'
 import { auth, db } from './firebase'
+import { RESET_KEY, VERIFY_KEY } from './session'
 
 // ---------- Wallet ----------
 // wallets/{uid} = { htg, usd } — read by the owner, written only by an admin (see firestore.rules).
@@ -47,21 +48,8 @@ export async function sendVerification() {
 // ---------- Password reset (code from the e-mail link) ----------
 // The reset e-mail contains a one-time code (oobCode). It opens our own page, which checks the
 // code with Firebase and lets the user choose a new password.
-const RESET_KEY = 'genius-reset-code'
-
-const VERIFY_KEY = 'genius-verify-code'
-
-// Called once at startup: picks up ?mode=…&oobCode=… that Firebase adds to e-mail links
-// (password reset and e-mail verification) once the site is set as the action URL.
-export function captureResetLink() {
-  const params = new URLSearchParams(window.location.search)
-  const code = params.get('oobCode')
-  const mode = params.get('mode')
-  if (!code || (mode !== 'resetPassword' && mode !== 'verifyEmail')) return
-  try { sessionStorage.setItem(mode === 'resetPassword' ? RESET_KEY : VERIFY_KEY, code) } catch { /* ignore */ }
-  // Clean the address bar (the code must not stay in history) and open the matching page.
-  window.history.replaceState(null, '', `${window.location.pathname}#/${mode === 'resetPassword' ? 'reinitialiser' : 'verification'}`)
-}
+// Keys and captureResetLink() live in session.tsx (no Firebase SDK, runs at startup).
+export { captureResetLink } from './session'
 
 export function storedVerifyCode() {
   try { return sessionStorage.getItem(VERIFY_KEY) } catch { return null }

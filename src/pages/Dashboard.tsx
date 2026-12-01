@@ -13,7 +13,7 @@ import { href, routeParam } from '../router'
 
 const roleLabel = { client: 'Client', agent: 'Agent affilié' }
 
-// Client space sections: #/compte (overview), #/compte/formations, #/compte/depots…
+// Client space sections: /compte (overview), /compte/formations, /compte/depots…
 const dashTabs = [
   { id: 'apercu', label: 'Aperçu', icon: LayoutDashboard },
   { id: 'formations', label: 'Mes formations', icon: GraduationCap },
@@ -61,7 +61,7 @@ export function Dashboard() {
 
     <div className="dash-layout">
     <nav className="dash-nav" aria-label="Espace client">
-      {dashTabs.map(({ id, label, icon: Icon }) => <a key={id} href={id === 'apercu' ? '#/compte' : `#/compte/${id}`} aria-current={tab === id ? 'page' : undefined}>
+      {dashTabs.map(({ id, label, icon: Icon }) => <a key={id} href={id === 'apercu' ? '/compte' : `/compte/${id}`} aria-current={tab === id ? 'page' : undefined}>
         <Icon size={18} aria-hidden="true" /><span>{label}</span>
         {id === 'demandes' && pending > 0 && <span className="dash-nav-count">{pending}</span>}
       </a>)}
@@ -72,7 +72,7 @@ export function Dashboard() {
     {tab === 'apercu' && <>
     {/* Deposit button, then balances */}
     <div className="dash-deposit">
-      <a className="button button-primary" href="#/depot"><PlusCircle size={18} aria-hidden="true" /> Déposer de l’argent</a>
+      <a className="button button-primary" href="/depot"><PlusCircle size={18} aria-hidden="true" /> Déposer de l’argent</a>
       <p className="dash-note">MonCash, NatCash ou USDT : votre solde est crédité après vérification de la preuve de paiement. Pour un retrait, <a className="inline-link" href={whatsapp(`Bonjour Genius Agency, je souhaite un retrait sur mon solde. Compte : ${user.email}`)}>contactez-nous sur WhatsApp</a>.</p>
     </div>
     <div className="dash-balances">
@@ -96,12 +96,12 @@ export function Dashboard() {
     <div className="dash-grid">
       {(tab === 'apercu' || tab === 'formations') && <DashCard title="Mes formations" icon={<GraduationCap size={18} aria-hidden="true" />} wide={tab === 'formations'}>
         {enrollments.length
-          ? <ul className="course-links">{enrollments.map(e => <li key={e.id}><a href={`#/cours/${e.formationId}`}><PlayCircle size={18} aria-hidden="true" /><span>{e.formationName}</span><small>Accéder</small></a></li>)}</ul>
+          ? <ul className="course-links">{enrollments.map(e => <li key={e.id}><a href={`/cours/${e.formationId}`}><PlayCircle size={18} aria-hidden="true" /><span>{e.formationName}</span><small>Accéder</small></a></li>)}</ul>
           : <p className="dash-empty">Aucune formation active pour le moment.</p>}
         <a className="text-link" href={href('formations')}>Voir les formations <ArrowRight size={15} aria-hidden="true" /></a>
       </DashCard>}
 
-      {tab === 'depots' && <DashCard wide title="Mes dépôts" icon={<Wallet size={18} aria-hidden="true" />} action={<a className="chip" href="#/depot"><PlusCircle size={14} aria-hidden="true" /> Déposer</a>}>
+      {tab === 'depots' && <DashCard wide title="Mes dépôts" icon={<Wallet size={18} aria-hidden="true" />} action={<a className="chip" href="/depot"><PlusCircle size={14} aria-hidden="true" /> Déposer</a>}>
         {deposits === null ? <p className="dash-empty">Chargement…</p> : deposits.length === 0 ? <p className="dash-empty">Aucun dépôt pour le moment.</p> :
           <ul className="order-list">{deposits.map(d => <li key={d.id}>
             <div><strong>{formatMoney(d.amount, d.currency)}</strong><small>{d.methodName} · ID {d.reference}{d.createdAt ? ` · ${d.createdAt.toDate().toLocaleDateString('fr-FR')}` : ''}</small>
@@ -111,7 +111,7 @@ export function Dashboard() {
       </DashCard>}
 
       {(tab === 'apercu' || tab === 'demandes') && <DashCard title={tab === 'apercu' ? 'Dernières demandes' : 'Mes demandes'} wide={tab === 'demandes'} icon={<Receipt size={18} aria-hidden="true" />}
-        action={tab === 'apercu' && (orders?.length ?? 0) > 3 ? <a className="chip" href="#/compte/demandes">Tout voir</a> : undefined}>
+        action={tab === 'apercu' && (orders?.length ?? 0) > 3 ? <a className="chip" href="/compte/demandes">Tout voir</a> : undefined}>
         {orders === null ? <p className="dash-empty">Chargement…</p> : orders.length === 0 ? <p className="dash-empty">Aucune demande pour le moment.</p> :
           <ul className="order-list">{(tab === 'apercu' ? orders.slice(0, 3) : orders).map(order => <li key={order.id}>
             <div><strong>{order.itemName}</strong><small>N° {order.id.slice(0, 8).toUpperCase()} · {formatAmount(order.amount, order.currency)} · {order.method}{order.createdAt ? ` · ${order.createdAt.toDate().toLocaleDateString('fr-FR')}` : ''}</small>

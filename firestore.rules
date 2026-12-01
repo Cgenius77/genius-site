@@ -131,6 +131,23 @@ service cloud.firestore {
     function shortText(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
     function rate(v) { return v == null || (v is number && v >= 0 && v <= 100); }
 
+    // Services catalogue shown on the Services page. Visitors read the published ones.
+    match /services/{serviceId} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['category', 'name', 'description', 'icon', 'price', 'bullets', 'group', 'order', 'published'])
+        && request.resource.data.category in ['paiements', 'marketing', 'design']
+        && shortText(request.resource.data.name, 2, 80)
+        && shortText(request.resource.data.description, 5, 240)
+        && shortText(request.resource.data.icon, 1, 30)
+        && shortText(request.resource.data.price, 0, 60)
+        && request.resource.data.bullets is list && request.resource.data.bullets.size() <= 12
+        && request.resource.data.group in ['', 'identite', 'supports', 'publicite', 'digital']
+        && request.resource.data.order is number
+        && request.resource.data.published is bool;
+      allow delete: if isAdmin();
+    }
+
     // Key figures shown on the home page (hidden while the collection is empty).
     match /stats/{statId} {
       allow read: if true;

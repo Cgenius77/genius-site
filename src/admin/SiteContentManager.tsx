@@ -3,7 +3,7 @@ import { collection, deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/fi
 import { ArrowLeft, BarChart3, Clock, HandCoins, MessageSquareQuote, Pencil, Plus, Save, Star, Trash2 } from 'lucide-react'
 import { db } from '../lib/firebase'
 import { GlassCard } from '../components/ui'
-import { categories } from '../data/services'
+import { useServiceCategories } from '../lib/services'
 import { emptyAffiliation, serviceKey, useAffiliationSettings, useDeliveryTimes, useStats, useTestimonials } from '../lib/site'
 import type { AffiliationSettings, RateKey, Stat, Testimonial } from '../lib/site'
 
@@ -188,6 +188,7 @@ function AffiliationAdmin() {
 
 // ---------- Délais de livraison ----------
 function DeliveryAdmin() {
+  const categories = useServiceCategories()
   const times = useDeliveryTimes()
   const [draft, setDraft] = useState<Record<string, string> | null>(null)
   const [state, setState] = useState<Feedback>({ kind: 'idle' })

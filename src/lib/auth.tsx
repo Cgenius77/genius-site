@@ -1,81 +1,18 @@
-import { createContext, useContext, useEffect, useState } from 'react'
-import type { ReactNode } from 'react'
-import { createUserWithEmailAndPassword, onAuthStateChanged, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth'
-import type { User } from 'firebase/auth'
-import { doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore'
+import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth'
+import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { auth, db } from './firebase'
+import { PENDING_KEY, REF_KEY, storedReferral } from './session'
 
-// Customer roles only. Admins are not a profile role: they live in the separate `admins`
-// collection (see firestore.rules), managed from the Firebase console only.
-export type Role = 'client' | 'agent'
-export type Profile = { fullName: string; phone: string; email: string; role: Role; referredBy: string | null; referralCode: string | null; createdAt?: { toDate(): Date } }
-
-// profile: undefined = still loading for this user, null = no profile document.
-type AuthState = { user: User | null; profile: Profile | null | undefined; loading: boolean }
-// Exported so isolated previews/tests can provide a fake session; the app uses AuthProvider.
-export const AuthContext = createContext<AuthState>({ user: null, profile: null, loading: true })
-
-// createMissingProfile: the public site creates a customer profile when one is missing;
-// the admin site passes false so admin accounts never get a customer profile.
-export function AuthProvider({ children, createMissingProfile = true }: { children: ReactNode; createMissingProfile?: boolean }) {
-  const [state, setState] = useState<AuthState>({ user: null, profile: null, loading: Boolean(auth) })
-  useEffect(() => {
-    if (!auth || !db) return
-    const firestore = db
-    let stopProfile: (() => void) | undefined
-    const stopAuth = onAuthStateChanged(auth, user => {
-      stopProfile?.()
-      if (!user) { setState({ user: null, profile: null, loading: false }); return }
-      setState({ user, profile: undefined, loading: false })
-      let repaired = false
-      stopProfile = onSnapshot(doc(firestore, 'users', user.uid),
-        snap => {
-          setState({ user, profile: snap.exists() ? snap.data() as Profile : null, loading: false })
-          if (createMissingProfile && !snap.exists() && !repaired) { repaired = true; void repairProfile(user) }
-        },
-        () => setState({ user, profile: null, loading: false }))
-    })
-    return () => { stopProfile?.(); stopAuth() }
-  }, [])
-  return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>
-}
-
-export const useAuth = () => useContext(AuthContext)
-
-// ---------- Missing profile repair ----------
-const PENDING_KEY = 'genius-pending-profile'
-
-async function repairProfile(user: User) {
-  if (!db) return
-  let saved: { fullName?: string; phone?: string } = {}
-  try { saved = JSON.parse(localStorage.getItem(`${PENDING_KEY}-${user.uid}`) ?? '{}') } catch { /* ignore */ }
-  try {
-    await setDoc(doc(db, 'users', user.uid), {
-      fullName: (saved.fullName ?? user.displayName ?? '').slice(0, 100), phone: (saved.phone ?? '').slice(0, 32),
-      email: user.email ?? '', role: 'client', referredBy: null, referralCode: null, createdAt: serverTimestamp(),
-    })
-    localStorage.removeItem(`${PENDING_KEY}-${user.uid}`)
-  } catch { /* database still unavailable: retried on next sign-in */ }
-}
+// Session (context, provider, referral capture) lives in session.tsx, which has no Firebase SDK
+// so the home page does not wait for it. Re-exported here for existing imports.
+export { AuthContext, AuthProvider, captureReferral, storedReferral, useAuth } from './session'
+export type { Profile, Role } from './session'
 
 // ---------- Return after sign-in (e.g. back to a checkout) ----------
 const RETURN_KEY = 'genius-return-to'
 export function rememberReturn(hash: string) { try { sessionStorage.setItem(RETURN_KEY, hash) } catch { /* ignore */ } }
 export function takeReturn(fallback: string) {
-  try { const value = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY); return value?.startsWith('#/') ? value : fallback } catch { return fallback }
-}
-
-// ---------- Referral link (?ref=CODE) ----------
-const REF_KEY = 'genius-ref'
-
-export function captureReferral() {
-  const code = new URLSearchParams(window.location.search).get('ref')?.trim().toUpperCase()
-  if (!code || !/^[A-Z0-9-]{3,20}$/.test(code)) return
-  try { localStorage.setItem(REF_KEY, code) } catch { /* storage unavailable */ }
-}
-
-export function storedReferral() {
-  try { return localStorage.getItem(REF_KEY) } catch { return null }
+  try { const value = sessionStorage.getItem(RETURN_KEY); sessionStorage.removeItem(RETURN_KEY); return value?.startsWith('/') && !value.startsWith('//') ? value : fallback } catch { return fallback }
 }
 
 // ---------- Actions ----------

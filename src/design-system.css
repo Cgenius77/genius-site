@@ -147,6 +147,10 @@ main>.section:first-child,main>section:first-child.section{padding-top:var(--sec
 .hero-actions{margin-top:28px;gap:12px}
 .hero-login{margin-top:16px;color:var(--muted);font-size:.95rem}
 .hero-login a{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--orange-text)}
+/* While the session loads, keep the exact space of the final buttons (no layout shift). */
+.hero-login.is-pending{visibility:hidden}
+.hero-actions-placeholder{display:block;height:var(--control-h)}
+@media(max-width:600px){.hero-actions-placeholder{height:calc(var(--control-h) * 2 + 12px)}}
 @media(min-width:960px){.hero{grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}}
 @media(max-width:600px){.hero-actions{display:grid;grid-template-columns:minmax(0,1fr)}.hero-actions .button{width:100%}}
 
@@ -289,6 +293,29 @@ main>.section:first-child,main>section:first-child.section{padding-top:var(--sec
 .contact-info .phone-list{display:grid;gap:10px}
 .contact-info .phone-list .button{justify-content:flex-start}
 .contact-socials{display:flex;gap:10px;flex-wrap:wrap}
+
+/* Section titles: gentle reveal on scroll, pure CSS (no JavaScript). Browsers without
+   scroll-driven animations simply show the titles. */
+@keyframes reveal-up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion: no-preference){
+    .section-head.reveal{animation:reveal-up linear both;animation-timeline:view();animation-range:entry 0% entry 45%}
+  }
+}
+
+/* 404 */
+.not-found{display:grid;justify-items:start;gap:16px;max-width:640px}
+.not-found h1{margin:0}
+.not-found p{color:var(--muted);margin:0}
+
+/* Admin: services */
+.services-admin-group{margin-top:24px}
+.sv-icon-row{display:flex;align-items:center;gap:10px}
+.sv-icon-row select{flex:1}
+
+/* Service price + delivery under the name */
+.service-meta{display:flex;flex-wrap:wrap;gap:6px}
+.delivery-badge.is-price{color:var(--orange-text)}
 
 /* Delivery time badge (services) */
 .delivery-badge{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:3px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-soft);font-size:.78rem;font-weight:600}

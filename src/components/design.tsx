@@ -1,22 +1,23 @@
 import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, ChevronDown, ImageIcon, Maximize2 } from 'lucide-react'
-import { designGroups } from '../data/design'
+import { groupDesignServices } from '../data/design'
+import type { Service } from '../data/services'
 import type { DesignGroup } from '../data/design'
 import { useGallery } from '../lib/gallery'
 import { Lightbox } from './lightbox'
 import { whatsapp } from './ui'
-import { DeliveryBadge } from './delivery'
+import { ServiceMeta } from './delivery'
 import { serviceKey, useDeliveryTimes } from '../lib/site'
 
 const PLACEHOLDERS = 4
 
 // "Design et création digitale": four accordion groups, all closed by default, one open at a time.
-export function DesignAccordion() {
+export function DesignAccordion({ services }: { services: Service[] }) {
   const [open, setOpen] = useState<string | null>(null)
   const delivery = useDeliveryTimes()
   return <div className="design-accordion">
-    {designGroups.map((group, index) => <AccordionItem key={group.id} group={group} index={index} open={open === group.id} delivery={delivery ?? {}}
+    {groupDesignServices(services).filter(g => g.services.length > 0).map((group, index) => <AccordionItem key={group.id} group={group} index={index} open={open === group.id} delivery={delivery ?? {}}
       onToggle={() => setOpen(current => current === group.id ? null : group.id)} />)}
   </div>
 }
@@ -42,7 +43,7 @@ function AccordionItem({ group, index, open, onToggle, delivery }: { group: Desi
         <div className="acc-body">
           <ul className="acc-services">{group.services.map(service => <li key={service.name}>
             <span className="acc-service-icon"><service.icon size={18} aria-hidden="true" /></span>
-            <div className="acc-service-text"><strong>{service.name}</strong><p>{service.description}</p><DeliveryBadge value={delivery[serviceKey(service.name)]} /></div>
+            <div className="acc-service-text"><strong>{service.name}</strong><p>{service.description}</p><ServiceMeta price={service.price} delivery={delivery[serviceKey(service.name)]} /></div>
             <a className="acc-order" href={whatsapp(`Bonjour Genius Agency, je souhaite commander « ${service.name} » (Design et création). Pouvez-vous me préciser le prix et les modalités ?`)} aria-label={`Commander ${service.name} sur WhatsApp`}>
               Commander <ArrowUpRight size={15} aria-hidden="true" />
             </a>

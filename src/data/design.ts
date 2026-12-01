@@ -1,26 +1,23 @@
 import { Fingerprint, IdCard, Megaphone, MonitorSmartphone } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { categories } from './services'
 import type { Service } from './services'
 
 // Groups shown as accordions in the "Design et création digitale" section.
-// Services keep their description/icon from src/data/services.ts (matched by name).
+// Each design service carries its `group` (built-in catalogue or admin).
 export const designGroupIds = ['identite', 'supports', 'publicite', 'digital'] as const
 export type DesignGroupId = typeof designGroupIds[number]
-export type DesignGroup = { id: DesignGroupId; title: string; summary: string; icon: LucideIcon; services: Service[] }
+export type DesignGroupMeta = { id: DesignGroupId; title: string; summary: string; icon: LucideIcon }
+export type DesignGroup = DesignGroupMeta & { services: Service[] }
 
-const groups: { id: DesignGroupId; title: string; summary: string; icon: LucideIcon; names: string[] }[] = [
-  { id: 'identite', title: 'Identité visuelle', summary: 'Un logo et une image de marque reconnaissables.', icon: Fingerprint, names: ['Création de logo', 'Branding'] },
-  { id: 'supports', title: 'Supports professionnels', summary: 'Des supports imprimés soignés pour votre activité.', icon: IdCard, names: ['Cartes de visite et badges', 'Calendriers et étiquettes'] },
-  { id: 'publicite', title: 'Design publicitaire', summary: 'Des visuels qui font connaître vos offres et vos événements.', icon: Megaphone, names: ['Flyers publicitaires', 'Affiches promotionnelles', 'Bannières et roll-up'] },
-  { id: 'digital', title: 'Création digitale', summary: 'Des visuels pensés pour le web, les réseaux et la musique.', icon: MonitorSmartphone, names: ['Pochettes musicales', 'Visuels pour réseaux sociaux'] },
+export const designGroups: DesignGroupMeta[] = [
+  { id: 'identite', title: 'Identité visuelle', summary: 'Un logo et une image de marque reconnaissables.', icon: Fingerprint },
+  { id: 'supports', title: 'Supports professionnels', summary: 'Des supports imprimés soignés pour votre activité.', icon: IdCard },
+  { id: 'publicite', title: 'Design publicitaire', summary: 'Des visuels qui font connaître vos offres et vos événements.', icon: Megaphone },
+  { id: 'digital', title: 'Création digitale', summary: 'Des visuels pensés pour le web, les réseaux et la musique.', icon: MonitorSmartphone },
 ]
 
-const designServices = categories.find(c => c.id === 'design')?.services ?? []
+// Design services split by group; a service without group goes to "Création digitale".
+export const groupDesignServices = (services: Service[]): DesignGroup[] =>
+  designGroups.map(g => ({ ...g, services: services.filter(s => (s.group ?? 'digital') === g.id) }))
 
-export const designGroups: DesignGroup[] = groups.map(({ names, ...group }) => ({
-  ...group,
-  services: names.map(name => designServices.find(s => s.name === name)).filter((s): s is Service => Boolean(s)),
-}))
-
-export const designGroupTitle = (id: string) => groups.find(g => g.id === id)?.title ?? id
+export const designGroupTitle = (id: string) => designGroups.find(g => g.id === id)?.title ?? id

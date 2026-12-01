@@ -17,11 +17,12 @@ import { DepositsManager } from './DepositsManager'
 import { Overview } from './Overview'
 import { ContentManager } from './ContentManager'
 import { SiteContentManager } from './SiteContentManager'
+import { ServicesManager } from './ServicesManager'
 
 // Public customer site, opened from the admin bar.
 const PUBLIC_SITE_URL = import.meta.env.DEV ? 'http://localhost:5173/' : 'https://genius-agency-dd98a.web.app/'
 
-type Tab = 'overview' | 'orders' | 'deposits' | 'formations' | 'content' | 'clients' | 'settings' | 'gallery' | 'site'
+type Tab = 'overview' | 'orders' | 'deposits' | 'formations' | 'content' | 'clients' | 'settings' | 'gallery' | 'site' | 'services'
 const filters: { id: OrderStatus | 'all'; label: string }[] = [
   { id: 'pending', label: 'À vérifier' }, { id: 'paid', label: 'Validées' }, { id: 'rejected', label: 'Refusées' }, { id: 'all', label: 'Toutes' },
 ]
@@ -75,6 +76,7 @@ export function Admin() {
         <button role="tab" aria-selected={tab === 'overview'} className="tab" onClick={() => setTab('overview')}>Tableau de bord</button>
         <button role="tab" aria-selected={tab === 'orders'} className="tab" onClick={() => setTab('orders')}>Demandes</button>
         <button role="tab" aria-selected={tab === 'deposits'} className="tab" onClick={() => setTab('deposits')}>Dépôts</button>
+        <button role="tab" aria-selected={tab === 'services'} className="tab" onClick={() => setTab('services')}>Services</button>
         <button role="tab" aria-selected={tab === 'formations'} className="tab" onClick={() => setTab('formations')}>Formations</button>
         <button role="tab" aria-selected={tab === 'content'} className="tab" onClick={() => setTab('content')}>Contenu des formations</button>
         <button role="tab" aria-selected={tab === 'clients'} className="tab" onClick={() => setTab('clients')}>Clients et soldes</button>
@@ -82,7 +84,7 @@ export function Admin() {
         <button role="tab" aria-selected={tab === 'gallery'} className="tab" onClick={() => setTab('gallery')}>Galerie</button>
         <button role="tab" aria-selected={tab === 'site'} className="tab" onClick={() => setTab('site')}>Contenu du site</button>
       </div>
-      {tab === 'overview' ? <Overview /> : tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'formations' ? <FormationsManager /> : tab === 'content' ? <ContentManager /> : tab === 'clients' ? <ClientsManager /> : tab === 'settings' ? <PaymentMethodsManager /> : tab === 'deposits' ? <DepositsManager adminUid={user.uid} /> : tab === 'site' ? <SiteContentManager /> : <GalleryManager />}
+      {tab === 'overview' ? <Overview /> : tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'formations' ? <FormationsManager /> : tab === 'content' ? <ContentManager /> : tab === 'clients' ? <ClientsManager /> : tab === 'settings' ? <PaymentMethodsManager /> : tab === 'deposits' ? <DepositsManager adminUid={user.uid} /> : tab === 'site' ? <SiteContentManager /> : tab === 'services' ? <ServicesManager /> : <GalleryManager />}
     </main>
   </div>
 }

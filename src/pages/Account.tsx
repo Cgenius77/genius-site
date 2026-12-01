@@ -5,7 +5,7 @@ import { whatsapp } from '../components/ui'
 import { AuthLayout, Field, PasswordField, Stepper, StrengthMeter } from '../components/forms'
 import { firebaseReady } from '../lib/firebase'
 import { authErrorMessage, signIn, signUp, storedReferral, takeReturn, useAuth } from '../lib/auth'
-import { href } from '../router'
+import { href, navigate } from '../router'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
 
@@ -65,7 +65,7 @@ export function SignUp() {
     setBusy(true); setFormError('')
     try {
       await signUp({ fullName: data.fullName.trim(), phone: data.phone.trim(), email: data.email.trim(), password: data.password })
-      window.location.hash = takeReturn(href('compte'))
+      navigate(takeReturn(href('compte')))
     } catch (error) {
       const message = authErrorMessage(error)
       setFormError(message)
@@ -133,7 +133,7 @@ export function SignIn() {
     event.preventDefault()
     if (!emailPattern.test(email.trim()) || !password) { setError('Saisissez votre e-mail et votre mot de passe.'); return }
     setBusy(true); setError('')
-    try { await signIn(email.trim(), password); window.location.hash = takeReturn(href('compte')) }
+    try { await signIn(email.trim(), password); navigate(takeReturn(href('compte'))) }
     catch (e) { setError(authErrorMessage(e)) }
     finally { setBusy(false) }
   }

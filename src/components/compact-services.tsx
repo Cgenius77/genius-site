@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, ChevronDown } from 'lucide-react'
-import { DeliveryBadge } from './delivery'
+import { ServiceMeta } from './delivery'
 import { serviceKey, useDeliveryTimes } from '../lib/site'
 import type { Service } from '../data/services'
 import { whatsapp } from './ui'
@@ -22,7 +22,7 @@ function CompactRow({ service, category, delivery }: { service: Service; categor
   return <li className={service.bullets ? 'has-details' : ''}>
     <div className="compact-main">
       <span className="acc-service-icon"><service.icon size={18} aria-hidden="true" /></span>
-      <div className="acc-service-text"><strong>{service.name}</strong><p>{service.description}</p><DeliveryBadge value={delivery} /></div>
+      <div className="acc-service-text"><strong>{service.name}</strong><p>{service.description}</p><ServiceMeta price={service.price} delivery={delivery} /></div>
       <a className="acc-order" href={whatsapp(`Bonjour Genius Agency, je souhaite commander « ${service.name} » (${category}). Pouvez-vous me préciser le prix et les modalités ?`)} aria-label={`Commander ${service.name} sur WhatsApp`}>
         <span className="order-label">Commander</span> <ArrowUpRight size={15} aria-hidden="true" />
       </a>

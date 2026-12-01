@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, Award, BarChart3, CheckCircle2, Clock, GraduationCap, Headset, Infinity as InfinityIcon, MonitorPlay, PlayCircle, Sparkles } from 'lucide-react'
 import { GlassCard } from '../components/ui'
 import { Lightbox } from '../components/lightbox'
 import { useAuth } from '../lib/auth'
-import { useCover, useEnrollment, useFormation } from '../lib/formations'
+import { effectivePrice, useCover, useEnrollment, useFormation } from '../lib/formations'
+import type { Formation } from '../lib/formations'
 import { PriceDisplay } from '../components/price'
 import { href, routeParam } from '../router'
 
@@ -15,6 +16,7 @@ export function FormationDetail() {
   const enrolled = useEnrollment(user?.uid, id)
   const cover = useCover(id, Boolean(formation?.hasCover))
   const [zoom, setZoom] = useState(false)
+  useCourseSchema(formation)
 
   if (loading) return <section className="shell section"><p className="optional">Chargement…</p></section>
   if (!formation) return <section className="shell section checkout">
@@ -67,8 +69,8 @@ export function FormationDetail() {
               {included.map(({ icon: Icon, label }) => <li key={label}><Icon size={16} aria-hidden="true" />{label}</li>)}
             </ul>}
             {enrolled
-              ? <a className="button button-primary button-block" href={`#/cours/${formation.id}`}><PlayCircle size={18} aria-hidden="true" /> Accéder à la formation</a>
-              : <a className="button button-primary button-block" href={`#/paiement/${formation.id}`}>S’inscrire <ArrowRight size={18} aria-hidden="true" /></a>}
+              ? <a className="button button-primary button-block" href={`/cours/${formation.id}`}><PlayCircle size={18} aria-hidden="true" /> Accéder à la formation</a>
+              : <a className="button button-primary button-block" href={`/paiement/${formation.id}`}>S’inscrire <ArrowRight size={18} aria-hidden="true" /></a>}
             <p className="field-hint">{enrolled ? 'Vous êtes inscrit à cette formation.' : 'Paiement par solde du compte, MonCash, NatCash, USDT ou PayPal.'}</p>
           </div>
         </div>
@@ -76,4 +78,23 @@ export function FormationDetail() {
     </div>
     {zoom && image && <Lightbox items={[{ id: `cover-${formation.id}`, category: '', caption: formation.title, thumb: image, order: 0 }]} index={0} onIndex={() => {}} onClose={() => setZoom(false)} />}
   </section>
+}
+
+// Structured data (schema.org Course) for search engines, built only from the formation's real fields.
+function useCourseSchema(formation: Formation | null) {
+  useEffect(() => {
+    if (!formation) return
+    const price = effectivePrice(formation)
+    const data = {
+      '@context': 'https://schema.org', '@type': 'Course', name: formation.title,
+      description: formation.short || formation.description.slice(0, 300),
+      provider: { '@type': 'Organization', name: 'Genius Agency HT', sameAs: 'https://genius-agency-dd98a.web.app/' },
+      ...(price !== null ? { offers: { '@type': 'Offer', category: 'Paid', price, priceCurrency: formation.currency, url: `https://genius-agency-dd98a.web.app/formation/${formation.id}` } } : {}),
+    }
+    const script = document.createElement('script')
+    script.type = 'application/ld+json'
+    script.textContent = JSON.stringify(data)
+    document.head.appendChild(script)
+    return () => script.remove()
+  }, [formation])
 }

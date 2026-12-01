@@ -25,7 +25,7 @@ export function Legal() {
     <p className="eyebrow"><FileText size={14} aria-hidden="true" /> Informations légales</p>
     <h1 id="legal-title">{page.title}</h1>
     <p className="legal-notice" role="note">Le contenu officiel de cette page est en cours de rédaction et sera publié prochainement.</p>
-    <nav className="legal-toc" aria-label="Sommaire"><ol>{page.sections.map((s, i) => <li key={s}><a href={`#/${route}`} onClick={e => { e.preventDefault(); document.getElementById(`legal-${i}`)?.scrollIntoView() }}>{s}</a></li>)}</ol></nav>
+    <nav className="legal-toc" aria-label="Sommaire"><ol>{page.sections.map((s, i) => <li key={s}><a href={`/${route}`} onClick={e => { e.preventDefault(); document.getElementById(`legal-${i}`)?.scrollIntoView() }}>{s}</a></li>)}</ol></nav>
     {page.sections.map((s, i) => <section key={s} id={`legal-${i}`} className="legal-section"><h2>{i + 1}. {s}</h2><p className="optional">À compléter.</p></section>)}
   </section>
 }

@@ -7,7 +7,7 @@ import { MethodLogo } from '../components/method-logo'
 import { rememberReturn, useAuth } from '../lib/auth'
 import { formatMoney } from '../lib/account'
 import { createDeposit, MAX_DEPOSIT, usePaymentMethods } from '../lib/payments'
-import { href } from '../router'
+import { href, navigate } from '../router'
 
 const steps = ['Moyen de paiement', 'Paiement et preuve', 'Confirmation']
 
@@ -37,7 +37,7 @@ export function Deposit() {
   if (loading) return <section className="shell section"><p className="optional">Chargement…</p></section>
   if (!user) return <section className="shell section checkout"><GlassCard className="checkout-card done-box">
     <h1 className="checkout-title">Connectez-vous pour déposer</h1>
-    <button type="button" className="button button-primary" onClick={() => { rememberReturn(window.location.hash); window.location.hash = href('connexion') }}>Se connecter</button>
+    <button type="button" className="button button-primary" onClick={() => { rememberReturn(window.location.pathname); navigate(href('connexion')) }}>Se connecter</button>
   </GlassCard></section>
 
   const go = (target: number) => { setStep(target); setErrors({}); window.scrollTo({ top: 0 }) }

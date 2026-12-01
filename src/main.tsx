@@ -1,18 +1,16 @@
 import { lazy, StrictMode, Suspense, useEffect } from 'react'
 import type { ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
-import { MotionConfig } from 'framer-motion'
 import { ArrowUp } from 'lucide-react'
 import '@fontsource-variable/plus-jakarta-sans/wght.css'
 import '@fontsource-variable/inter/wght.css'
 import './styles.css'
 import './design-system.css'
 import { BottomNav, Footer, Navbar } from './components/layout'
-import { Contact, FAQ } from './components/content'
 import { WhatsAppButton } from './components/ui'
 import { Home } from './pages/Home'
-import { captureResetLink } from './lib/account'
-import { AuthProvider, captureReferral } from './lib/auth'
+import { AuthProvider, captureReferral, captureResetLink } from './lib/session'
+import { NotFound } from './pages/NotFound'
 
 // Secondary pages are code-split: the home page (first visit, often on mobile data) no longer
 // downloads checkout, course player, dashboard, etc. They load on first navigation.
@@ -32,24 +30,60 @@ const FormationDetail = page(() => import('./pages/FormationDetail'), 'Formation
 const Course = page(() => import('./pages/Course'), 'Course')
 const Deposit = page(() => import('./pages/Deposit'), 'Deposit')
 const Legal = page(() => import('./pages/Legal'), 'Legal')
-import { scrollToId, useRoute } from './router'
+const ContactPage = page(() => import('./pages/Contact'), 'ContactPage')
+import { migrateHashUrl, scrollToId, useRoute } from './router'
+import type { CurrentRoute } from './router'
 
-const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', verification: 'Vérification de l’e-mail', depot: 'Déposer de l’argent', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales' }
+const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', verification: 'Vérification de l’e-mail', depot: 'Déposer de l’argent', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales', introuvable: 'Page introuvable' }
 
+// Per-page description (search results, link previews).
+const descriptions: Partial<Record<CurrentRoute, string>> = {
+  accueil: 'Genius Agency HT : marketing digital, design, formations en ligne, recharges et solutions de paiement. Commandez sur WhatsApp.',
+  services: 'Recharges Meru, USDT, cartes cadeaux, boostage Facebook et TikTok, logo, branding et supports imprimés : nos services et nos tarifs.',
+  formations: 'Formations pratiques en ligne : design, création de site, publicité et plus. Paiement par solde, MonCash, NatCash, USDT ou PayPal.',
+  affiliation: 'Devenez agent affilié Genius Agency HT et touchez des commissions sur les services, les formations et les nouveaux agents.',
+  contact: 'Contactez Genius Agency HT sur WhatsApp : +509 3943 1714 ou +509 4372 2419. Échanges en français et en créole.',
+}
+const SITE = 'https://genius-agency-dd98a.web.app'
+// Pages that must not appear in search results (private or transactional).
+const noindex = new Set<CurrentRoute>(['inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'cours', 'verification', 'depot', 'introuvable'])
+
+function setMeta(selector: string, attr: string, value: string) {
+  const el = document.head.querySelector(selector)
+  if (el) el.setAttribute(attr, value)
+}
+function setRobots(index: boolean) {
+  let el = document.head.querySelector<HTMLMetaElement>('meta[name="robots"]')
+  if (index) { el?.remove(); return }
+  if (!el) { el = document.createElement('meta'); el.name = 'robots'; document.head.appendChild(el) }
+  el.content = 'noindex'
+}
+
+migrateHashUrl()
 captureReferral()
 captureResetLink()
 
 function App() {
   const route = useRoute()
-  useEffect(() => { document.title = `${titles[route]} | Genius Agency HT` }, [route])
-  return <MotionConfig reducedMotion="user">
+  useEffect(() => {
+    document.title = route === 'accueil' ? 'Genius Agency HT | Marketing, design, formations et paiements' : `${titles[route]} | Genius Agency HT`
+    const url = SITE + (window.location.pathname === '/' ? '/' : window.location.pathname.replace(/\/+$/, ''))
+    setMeta('link[rel="canonical"]', 'href', url)
+    setMeta('meta[property="og:url"]', 'content', url)
+    setMeta('meta[property="og:title"]', 'content', document.title)
+    const description = descriptions[route]
+    if (description) { setMeta('meta[name="description"]', 'content', description); setMeta('meta[property="og:description"]', 'content', description) }
+    setRobots(!noindex.has(route))
+  })
+  return <>
     <button type="button" className="skip-link" onClick={() => scrollToId('contenu')}>Aller au contenu</button><Navbar route={route} />
     <main id="contenu" tabIndex={-1} key={route}><Suspense fallback={<div className="page-loading" role="status" aria-label="Chargement de la page" />}>
       {route === 'accueil' && <Home />}
       {route === 'services' && <Services />}
       {route === 'formations' && <Formations />}
       {route === 'affiliation' && <Affiliation />}
-      {route === 'contact' && <><Contact /><FAQ /></>}
+      {route === 'contact' && <ContactPage />}
+      {route === 'introuvable' && <NotFound />}
       {route === 'inscription' && <SignUp />}
       {route === 'connexion' && <SignIn />}
       {route === 'compte' && <Dashboard />}
@@ -63,7 +97,7 @@ function App() {
       {(route === 'confidentialite' || route === 'conditions' || route === 'mentions-legales') && <Legal />}
     </Suspense></main>
     <Footer /><BottomNav route={route} /><div className={`floating-actions ${['inscription', 'connexion', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'depot'].includes(route) ? 'is-form-page' : ''}`}><button type="button" className="glass icon-button to-top" aria-label="Retour en haut" onClick={() => window.scrollTo({ top: 0 })}><ArrowUp size={19} aria-hidden="true" /></button><WhatsAppButton floating /></div>
-  </MotionConfig>
+  </>
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><AuthProvider><App /></AuthProvider></StrictMode>)

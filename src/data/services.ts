@@ -3,7 +3,8 @@ import type { LucideIcon } from 'lucide-react'
 import { boostPlatforms } from './boost'
 
 // `price` is optional: leave it undefined and the card shows "Prix sur demande".
-export type Service = { name: string; description: string; icon: LucideIcon; price?: string; bullets?: string[] }
+// group: sub-group of the design accordion ('identite' | 'supports' | 'publicite' | 'digital').
+export type Service = { id?: string; name: string; description: string; icon: LucideIcon; price?: string; bullets?: string[]; group?: 'identite' | 'supports' | 'publicite' | 'digital' }
 export type Category = { id: string; short: string; title: string; description: string; icon: LucideIcon; services: Service[] }
 
 export const categories: Category[] = [
@@ -26,15 +27,15 @@ export const categories: Category[] = [
     ] },
   ] },
   { id: 'design', short: 'Design et création', title: 'Design et création digitale', icon: Palette, description: 'Construisez une identité reconnaissable, à l’écran comme sur vos supports imprimés.', services: [
-    { name: 'Création de logo', description: 'Obtenez un signe distinctif adapté à vos supports.', icon: PenTool },
-    { name: 'Branding', description: 'Harmonisez les couleurs, les typographies et l’univers de votre marque.', icon: Fingerprint },
-    { name: 'Cartes de visite et badges', description: 'Soignez la première impression lors de vos rencontres.', icon: Contact },
-    { name: 'Pochettes musicales', description: 'Donnez à votre sortie musicale un visuel à son image.', icon: Music },
-    { name: 'Bannières et roll-up', description: 'Rendez votre message lisible en ligne et sur vos événements.', icon: Flag },
-    { name: 'Calendriers et étiquettes', description: 'Personnalisez vos supports et vos emballages.', icon: Calendar },
-    { name: 'Flyers publicitaires', description: 'Présentez votre offre dans un format facile à distribuer.', icon: FileImage },
-    { name: 'Affiches promotionnelles', description: 'Mettez en avant une annonce avec une composition percutante.', icon: FileImage },
-    { name: 'Visuels pour réseaux sociaux', description: 'Créez des publications cohérentes et adaptées à chaque format.', icon: Images },
+    { name: 'Création de logo', description: 'Obtenez un signe distinctif adapté à vos supports.', icon: PenTool, group: 'identite' },
+    { name: 'Branding', description: 'Harmonisez les couleurs, les typographies et l’univers de votre marque.', icon: Fingerprint, group: 'identite' },
+    { name: 'Cartes de visite et badges', description: 'Soignez la première impression lors de vos rencontres.', icon: Contact, group: 'supports' },
+    { name: 'Pochettes musicales', description: 'Donnez à votre sortie musicale un visuel à son image.', icon: Music, group: 'digital' },
+    { name: 'Bannières et roll-up', description: 'Rendez votre message lisible en ligne et sur vos événements.', icon: Flag, group: 'publicite' },
+    { name: 'Calendriers et étiquettes', description: 'Personnalisez vos supports et vos emballages.', icon: Calendar, group: 'supports' },
+    { name: 'Flyers publicitaires', description: 'Présentez votre offre dans un format facile à distribuer.', icon: FileImage, group: 'publicite' },
+    { name: 'Affiches promotionnelles', description: 'Mettez en avant une annonce avec une composition percutante.', icon: FileImage, group: 'publicite' },
+    { name: 'Visuels pour réseaux sociaux', description: 'Créez des publications cohérentes et adaptées à chaque format.', icon: Images, group: 'digital' },
   ] },
 ]
 

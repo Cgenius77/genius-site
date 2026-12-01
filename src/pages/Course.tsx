@@ -3,7 +3,7 @@ import { ArrowLeft, ArrowRight, CheckCircle2, Circle, ExternalLink, FileText, Lo
 import { GlassCard } from '../components/ui'
 import { rememberReturn, useAuth } from '../lib/auth'
 import { toEmbedUrl, useEnrollment, useFormation, useLessons } from '../lib/formations'
-import { href, routeParam } from '../router'
+import { href, navigate, routeParam } from '../router'
 
 const doneKey = (fid: string) => `genius-done-${fid}`
 function readDone(fid: string): string[] { try { return JSON.parse(localStorage.getItem(doneKey(fid)) ?? '[]') } catch { return [] } }
@@ -36,8 +36,8 @@ export function Course() {
       <h1 className="checkout-title">Contenu réservé aux inscrits</h1>
       <p className="auth-subtitle">{user ? `Inscrivez-vous à « ${formation.title} » pour accéder aux cours.` : 'Connectez-vous avec le compte utilisé pour votre inscription.'}</p>
       {user
-        ? <a className="button button-primary" href={`#/formation/${formation.id}`}>Voir la formation</a>
-        : <button type="button" className="button button-primary" onClick={() => { rememberReturn(window.location.hash); window.location.hash = href('connexion') }}>Se connecter</button>}
+        ? <a className="button button-primary" href={`/formation/${formation.id}`}>Voir la formation</a>
+        : <button type="button" className="button button-primary" onClick={() => { rememberReturn(window.location.pathname); navigate(href('connexion')) }}>Se connecter</button>}
     </GlassCard>
   </section>
 

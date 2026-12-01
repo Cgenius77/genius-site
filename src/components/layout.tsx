@@ -1,14 +1,14 @@
 import type { ComponentType } from 'react'
 import { ArrowUpRight, Instagram, Facebook, Home, Wallet, GraduationCap, HandCoins, LogIn, MessageCircle } from 'lucide-react'
-import { useAuth } from '../lib/auth'
+import { useAuth } from '../lib/session'
 import { href, navLinks } from '../router'
-import type { Route } from '../router'
+import type { CurrentRoute, Route } from '../router'
 import { Logo, phones, whatsapp } from './ui'
 
 // Compact sticky header: logo · navigation (desktop) · account · one primary action.
 // On phones the navigation lives in the bottom tab bar and WhatsApp in the floating button,
 // so the header only keeps the logo and the account button (no duplicated actions).
-export function Navbar({ route }: { route: Route }) {
+export function Navbar({ route }: { route: CurrentRoute }) {
   return <header className="nav-wrap"><nav className="shell navbar" aria-label="Navigation principale">
     <a href={href('accueil')} className="brand" aria-label="Genius Agency HT — accueil"><Logo /><span aria-hidden="true">GENIUS <small>AGENCY</small></span></a>
     <div className="desktop-nav">{navLinks.map(([label, target]) => <a key={target} href={href(target)} aria-current={route === target ? 'page' : undefined}>{label}</a>)}</div>
@@ -31,7 +31,7 @@ function AccountButton() {
 const tabIcons: Partial<Record<Route, typeof Home>> = { accueil: Home, services: Wallet, formations: GraduationCap, affiliation: HandCoins, contact: MessageCircle }
 
 // App-style bottom navigation for phones and tablets (hidden on desktop, where the top nav is shown).
-export function BottomNav({ route }: { route: Route }) {
+export function BottomNav({ route }: { route: CurrentRoute }) {
   return <nav className="bottom-nav" aria-label="Navigation mobile">
     {navLinks.map(([label, target]) => {
       const Icon = tabIcons[target] ?? Home
@@ -55,8 +55,8 @@ export const socialLinks: { label: string; href: string; icon: ComponentType<{ s
 ]
 
 const footerServices: [string, string][] = [
-  ['Marketing digital et boostage', '#/services'], ['Design et création digitale', '#/services'],
-  ['Recharges, USDT et paiements', '#/services'], ['Formations professionnelles', href('formations')],
+  ['Marketing digital et boostage', '/services'], ['Design et création digitale', '/services'],
+  ['Recharges, USDT et paiements', '/services'], ['Formations professionnelles', href('formations')],
 ]
 const legalLinks: [string, Route][] = [['Politique de confidentialité', 'confidentialite'], ['Conditions générales', 'conditions'], ['Mentions légales', 'mentions-legales']]
 

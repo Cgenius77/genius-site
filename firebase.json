@@ -40,7 +40,14 @@
             }
           ]
         }
-      ]
+      ],
+      "rewrites": [
+        {
+          "source": "**",
+          "destination": "/index.html"
+        }
+      ],
+      "cleanUrls": false
     },
     {
       "target": "admin",

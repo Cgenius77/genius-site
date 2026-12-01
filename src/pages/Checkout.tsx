@@ -12,7 +12,7 @@ import type { Formation } from '../lib/formations'
 import { createOrder } from '../lib/store'
 import { usePaymentMethods } from '../lib/payments'
 import { MethodLogo } from '../components/method-logo'
-import { href, routeParam } from '../router'
+import { href, navigate, routeParam } from '../router'
 
 const steps = ['Récapitulatif', 'Moyen de paiement', 'Paiement', 'Confirmation']
 const WALLET = 'wallet'
@@ -96,17 +96,17 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
     if (!method?.account) return
     try { await navigator.clipboard.writeText(method.account); setCopied(true) } catch { setCopied(false) }
   }
-  const goAuth = (target: 'connexion' | 'inscription') => { rememberReturn(window.location.hash); window.location.hash = href(target) }
+  const goAuth = (target: 'connexion' | 'inscription') => { rememberReturn(window.location.pathname); navigate(href(target)) }
   const notifyMessage = `Bonjour Genius Agency, je viens de payer une formation.\nFormation : ${formation.title}\nMontant : ${price}\nMoyen : ${method?.name ?? ''}\nRéférence : ${reference.trim() || 'à venir'}${result ? `\nN° de demande : ${result.orderId.slice(0, 8).toUpperCase()}` : ''}\nNom : ${fullName}`
 
   if (enrolled && !result) return <section className="shell section checkout">
     <GlassCard className="checkout-card done-box"><CheckCircle2 size={44} className="done-icon" aria-hidden="true" />
       <h1 className="checkout-title">Vous êtes déjà inscrit</h1><p className="auth-subtitle">Votre accès à « {formation.title} » est actif.</p>
-      <a className="button button-primary" href={`#/cours/${formation.id}`}><PlayCircle size={18} aria-hidden="true" /> Accéder à la formation</a></GlassCard>
+      <a className="button button-primary" href={`/cours/${formation.id}`}><PlayCircle size={18} aria-hidden="true" /> Accéder à la formation</a></GlassCard>
   </section>
 
   return <section className="shell section checkout" aria-labelledby="checkout-title">
-    <a className="back-link" href={`#/formation/${formation.id}`}><ArrowLeft size={16} aria-hidden="true" /> Retour à la formation</a>
+    <a className="back-link" href={`/formation/${formation.id}`}><ArrowLeft size={16} aria-hidden="true" /> Retour à la formation</a>
     <h1 id="checkout-title" className="checkout-title">Inscription à la formation</h1>
     <Stepper steps={steps} current={step} />
 
@@ -184,7 +184,7 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
               <h2 className="checkout-step-title">Paiement réussi</h2>
               <p className="order-number">N° {result.orderId.slice(0, 8).toUpperCase()}</p>
               <p className="auth-subtitle">Votre accès à « {formation.title} » est activé. Bonne formation !</p>
-              <a className="button button-primary button-block" href={`#/cours/${formation.id}`}><PlayCircle size={18} aria-hidden="true" /> Commencer la formation</a>
+              <a className="button button-primary button-block" href={`/cours/${formation.id}`}><PlayCircle size={18} aria-hidden="true" /> Commencer la formation</a>
             </> : <>
               <h2 className="checkout-step-title">Demande enregistrée</h2>
               <p className="order-number">N° {result.orderId.slice(0, 8).toUpperCase()}</p>
