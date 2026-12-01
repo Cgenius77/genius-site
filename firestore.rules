@@ -127,6 +127,56 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---------- Site content managed by the admin (V2.0) ----------
+    function shortText(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function rate(v) { return v == null || (v is number && v >= 0 && v <= 100); }
+
+    // Key figures shown on the home page (hidden while the collection is empty).
+    match /stats/{statId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['value', 'label', 'order'])
+        && shortText(request.resource.data.value, 1, 20)
+        && shortText(request.resource.data.label, 1, 80)
+        && request.resource.data.order is number;
+      allow delete: if isAdmin();
+    }
+
+    // Customer testimonials: visitors only read the published ones.
+    match /testimonials/{testimonialId} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'role', 'text', 'rating', 'order', 'published'])
+        && shortText(request.resource.data.name, 2, 80)
+        && shortText(request.resource.data.role, 0, 80)
+        && shortText(request.resource.data.text, 10, 600)
+        && request.resource.data.rating is number && request.resource.data.rating >= 0 && request.resource.data.rating <= 5
+        && request.resource.data.order is number
+        && request.resource.data.published is bool;
+      allow delete: if isAdmin();
+    }
+
+    // Affiliation commission rates (percent). Display only: commissionsEnabled is locked to false
+    // so no commission can be generated before the owner validates the rules.
+    match /settings/affiliation {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['servicesRate', 'formationsRate', 'agentsRate', 'commissionsEnabled', 'updatedAt'])
+        && rate(request.resource.data.get('servicesRate', null))
+        && rate(request.resource.data.get('formationsRate', null))
+        && rate(request.resource.data.get('agentsRate', null))
+        && request.resource.data.get('commissionsEnabled', false) == false;
+    }
+
+    // Delivery time per service: { times: { serviceKey: "24 à 48 h" } }.
+    match /settings/delivery {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['times', 'updatedAt'])
+        && request.resource.data.times is map
+        && request.resource.data.times.size() <= 80;
+    }
+
     // Public catalog: prices and payment numbers shown on the site.
     match /settings/catalog {
       allow read: if true;

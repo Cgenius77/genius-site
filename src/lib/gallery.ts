@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { collection, doc, getDoc, getDocs, query, where } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, where } from 'firebase/firestore'
 import { db } from './firebase'
 
 // Portfolio images for the design accordions.
@@ -36,4 +36,18 @@ export async function loadFullImage(id: string): Promise<string | null> {
   const image = snap?.exists() ? String(snap.data().image ?? '') : ''
   if (image) fullCache.set(id, image)
   return image || null
+}
+
+// Latest work across all categories, for the home page (null while loading).
+export function useRecentWork(count = 8) {
+  const [items, setItems] = useState<GalleryItem[] | null>(null)
+  useEffect(() => {
+    if (!db) { setItems([]); return }
+    let active = true
+    getDocs(query(collection(db, 'gallery'), orderBy('order'), limit(count)))
+      .then(snap => { if (active) setItems(snap.docs.map(d => ({ id: d.id, ...(d.data() as Omit<GalleryItem, 'id'>) }))) })
+      .catch(() => { if (active) setItems([]) })
+    return () => { active = false }
+  }, [count])
+  return items
 }

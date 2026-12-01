@@ -16,11 +16,12 @@ import { PaymentMethodsManager } from './PaymentMethodsManager'
 import { DepositsManager } from './DepositsManager'
 import { Overview } from './Overview'
 import { ContentManager } from './ContentManager'
+import { SiteContentManager } from './SiteContentManager'
 
 // Public customer site, opened from the admin bar.
 const PUBLIC_SITE_URL = import.meta.env.DEV ? 'http://localhost:5173/' : 'https://genius-agency-dd98a.web.app/'
 
-type Tab = 'overview' | 'orders' | 'deposits' | 'formations' | 'content' | 'clients' | 'settings' | 'gallery'
+type Tab = 'overview' | 'orders' | 'deposits' | 'formations' | 'content' | 'clients' | 'settings' | 'gallery' | 'site'
 const filters: { id: OrderStatus | 'all'; label: string }[] = [
   { id: 'pending', label: 'À vérifier' }, { id: 'paid', label: 'Validées' }, { id: 'rejected', label: 'Refusées' }, { id: 'all', label: 'Toutes' },
 ]
@@ -79,8 +80,9 @@ export function Admin() {
         <button role="tab" aria-selected={tab === 'clients'} className="tab" onClick={() => setTab('clients')}>Clients et soldes</button>
         <button role="tab" aria-selected={tab === 'settings'} className="tab" onClick={() => setTab('settings')}>Moyens de paiement</button>
         <button role="tab" aria-selected={tab === 'gallery'} className="tab" onClick={() => setTab('gallery')}>Galerie</button>
+        <button role="tab" aria-selected={tab === 'site'} className="tab" onClick={() => setTab('site')}>Contenu du site</button>
       </div>
-      {tab === 'overview' ? <Overview /> : tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'formations' ? <FormationsManager /> : tab === 'content' ? <ContentManager /> : tab === 'clients' ? <ClientsManager /> : tab === 'settings' ? <PaymentMethodsManager /> : tab === 'deposits' ? <DepositsManager adminUid={user.uid} /> : <GalleryManager />}
+      {tab === 'overview' ? <Overview /> : tab === 'orders' ? <Orders adminUid={user.uid} /> : tab === 'formations' ? <FormationsManager /> : tab === 'content' ? <ContentManager /> : tab === 'clients' ? <ClientsManager /> : tab === 'settings' ? <PaymentMethodsManager /> : tab === 'deposits' ? <DepositsManager adminUid={user.uid} /> : tab === 'site' ? <SiteContentManager /> : <GalleryManager />}
     </main>
   </div>
 }

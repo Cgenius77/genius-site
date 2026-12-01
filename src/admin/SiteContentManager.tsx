@@ -1,0 +1,217 @@
+import { useEffect, useState } from 'react'
+import { collection, deleteDoc, doc, serverTimestamp, setDoc } from 'firebase/firestore'
+import { ArrowLeft, BarChart3, Clock, HandCoins, MessageSquareQuote, Pencil, Plus, Save, Star, Trash2 } from 'lucide-react'
+import { db } from '../lib/firebase'
+import { GlassCard } from '../components/ui'
+import { categories } from '../data/services'
+import { emptyAffiliation, serviceKey, useAffiliationSettings, useDeliveryTimes, useStats, useTestimonials } from '../lib/site'
+import type { AffiliationSettings, RateKey, Stat, Testimonial } from '../lib/site'
+
+const fs = () => { if (!db) throw new Error('firebase-not-configured'); return db }
+type Part = 'stats' | 'testimonials' | 'affiliation' | 'delivery'
+const parts: { id: Part; label: string; icon: typeof Star }[] = [
+  { id: 'stats', label: 'Chiffres clés', icon: BarChart3 },
+  { id: 'testimonials', label: 'Témoignages', icon: MessageSquareQuote },
+  { id: 'affiliation', label: 'Commissions', icon: HandCoins },
+  { id: 'delivery', label: 'Délais de livraison', icon: Clock },
+]
+
+type Feedback = { kind: 'idle' | 'busy' | 'error' | 'ok'; text?: string }
+const Message = ({ state }: { state: Feedback }) => state.kind === 'error' ? <p className="form-error" role="alert">{state.text}</p>
+  : state.kind === 'ok' ? <p className="form-success" role="status">{state.text}</p> : null
+
+// Admin: content shown on the public site. Nothing is pre-filled; an empty list is hidden on the site.
+export function SiteContentManager() {
+  const [part, setPart] = useState<Part>('stats')
+  return <div className="gallery-admin">
+    <div className="chip-row filter-row">{parts.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={`chip ${part === id ? 'is-active' : ''}`} onClick={() => setPart(id)}><Icon size={14} aria-hidden="true" /> {label}</button>)}</div>
+    {part === 'stats' ? <StatsAdmin /> : part === 'testimonials' ? <TestimonialsAdmin /> : part === 'affiliation' ? <AffiliationAdmin /> : <DeliveryAdmin />}
+  </div>
+}
+
+// ---------- Chiffres clés ----------
+function StatsAdmin() {
+  const stats = useStats()
+  const [editing, setEditing] = useState<Stat | null>(null)
+  if (editing) return <StatForm stat={editing} onDone={() => setEditing(null)} />
+  return <>
+    <div className="gallery-admin-head">
+      <div><h3>Chiffres clés</h3><p className="field-hint">Affichés sur la page d’accueil. La section reste masquée tant qu’aucun chiffre n’est ajouté.</p></div>
+      <button type="button" className="button button-primary" onClick={() => setEditing({ id: '', value: '', label: '', order: (stats?.length ?? 0) + 1 })}><Plus size={18} aria-hidden="true" /> Ajouter un chiffre</button>
+    </div>
+    {stats === null ? <p className="optional">Chargement…</p> : stats.length === 0 ? <GlassCard><p>Aucun chiffre pour le moment. La section est masquée sur le site.</p></GlassCard> :
+      <ul className="fm-list">{stats.map(s => <li key={s.id}><GlassCard className="fm-row">
+        <div className="fm-info"><strong>{s.value}</strong><small>{s.label}</small></div>
+        <div className="fm-actions"><button type="button" className="chip" onClick={() => setEditing(s)}><Pencil size={14} aria-hidden="true" /> Modifier</button></div>
+      </GlassCard></li>)}</ul>}
+  </>
+}
+
+function StatForm({ stat, onDone }: { stat: Stat; onDone: () => void }) {
+  const [draft, setDraft] = useState(stat)
+  const [state, setState] = useState<Feedback>({ kind: 'idle' })
+  const save = async () => {
+    const value = draft.value.trim(), label = draft.label.trim()
+    if (!value || !label) { setState({ kind: 'error', text: 'La valeur et le libellé sont obligatoires.' }); return }
+    setState({ kind: 'busy' })
+    try {
+      const ref = draft.id ? doc(fs(), 'stats', draft.id) : doc(collection(fs(), 'stats'))
+      await setDoc(ref, { value, label, order: draft.order }); onDone()
+    } catch { setState({ kind: 'error', text: 'Échec de l’enregistrement.' }) }
+  }
+  const remove = async () => {
+    if (!draft.id || !window.confirm(`Supprimer le chiffre « ${draft.value} ${draft.label} » ?`)) return
+    try { await deleteDoc(doc(fs(), 'stats', draft.id)); onDone() } catch { setState({ kind: 'error', text: 'Échec de la suppression.' }) }
+  }
+  return <>
+    <button type="button" className="back-link fm-back" onClick={onDone}><ArrowLeft size={16} aria-hidden="true" /> Chiffres clés</button>
+    <GlassCard className="auth-card pm-form">
+      <h3>{stat.id ? 'Modifier le chiffre' : 'Nouveau chiffre'}</h3>
+      <div className="fm-row2">
+        <div className="field"><label htmlFor="st-value">Valeur</label><div className="field-control"><input id="st-value" value={draft.value} maxLength={20} placeholder="Ex. 250+" onChange={e => setDraft({ ...draft, value: e.currentTarget.value })} /></div></div>
+        <div className="field"><label htmlFor="st-order">Ordre</label><div className="field-control"><input id="st-order" type="number" value={draft.order} onChange={e => setDraft({ ...draft, order: Number(e.currentTarget.value) || 0 })} /></div></div>
+      </div>
+      <div className="field"><label htmlFor="st-label">Libellé</label><div className="field-control"><input id="st-label" value={draft.label} maxLength={80} placeholder="Ex. clients accompagnés" onChange={e => setDraft({ ...draft, label: e.currentTarget.value })} /></div></div>
+      <p className="field-hint">Indiquez uniquement des chiffres réels et vérifiables.</p>
+      <Message state={state} />
+      <div className="gallery-admin-actions">
+        <button type="button" className="button button-primary" onClick={save} disabled={state.kind === 'busy'}><Save size={18} aria-hidden="true" /> Enregistrer</button>
+        {stat.id && <button type="button" className="button button-ghost fm-delete" onClick={remove}><Trash2 size={16} aria-hidden="true" /> Supprimer</button>}
+      </div>
+    </GlassCard>
+  </>
+}
+
+// ---------- Témoignages ----------
+function TestimonialsAdmin() {
+  const items = useTestimonials(true)
+  const [editing, setEditing] = useState<Testimonial | null>(null)
+  if (editing) return <TestimonialForm item={editing} onDone={() => setEditing(null)} />
+  return <>
+    <div className="gallery-admin-head">
+      <div><h3>Témoignages</h3><p className="field-hint">Seuls les témoignages publiés apparaissent sur l’accueil. La section reste masquée s’il n’y en a aucun.</p></div>
+      <button type="button" className="button button-primary" onClick={() => setEditing({ id: '', name: '', role: '', text: '', rating: 0, order: (items?.length ?? 0) + 1, published: true })}><Plus size={18} aria-hidden="true" /> Ajouter un témoignage</button>
+    </div>
+    {items === null ? <p className="optional">Chargement…</p> : items.length === 0 ? <GlassCard><p>Aucun témoignage pour le moment. La section est masquée sur le site.</p></GlassCard> :
+      <ul className="fm-list">{items.map(t => <li key={t.id}><GlassCard className="fm-row">
+        <div className="fm-info"><strong>{t.name}{t.role ? ` · ${t.role}` : ''}</strong><small>{t.text.length > 90 ? `${t.text.slice(0, 90)}…` : t.text}</small></div>
+        <span className={`status ${t.published ? 'status-paid' : 'status-pending'}`}>{t.published ? 'Publié' : 'Masqué'}</span>
+        <div className="fm-actions"><button type="button" className="chip" onClick={() => setEditing(t)}><Pencil size={14} aria-hidden="true" /> Modifier</button></div>
+      </GlassCard></li>)}</ul>}
+  </>
+}
+
+function TestimonialForm({ item, onDone }: { item: Testimonial; onDone: () => void }) {
+  const [draft, setDraft] = useState(item)
+  const [state, setState] = useState<Feedback>({ kind: 'idle' })
+  const set = <K extends keyof Testimonial>(k: K, v: Testimonial[K]) => setDraft(d => ({ ...d, [k]: v }))
+  const save = async () => {
+    const name = draft.name.trim(), role = draft.role.trim(), text = draft.text.trim()
+    if (name.length < 2 || text.length < 10) { setState({ kind: 'error', text: 'Le nom (2 caractères min.) et le texte (10 caractères min.) sont obligatoires.' }); return }
+    setState({ kind: 'busy' })
+    try {
+      const ref = draft.id ? doc(fs(), 'testimonials', draft.id) : doc(collection(fs(), 'testimonials'))
+      await setDoc(ref, { name, role, text, rating: draft.rating, order: draft.order, published: draft.published }); onDone()
+    } catch { setState({ kind: 'error', text: 'Échec de l’enregistrement.' }) }
+  }
+  const remove = async () => {
+    if (!draft.id || !window.confirm(`Supprimer le témoignage de « ${draft.name} » ?`)) return
+    try { await deleteDoc(doc(fs(), 'testimonials', draft.id)); onDone() } catch { setState({ kind: 'error', text: 'Échec de la suppression.' }) }
+  }
+  return <>
+    <button type="button" className="back-link fm-back" onClick={onDone}><ArrowLeft size={16} aria-hidden="true" /> Témoignages</button>
+    <GlassCard className="auth-card pm-form">
+      <h3>{item.id ? `Modifier le témoignage de ${item.name}` : 'Nouveau témoignage'}</h3>
+      <div className="fm-row2">
+        <div className="field"><label htmlFor="tm-name">Nom du client</label><div className="field-control"><input id="tm-name" value={draft.name} maxLength={80} onChange={e => set('name', e.currentTarget.value)} /></div></div>
+        <div className="field"><label htmlFor="tm-role">Activité ou ville <span className="optional">(facultatif)</span></label><div className="field-control"><input id="tm-role" value={draft.role} maxLength={80} onChange={e => set('role', e.currentTarget.value)} /></div></div>
+      </div>
+      <div className="field"><label htmlFor="tm-text">Témoignage</label>
+        <textarea id="tm-text" className="fm-textarea" rows={4} maxLength={600} value={draft.text} onChange={e => set('text', e.currentTarget.value)} /></div>
+      <div className="fm-row2">
+        <div className="field"><label htmlFor="tm-rating">Note</label>
+          <div className="field-control"><select id="tm-rating" className="fm-select" value={draft.rating} onChange={e => set('rating', Number(e.currentTarget.value))}>
+            <option value={0}>Sans note</option>{[5, 4, 3, 2, 1].map(n => <option key={n} value={n}>{n} / 5</option>)}</select></div></div>
+        <div className="field"><label htmlFor="tm-order">Ordre</label><div className="field-control"><input id="tm-order" type="number" value={draft.order} onChange={e => set('order', Number(e.currentTarget.value) || 0)} /></div></div>
+      </div>
+      <label className="check fm-publish"><input type="checkbox" checked={draft.published} onChange={e => set('published', e.currentTarget.checked)} /><span>{draft.published ? 'Publié sur le site' : 'Masqué'}</span></label>
+      <p className="field-hint">Publiez uniquement des témoignages réels, avec l’accord du client.</p>
+      <Message state={state} />
+      <div className="gallery-admin-actions">
+        <button type="button" className="button button-primary" onClick={save} disabled={state.kind === 'busy'}><Save size={18} aria-hidden="true" /> Enregistrer</button>
+        {item.id && <button type="button" className="button button-ghost fm-delete" onClick={remove}><Trash2 size={16} aria-hidden="true" /> Supprimer</button>}
+      </div>
+    </GlassCard>
+  </>
+}
+
+// ---------- Commissions d'affiliation ----------
+const rateFields: { key: RateKey; label: string }[] = [
+  { key: 'servicesRate', label: 'Commission sur les services' },
+  { key: 'formationsRate', label: 'Commission sur les formations' },
+  { key: 'agentsRate', label: 'Commission sur les nouveaux agents' },
+]
+
+function AffiliationAdmin() {
+  const settings = useAffiliationSettings()
+  const [draft, setDraft] = useState<Record<RateKey, string> | null>(null)
+  const [state, setState] = useState<Feedback>({ kind: 'idle' })
+  useEffect(() => {
+    if (settings && !draft) setDraft(Object.fromEntries(rateFields.map(f => [f.key, settings[f.key] === null ? '' : String(settings[f.key])])) as Record<RateKey, string>)
+  }, [settings, draft])
+  if (!draft) return <p className="optional">Chargement…</p>
+
+  const save = async () => {
+    const next: AffiliationSettings = { ...emptyAffiliation }
+    for (const { key, label } of rateFields) {
+      const raw = draft[key].trim().replace(',', '.')
+      if (!raw) continue
+      const value = Number(raw)
+      if (!Number.isFinite(value) || value < 0 || value > 100) { setState({ kind: 'error', text: `${label} : indiquez un pourcentage entre 0 et 100, ou laissez vide.` }); return }
+      next[key] = Math.round(value * 100) / 100
+    }
+    setState({ kind: 'busy' })
+    try { await setDoc(doc(fs(), 'settings', 'affiliation'), { ...next, commissionsEnabled: false, updatedAt: serverTimestamp() }); setState({ kind: 'ok', text: 'Taux enregistrés.' }) }
+    catch { setState({ kind: 'error', text: 'Échec de l’enregistrement.' }) }
+  }
+
+  return <GlassCard className="auth-card pm-form">
+    <h3>Taux de commission</h3>
+    <p className="field-hint">Affichés sur la page Affiliation. Un champ vide affiche « Taux à venir ».</p>
+    <p className="legal-notice" role="note">Les commissions ne sont pas encore calculées ni versées : ces taux sont uniquement informatifs tant que les règles du programme ne sont pas validées.</p>
+    {rateFields.map(({ key, label }) => <div className="field" key={key}><label htmlFor={`af-${key}`}>{label} <span className="optional">(%)</span></label>
+      <div className="field-control"><input id={`af-${key}`} inputMode="decimal" value={draft[key]} placeholder="Ex. 10" onChange={e => { const v = e.currentTarget.value; setDraft(d => d && ({ ...d, [key]: v })) }} /></div></div>)}
+    <Message state={state} />
+    <div className="gallery-admin-actions"><button type="button" className="button button-primary" onClick={save} disabled={state.kind === 'busy'}><Save size={18} aria-hidden="true" /> Enregistrer</button></div>
+  </GlassCard>
+}
+
+// ---------- Délais de livraison ----------
+function DeliveryAdmin() {
+  const times = useDeliveryTimes()
+  const [draft, setDraft] = useState<Record<string, string> | null>(null)
+  const [state, setState] = useState<Feedback>({ kind: 'idle' })
+  useEffect(() => { if (times && !draft) setDraft(times) }, [times, draft])
+  if (!draft) return <p className="optional">Chargement…</p>
+
+  const save = async () => {
+    const clean = Object.fromEntries(Object.entries(draft).map(([k, v]) => [k, v.trim().slice(0, 60)]).filter(([, v]) => v))
+    setState({ kind: 'busy' })
+    try { await setDoc(doc(fs(), 'settings', 'delivery'), { times: clean, updatedAt: serverTimestamp() }); setState({ kind: 'ok', text: 'Délais enregistrés.' }) }
+    catch { setState({ kind: 'error', text: 'Échec de l’enregistrement.' }) }
+  }
+
+  return <GlassCard className="auth-card pm-form">
+    <h3>Délais de livraison par service</h3>
+    <p className="field-hint">Affichés à côté de chaque service sur la page Services. Laissez vide pour ne rien afficher.</p>
+    {categories.map(category => <fieldset key={category.id} className="delivery-group">
+      <legend>{category.title}</legend>
+      {category.services.map(service => { const key = serviceKey(service.name); return <div className="field delivery-field" key={key}>
+        <label htmlFor={`dl-${key}`}>{service.name}</label>
+        <div className="field-control"><input id={`dl-${key}`} value={draft[key] ?? ''} maxLength={60} placeholder="Ex. 24 à 48 h" onChange={e => { const v = e.currentTarget.value; setDraft(d => d && ({ ...d, [key]: v })) }} /></div>
+      </div> })}
+    </fieldset>)}
+    <Message state={state} />
+    <div className="gallery-admin-actions"><button type="button" className="button button-primary" onClick={save} disabled={state.kind === 'busy'}><Save size={18} aria-hidden="true" /> Enregistrer</button></div>
+  </GlassCard>
+}

@@ -1,25 +1,28 @@
 import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ArrowUpRight, ChevronDown } from 'lucide-react'
+import { DeliveryBadge } from './delivery'
+import { serviceKey, useDeliveryTimes } from '../lib/site'
 import type { Service } from '../data/services'
 import { whatsapp } from './ui'
 
 // Compact rows (icon, name, short description, WhatsApp order button) instead of large cards.
 // A service with `bullets` gets a "Détails" toggle that expands its list.
 export function CompactServices({ services, category }: { services: Service[]; category: string }) {
+  const delivery = useDeliveryTimes()
   return <ul className={`acc-services compact-services ${services.length === 1 ? 'is-single' : ''}`}>
-    {services.map(service => <CompactRow key={service.name} service={service} category={category} />)}
+    {services.map(service => <CompactRow key={service.name} service={service} category={category} delivery={delivery?.[serviceKey(service.name)]} />)}
   </ul>
 }
 
-function CompactRow({ service, category }: { service: Service; category: string }) {
+function CompactRow({ service, category, delivery }: { service: Service; category: string; delivery?: string }) {
   const [open, setOpen] = useState(false)
   const reduced = useReducedMotion()
   const detailsId = `details-${service.name.replace(/\W+/g, '-').toLowerCase()}`
   return <li className={service.bullets ? 'has-details' : ''}>
     <div className="compact-main">
       <span className="acc-service-icon"><service.icon size={18} aria-hidden="true" /></span>
-      <div className="acc-service-text"><strong>{service.name}</strong><p>{service.description}</p></div>
+      <div className="acc-service-text"><strong>{service.name}</strong><p>{service.description}</p><DeliveryBadge value={delivery} /></div>
       <a className="acc-order" href={whatsapp(`Bonjour Genius Agency, je souhaite commander « ${service.name} » (${category}). Pouvez-vous me préciser le prix et les modalités ?`)} aria-label={`Commander ${service.name} sur WhatsApp`}>
         <span className="order-label">Commander</span> <ArrowUpRight size={15} aria-hidden="true" />
       </a>
