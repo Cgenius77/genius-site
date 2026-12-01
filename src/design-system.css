@@ -308,6 +308,14 @@ main>.section:first-child,main>section:first-child.section{padding-top:var(--sec
 .not-found h1{margin:0}
 .not-found p{color:var(--muted);margin:0}
 
+/* Admin: boost price grid */
+.boost-admin-rows{display:grid;gap:8px;margin:12px 0}
+.boost-admin-row{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(0,1fr) 44px;gap:8px;align-items:center}
+.boost-admin-row.is-head{font-size:.8rem;font-weight:600;color:var(--muted)}
+.boost-admin-row input{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-size:16px;min-width:0}
+.boost-admin-row input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px #087bff33}
+.boost-admin-remove{margin-top:14px}
+
 /* Admin: services */
 .services-admin-group{margin-top:24px}
 .sv-icon-row{display:flex;align-items:center;gap:10px}

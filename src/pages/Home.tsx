@@ -6,7 +6,8 @@ import { GlassCard, Section, whatsapp, WhatsAppButton } from '../components/ui'
 import { FinalCta } from '../components/final-cta'
 import { href, scrollToId } from '../router'
 import { firebaseReady } from '../lib/firebase-config'
-import { boostPlatforms, formatHTG } from '../data/boost'
+import { formatHTG } from '../data/boost'
+import { boostFrom, useBoostPlatforms } from '../lib/boost'
 import { useServiceCategories } from '../lib/services'
 
 // Sections that need Firestore, loaded after first paint.
@@ -16,11 +17,6 @@ const Testimonials = lazy(() => dynamic().then(m => ({ default: m.Testimonials }
 const FeaturedFormations = lazy(() => dynamic().then(m => ({ default: m.FeaturedFormations })))
 const RecentWork = lazy(() => dynamic().then(m => ({ default: m.RecentWork })))
 
-// Lowest real prices from src/data/boost.ts (no invented figure).
-const facebook = boostPlatforms.find(p => p.id === 'facebook')
-const tiktok = boostPlatforms.find(p => p.id === 'tiktok')
-const facebookFrom = facebook?.mode === 'plans' ? Math.min(...facebook.plans.flatMap(p => p.options.map(o => o.price))) : null
-const tiktokFrom = tiktok?.mode === 'daily' ? Math.min(...tiktok.daily.map(o => o.price)) : null
 
 const advantages = [
   { icon: MessageCircle, title: 'Commande sur WhatsApp', text: 'Un échange direct avec notre équipe, sans détour.' },
@@ -35,7 +31,8 @@ const domainsOf = (categories: ReturnType<typeof useServiceCategories>) => [
   { key: 'formations', icon: GraduationCap, title: 'Formations', text: 'Des formations pratiques à suivre depuis votre compte, à votre rythme.', items: ['Cours vidéo et ressources', 'Paiement par solde ou mobile', 'Accès depuis votre espace'], link: href('formations'), cta: 'Voir les formations' },
 ]
 
-const featured = [
+// Starting prices come from the boost grid (admin or built-in): no invented figure.
+const featuredOf = (facebookFrom: number | null, tiktokFrom: number | null) => [
   { icon: Megaphone, name: 'Boostage Facebook', price: facebookFrom ? `Dès ${formatHTG(facebookFrom)} / 24 h` : 'Prix sur demande', link: href('services') },
   { icon: Megaphone, name: 'Boostage TikTok', price: tiktokFrom ? `Dès ${formatHTG(tiktokFrom)} / jour` : 'Prix sur demande', link: href('services') },
   { icon: Smartphone, name: 'Recharge Meru', price: 'Taux confirmé sur WhatsApp', link: whatsapp('Bonjour Genius Agency, je souhaite une recharge Meru.') },
@@ -50,6 +47,8 @@ const accountPerks = [
 ]
 
 export function Home() {
+  const from = boostFrom(useBoostPlatforms())
+  const featured = featuredOf(from.facebook, from.tiktok)
   const domains = domainsOf(useServiceCategories())
   const { user, profile, loading } = useAuth()
   const firstName = (profile?.fullName || user?.displayName || '').split(' ')[0]
@@ -69,7 +68,7 @@ export function Home() {
         </div>
         {!user && firebaseReady && <p className={`hero-login ${loading ? "is-pending" : ""}`} aria-hidden={loading || undefined}>Déjà client ? <a href={href('connexion')}><LogIn size={15} aria-hidden="true" /> Se connecter</a></p>}
       </div>
-      <HeroVisual />
+      <HeroVisual facebookFrom={from.facebook} />
     </section>
 
     <section className="shell advantages" aria-label="Nos engagements">
@@ -139,7 +138,7 @@ export function Home() {
 }
 
 // Digital visual of the client space (decorative): real services, real starting prices, real payment methods.
-function HeroVisual() {
+function HeroVisual({ facebookFrom }: { facebookFrom: number | null }) {
   const rows = [
     { icon: Smartphone, label: 'Recharge Meru', meta: 'Sur WhatsApp' },
     { icon: Megaphone, label: 'Boostage Facebook · TikTok', meta: facebookFrom ? `Dès ${formatHTG(facebookFrom)}` : 'Sur devis' },

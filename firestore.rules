@@ -185,6 +185,15 @@ service cloud.firestore {
         && request.resource.data.get('commissionsEnabled', false) == false;
     }
 
+    // Boost price grid: Facebook plans and TikTok daily prices (HTG).
+    match /settings/boost {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['facebookPlans', 'tiktokDaily', 'updatedAt'])
+        && request.resource.data.facebookPlans is list && request.resource.data.facebookPlans.size() <= 8
+        && request.resource.data.tiktokDaily is list && request.resource.data.tiktokDaily.size() <= 30;
+    }
+
     // Delivery time per service: { times: { serviceKey: "24 à 48 h" } }.
     match /settings/delivery {
       allow read: if true;

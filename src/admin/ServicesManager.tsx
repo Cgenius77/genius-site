@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { collection, deleteDoc, doc, onSnapshot, setDoc, writeBatch } from 'firebase/firestore'
-import { ArrowLeft, Download, Pencil, Plus, Save, Trash2 } from 'lucide-react'
+import { ArrowLeft, Download, Megaphone, Pencil, Plus, Save, Tag, Trash2 } from 'lucide-react'
+import { BoostManager } from './BoostManager'
 import { db } from '../lib/firebase'
 import { GlassCard } from '../components/ui'
 import { categories as staticCategories } from '../data/services'
@@ -11,9 +12,21 @@ import type { ServiceCategoryId, ServiceDoc } from '../lib/services'
 const fs = () => { if (!db) throw new Error('firebase-not-configured'); return db }
 type Feedback = { kind: 'idle' | 'busy' | 'error' | 'ok'; text?: string }
 
-// Admin: services shown on the Services page, by category. Boost plans (Facebook / TikTok) keep
-// their own price grid and are not managed here.
+// Admin: services and prices. Two parts: the services list (name, description, price…) and the
+// boost price grid (Facebook plans, TikTok daily plan).
 export function ServicesManager() {
+  const [part, setPart] = useState<'services' | 'boost'>('services')
+  return <>
+    <div className="chip-row filter-row">
+      <button type="button" className={`chip ${part === 'services' ? 'is-active' : ''}`} onClick={() => setPart('services')}><Tag size={14} aria-hidden="true" /> Services et prix</button>
+      <button type="button" className={`chip ${part === 'boost' ? 'is-active' : ''}`} onClick={() => setPart('boost')}><Megaphone size={14} aria-hidden="true" /> Tarifs de boostage</button>
+    </div>
+    {part === 'services' ? <ServicesList /> : <BoostManager />}
+  </>
+}
+
+// Services shown on the Services page, by category.
+function ServicesList() {
   const [items, setItems] = useState<ServiceDoc[] | null>(null)
   const [editing, setEditing] = useState<ServiceDoc | null>(null)
   const [state, setState] = useState<Feedback>({ kind: 'idle' })
@@ -38,7 +51,7 @@ export function ServicesManager() {
 
   return <div className="gallery-admin">
     <div className="gallery-admin-head">
-      <div><h3>Services</h3><p className="field-hint">Services affichés sur la page Services, avec leur prix (facultatif). Les plans de boost Facebook et TikTok ont leur propre grille.</p></div>
+      <div><h3>Services</h3><p className="field-hint">Services affichés sur la page Services, avec leur prix (facultatif). Les tarifs de boost Facebook et TikTok se modifient dans « Tarifs de boostage ».</p></div>
     </div>
     {state.kind === 'error' && <p className="form-error" role="alert">{state.text}</p>}
     {state.kind === 'ok' && <p className="form-success" role="status">{state.text}</p>}

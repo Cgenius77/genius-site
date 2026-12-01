@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { ArrowUpRight, CalendarDays, Clock, Eye, Minus, Plus } from 'lucide-react'
-import { boostPlatforms, formatHTG, MAX_BOOST_DAYS } from '../data/boost'
+import { formatHTG, MAX_BOOST_DAYS } from '../data/boost'
+import { useBoostPlatforms } from '../lib/boost'
 import type { BoostOption, BoostPlan, BoostPlatform } from '../data/boost'
 import { GlassCard, whatsapp } from './ui'
 
 export function BoostPlans() {
+  const boostPlatforms = useBoostPlatforms()
   const [active, setActive] = useState<BoostPlatform['id']>('facebook')
   const platform = boostPlatforms.find(p => p.id === active) ?? boostPlatforms[0]
   return <div className="boost">
