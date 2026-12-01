@@ -35,7 +35,9 @@ export function isPromoActive(f: Pick<Formation, 'price' | 'promoPrice' | 'promo
 export const effectivePrice = (f: Formation) => isPromoActive(f) ? f.promoPrice : f.price
 export const discountPercent = (f: Formation) => isPromoActive(f) && f.price ? Math.round((1 - (f.promoPrice ?? 0) / f.price) * 100) : 0
 
-export type Lesson = { id: string; section: string; title: string; videoUrl: string; text: string; order: number }
+// resources: downloadable documents / useful links attached to a lesson (PDF, Google Drive, site…).
+export type LessonResource = { label: string; url: string }
+export type Lesson = { id: string; section: string; title: string; videoUrl: string; text: string; order: number; resources?: LessonResource[] }
 
 export const formatPrice = (price: number | null, currency: Currency = 'HTG') => price === null
   ? 'Prix à confirmer'

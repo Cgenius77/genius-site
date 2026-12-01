@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react'
 import { ArrowUpRight, Instagram, Facebook, Home, Wallet, GraduationCap, HandCoins, LogIn, MessageCircle } from 'lucide-react'
 import { useAuth } from '../lib/auth'
-import { categories } from '../data/services'
 import { href, navLinks } from '../router'
 import type { Route } from '../router'
 import { Logo, phones, whatsapp } from './ui'
@@ -52,10 +51,9 @@ const socialLinks: { label: string; href: string; icon: ComponentType<{ size?: n
 ]
 
 export function Footer() {
-  return <footer className="footer"><div className="shell footer-grid">
-    <div><a href={href('accueil')} className="brand"><Logo dark={false} /><span>GENIUS <small>AGENCY</small></span></a><p>Agence digitale en Haïti : de la stratégie à la réalisation, avec une équipe à votre écoute.</p></div>
-    <div><h2>Navigation</h2>{navLinks.map(([label, target]) => <a key={target} href={href(target)}>{label}</a>)}</div>
-    <div><h2>Nos services</h2>{categories.map(category => <a key={category.id} href={href('services')}>{category.short}</a>)}<a href={href('formations')}>Formations</a></div>
-    <div><h2>WhatsApp</h2>{phones.map(([number, label]) => <a key={number} href={whatsapp(undefined, number)}>{label}</a>)}<div className="socials">{socialLinks.map(({label, href: link, icon: Icon}) => <a className="icon-button" key={label} href={link} target="_blank" rel="noopener noreferrer" aria-label={`Genius Agency sur ${label}`} title={label}><Icon size={18} /></a>)}</div></div>
-  </div><div className="footer-band bg-brand-band"><div className="shell">© 2026 Genius Agency</div></div></footer>
+  // Minimal footer: WhatsApp numbers + social buttons only.
+  return <footer className="footer"><div className="shell footer-simple">
+    <div className="footer-phones">{phones.map(([number, label]) => <a key={number} className="footer-phone" href={whatsapp(undefined, number)} aria-label={`WhatsApp ${label}`}><MessageCircle size={16} aria-hidden="true" />{label}</a>)}</div>
+    <div className="socials">{socialLinks.map(({label, href: link, icon: Icon}) => <a className="icon-button" key={label} href={link} target="_blank" rel="noopener noreferrer" aria-label={`Genius Agency sur ${label}`} title={label}><Icon size={18} /></a>)}</div>
+  </div><div className="footer-band"><div className="shell">© 2026 Genius Agency</div></div></footer>
 }

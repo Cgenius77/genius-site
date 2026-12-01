@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, CheckCircle2, Circle, ExternalLink, Lock, PlayCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Circle, ExternalLink, FileText, Lock, PlayCircle } from 'lucide-react'
 import { GlassCard } from '../components/ui'
 import { rememberReturn, useAuth } from '../lib/auth'
 import { toEmbedUrl, useEnrollment, useFormation, useLessons } from '../lib/formations'
@@ -64,6 +64,10 @@ export function Course() {
               <p className="eyebrow">LEÇON {current + 1} / {lessons.length}</p>
               <h2>{lesson.title}</h2>
               {lesson.text && lesson.text.split(/\n{2,}/).map((p, i) => <p key={i}>{p}</p>)}
+              {(lesson.resources?.length ?? 0) > 0 && <div className="lesson-resources">
+                <p className="outline-title">Documents et ressources</p>
+                <ul>{lesson.resources!.map(r => <li key={r.url}><a href={r.url} target="_blank" rel="noopener noreferrer"><FileText size={16} aria-hidden="true" /><span>{r.label}</span><ExternalLink size={14} aria-hidden="true" /></a></li>)}</ul>
+              </div>}
               <div className="lesson-actions">
                 <button type="button" className={`button ${done.includes(lesson.id) ? 'button-ghost' : 'button-glass'}`} onClick={() => toggleDone(lesson.id)}>
                   <CheckCircle2 size={16} aria-hidden="true" /> {done.includes(lesson.id) ? 'Terminée' : 'Marquer comme terminée'}</button>

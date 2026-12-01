@@ -1,6 +1,6 @@
 import { ArrowRight, ArrowUpRight, BadgeCheck, GraduationCap, HandCoins, LayoutDashboard, LogIn, PackageSearch, UserPlus, Wallet } from 'lucide-react'
 import { useAuth } from '../lib/auth'
-import { About, FAQ, Testimonials } from '../components/content'
+import { About, FAQ } from '../components/content'
 import { GlassCard, Logo, Section, whatsapp, WhatsAppButton } from '../components/ui'
 import { href, scrollToId } from '../router'
 import { firebaseReady } from '../lib/firebase'
@@ -73,7 +73,6 @@ export function Home() {
       </GlassCard>
     </Section>}
 
-    <Testimonials />
     <FAQ />
   </>
 }

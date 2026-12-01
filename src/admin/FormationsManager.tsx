@@ -213,7 +213,7 @@ function InfoForm({ formation, nextOrder, onCreated, onDeleted }: { formation?: 
   </div>
 }
 
-function LessonsEditor({ formationId }: { formationId: string }) {
+export function LessonsEditor({ formationId }: { formationId: string }) {
   const [lessons, setLessons] = useState<Lesson[] | null>(null)
   const [editing, setEditing] = useState<Lesson | null>(null)
   const [error, setError] = useState('')
@@ -221,7 +221,7 @@ function LessonsEditor({ formationId }: { formationId: string }) {
     snap => setLessons(snap.docs.map(d => ({ id: d.id, ...(d.data() as Omit<Lesson, 'id'>) })).sort((a, b) => a.order - b.order)), () => setLessons([])), [formationId])
 
   const ref = (id: string) => doc(fs(), 'formationContent', formationId, 'lessons', id)
-  const newLesson = (): Lesson => ({ id: '', section: lessons?.[lessons.length - 1]?.section ?? '', title: '', videoUrl: '', text: '', order: (lessons?.reduce((m, l) => Math.max(m, l.order), 0) ?? 0) + 1 })
+  const newLesson = (): Lesson => ({ id: '', section: lessons?.[lessons.length - 1]?.section ?? '', title: '', videoUrl: '', text: '', resources: [], order: (lessons?.reduce((m, l) => Math.max(m, l.order), 0) ?? 0) + 1 })
   const swap = async (a: Lesson, b: Lesson) => {
     const batch = writeBatch(fs()); batch.update(ref(a.id), { order: b.order }); batch.update(ref(b.id), { order: a.order })
     await batch.commit().catch(() => setError('Échec du déplacement.'))
@@ -244,7 +244,7 @@ function LessonsEditor({ formationId }: { formationId: string }) {
       <ol className="fm-lessons">{lessons.map((l, i) => <li key={l.id}>
         <span className="fm-lesson-num">{i + 1}</span>
         <div className="fm-info">{l.section && <small>{l.section}</small>}<strong>{l.title}</strong>
-          <small>{l.videoUrl ? (toEmbedUrl(l.videoUrl) ? <><Video size={12} aria-hidden="true" /> Vidéo</> : '⚠️ Lien vidéo non reconnu') : 'Sans vidéo'}</small></div>
+          <small>{l.videoUrl ? (toEmbedUrl(l.videoUrl) ? <><Video size={12} aria-hidden="true" /> Vidéo</> : '⚠️ Lien vidéo non reconnu') : 'Sans vidéo'}{l.resources?.length ? ` · ${l.resources.length} document${l.resources.length > 1 ? 's' : ''}` : ''}</small></div>
         <div className="gallery-admin-actions">
           <button type="button" className="chip" disabled={i === 0} onClick={() => swap(l, lessons[i - 1])} aria-label="Monter"><ArrowUp size={14} /></button>
           <button type="button" className="chip" disabled={i === lessons.length - 1} onClick={() => swap(l, lessons[i + 1])} aria-label="Descendre"><ArrowDown size={14} /></button>
@@ -258,6 +258,13 @@ function LessonsEditor({ formationId }: { formationId: string }) {
 function LessonForm({ lesson, onCancel, onSave }: { lesson: Lesson; onCancel: () => void; onSave: (l: Lesson) => Promise<void> }) {
   const [draft, setDraft] = useState(lesson)
   const [busy, setBusy] = useState(false)
+  // One resource per line: "Title | https://link" (a bare link is accepted too).
+  const [resText, setResText] = useState((lesson.resources ?? []).map(r => `${r.label} | ${r.url}`).join('\n'))
+  const resources = resText.split('\n').map(line => line.trim()).filter(Boolean).map(line => {
+    const [a, b] = line.includes('|') ? line.split('|').map(s => s.trim()) : ['', line]
+    return { label: (a || b).slice(0, 80), url: b }
+  })
+  const badRes = resources.filter(r => !/^https?:\/\/\S+$/i.test(r.url))
   const embed = toEmbedUrl(draft.videoUrl)
   const field = (label: string, key: 'section' | 'title' | 'videoUrl', placeholder: string) => <div className="field"><label htmlFor={`ls-${key}`}>{label}</label>
     <div className="field-control"><input id={`ls-${key}`} value={draft[key]} placeholder={placeholder} onChange={e => setDraft(d => ({ ...d, [key]: e.currentTarget.value }))} /></div></div>
@@ -269,9 +276,12 @@ function LessonForm({ lesson, onCancel, onSave }: { lesson: Lesson; onCancel: ()
     {draft.videoUrl && (embed ? <div className="video-frame fm-preview"><iframe src={embed} title="Aperçu" allowFullScreen /></div> : <p className="field-error">Lien non reconnu : utilisez un lien YouTube, Vimeo ou Google Drive.</p>)}
     <div className="field"><label htmlFor="ls-text">Texte / notes de la leçon <span className="optional">(facultatif)</span></label>
       <textarea id="ls-text" className="fm-textarea" rows={6} value={draft.text} onChange={e => setDraft(d => ({ ...d, text: e.currentTarget.value }))} /></div>
+    <div className="field"><label htmlFor="ls-res">Documents et ressources <span className="optional">(facultatif · une par ligne : Titre | lien)</span></label>
+      <textarea id="ls-res" className="fm-textarea" rows={4} value={resText} onChange={e => setResText(e.currentTarget.value)} placeholder={'Support du cours (PDF) | https://drive.google.com/…\nModèles Canva | https://www.canva.com/…'} />
+      {badRes.length > 0 ? <p className="field-error">Lien invalide : {badRes.map(r => r.url).join(', ')} (doit commencer par https://)</p> : resources.length > 0 && <p className="field-hint">{resources.length} ressource{resources.length > 1 ? 's' : ''} : visibles par les élèves sous la leçon.</p>}</div>
     <div className="form-actions">
       <button type="button" className="button button-ghost" onClick={onCancel} disabled={busy}>Annuler</button>
-      <button type="button" className="button button-primary" disabled={busy || draft.title.trim().length < 2} onClick={async () => { setBusy(true); await onSave({ ...draft, title: draft.title.trim(), section: draft.section.trim() }); setBusy(false) }}><Save size={16} aria-hidden="true" /> Enregistrer</button>
+      <button type="button" className="button button-primary" disabled={busy || draft.title.trim().length < 2 || badRes.length > 0} onClick={async () => { setBusy(true); await onSave({ ...draft, title: draft.title.trim(), section: draft.section.trim(), resources }); setBusy(false) }}><Save size={16} aria-hidden="true" /> Enregistrer</button>
     </div>
   </GlassCard>
 }

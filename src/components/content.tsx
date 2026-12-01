@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
-import { animate, useInView, useReducedMotion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronDown, ClipboardList, MessageCircle, PackageCheck, Quote, Sparkles } from 'lucide-react'
-import { categories, serviceCount } from '../data/services'
+import { ArrowUpRight, ChevronDown, ClipboardList, MessageCircle, PackageCheck, Sparkles } from 'lucide-react'
+import { categories } from '../data/services'
 import { useFormations } from '../lib/formations'
 import { boostPlatforms } from '../data/boost'
 import { GlassCard, phones, Section, whatsapp } from './ui'
@@ -14,45 +12,9 @@ const steps = [
   { icon: PackageCheck, title: 'Livraison et suivi', text: 'Recevez vos livrables et faites le point avec notre équipe.' },
 ]
 
-// Valeurs de démonstration : remplacer les nombres non vérifiés et retirer la mention avant publication.
-const figuresFor = (formationCount: number) => [{ value: serviceCount, label: 'Services au catalogue', demo: false }, { value: formationCount, label: 'Formations disponibles', demo: false }, { value: 120, label: 'Projets réalisés', demo: true }]
-
-function Counter({ value }: { value: number }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  const visible = useInView(ref, { once: true })
-  const reduced = useReducedMotion()
-  const [count, setCount] = useState(value)
-  useEffect(() => {
-    if (!visible || reduced) return
-    const animation = animate(0, value, { duration: .9, onUpdate: current => setCount(Math.round(current)) })
-    return () => animation.stop()
-  }, [visible, reduced, value])
-  return <><span className="sr-only">{value}</span><span ref={ref} aria-hidden="true">{reduced ? value : count}</span></>
-}
-
 export function About() {
-  const figures = figuresFor(useFormations().items.length)
-  return <><Section id="processus" label="EN 4 ÉTAPES" title="Notre processus">
+  return <Section id="processus" label="EN 4 ÉTAPES" title="Notre processus">
     <ol className="timeline">{steps.map(({icon: Icon, title, text}, index) => <li key={title}><span className="step-number">0{index + 1}</span><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></li>)}</ol>
-  </Section><Section id="chiffres" label="EN CHIFFRES" title="Genius Agency en chiffres">
-    <div className="stat-grid">{figures.map(({value, label, demo}) => <GlassCard className="stat" key={label}><strong><Counter value={value} /></strong><p>{label}</p>{demo && <small>Donnée de démonstration</small>}</GlassCard>)}</div>
-  </Section></>
-}
-
-// À REMPLACER par de vrais avis clients
-const reviews = [
-  { title: 'Marketing', text: 'Emplacement réservé à un retour client sur une campagne.' },
-  { title: 'Design', text: 'Emplacement réservé à un retour client sur une identité visuelle.' },
-  { title: 'Formation', text: 'Emplacement réservé à un retour de participant après une formation.' },
-]
-
-export function Testimonials() {
-  const [active, setActive] = useState(0)
-  const move = (direction: number) => setActive(index => (index + direction + reviews.length) % reviews.length)
-  return <Section id="temoignages" label="RETOURS CLIENTS" title="Témoignages" description="Aucun avis client n’est publié pour le moment.">
-    <GlassCard className="testimonial"><Quote size={30} aria-hidden="true" /><div aria-live="polite"><span className="eyebrow">APERÇU · {reviews[active].title} · {active + 1}/{reviews.length}</span><p>{reviews[active].text}</p></div>
-      <div className="carousel-controls"><button className="icon-button" type="button" onClick={() => move(-1)} aria-label="Carte précédente"><ArrowLeft size={19} /></button><button className="icon-button" type="button" onClick={() => move(1)} aria-label="Carte suivante"><ArrowRight size={19} /></button></div>
-    </GlassCard>
   </Section>
 }
 

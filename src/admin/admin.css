@@ -14,7 +14,7 @@
 .pay-fieldset{border:1px solid #ffffff1a;border-radius:14px;padding:12px 14px 14px;margin:0;display:grid;gap:10px}.pay-fieldset legend{padding:0 6px;font-weight:900}
 .settings-save{display:grid;gap:10px;justify-items:start}
 @media(min-width:900px){.admin-orders{grid-template-columns:repeat(2,minmax(0,1fr))}.settings-grid{grid-template-columns:1fr 1fr}.settings-save{grid-column:1/-1}}
-.admin-login{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:radial-gradient(circle at 50% 0%,#0a7cff1f,transparent 60%),#020a1a}
+.admin-login{min-height:100dvh;display:grid;place-items:center;padding:24px 16px;background:#020a1a}
 .admin-login-card{width:100%;max-width:400px;padding:32px 26px;border-radius:22px;border:1px solid #ffffff1f;background:#0b1730;box-shadow:0 30px 60px #0008}
 .admin-login-badge{display:grid;place-items:center;width:54px;height:54px;border-radius:16px;background:#ff7a001f;border:1px solid #ff7a0055;color:#ff9e47;margin-bottom:16px}
 .admin-login-kicker{margin:0;font-size:.72rem;font-weight:900;letter-spacing:.18em;color:#8ea0bd}
@@ -83,7 +83,7 @@
 .seg button[aria-pressed="true"]{background:#ffffff1f;color:#fff}
 .kpi-grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .kpi{display:grid;gap:6px;align-content:start;padding:18px;border-radius:18px;background:#0a1630;border:1px solid #ffffff1a;min-width:0}
-.kpi.is-hero{grid-column:1/-1;background:linear-gradient(135deg,#ff7a0024,#0a1630 60%);border-color:#ff7a0055}
+.kpi.is-hero{grid-column:1/-1;background:#14182b;border-color:#ff7a0055}
 .kpi-label{display:flex;align-items:center;gap:8px;color:#b8c4d9;font-weight:800;font-size:.88rem}.kpi-label span{display:inline-flex;color:#ff9e47}
 .kpi-value{font:900 clamp(1.4rem,4vw,1.8rem)/1.1 var(--font-display);color:#fff;overflow-wrap:anywhere}
 .kpi.is-hero .kpi-value{font-size:clamp(2rem,7vw,2.8rem)}
