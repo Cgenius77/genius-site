@@ -1,4 +1,5 @@
-import { StrictMode, useEffect } from 'react'
+import { lazy, StrictMode, Suspense, useEffect } from 'react'
+import type { ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MotionConfig } from 'framer-motion'
 import { ArrowUp } from 'lucide-react'
@@ -10,18 +11,26 @@ import { Contact, FAQ } from './components/content'
 import { WhatsAppButton } from './components/ui'
 import { FontPicker } from './components/font-picker'
 import { Home } from './pages/Home'
-import { Services } from './pages/Services'
-import { Formations } from './pages/Formations'
-import { Affiliation } from './pages/Affiliation'
-import { SignIn, SignUp } from './pages/Account'
-import { Dashboard } from './pages/Dashboard'
-import { ForgotPassword, ResetPassword, VerifyEmail } from './pages/Password'
 import { captureResetLink } from './lib/account'
-import { Checkout } from './pages/Checkout'
-import { FormationDetail } from './pages/FormationDetail'
-import { Course } from './pages/Course'
-import { Deposit } from './pages/Deposit'
 import { AuthProvider, captureReferral } from './lib/auth'
+
+// Secondary pages are code-split: the home page (first visit, often on mobile data) no longer
+// downloads checkout, course player, dashboard, etc. They load on first navigation.
+const page = <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
+  lazy(() => load().then(m => ({ default: m[name] })))
+const Services = page(() => import('./pages/Services'), 'Services')
+const Formations = page(() => import('./pages/Formations'), 'Formations')
+const Affiliation = page(() => import('./pages/Affiliation'), 'Affiliation')
+const SignIn = page(() => import('./pages/Account'), 'SignIn')
+const SignUp = page(() => import('./pages/Account'), 'SignUp')
+const Dashboard = page(() => import('./pages/Dashboard'), 'Dashboard')
+const ForgotPassword = page(() => import('./pages/Password'), 'ForgotPassword')
+const ResetPassword = page(() => import('./pages/Password'), 'ResetPassword')
+const VerifyEmail = page(() => import('./pages/Password'), 'VerifyEmail')
+const Checkout = page(() => import('./pages/Checkout'), 'Checkout')
+const FormationDetail = page(() => import('./pages/FormationDetail'), 'FormationDetail')
+const Course = page(() => import('./pages/Course'), 'Course')
+const Deposit = page(() => import('./pages/Deposit'), 'Deposit')
 import { scrollToId, useRoute } from './router'
 
 const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', verification: 'Vérification de l’e-mail', depot: 'Déposer de l’argent' }
@@ -34,7 +43,7 @@ function App() {
   useEffect(() => { document.title = `${titles[route]} | Genius Agency` }, [route])
   return <MotionConfig reducedMotion="user">
     <button type="button" className="skip-link" onClick={() => scrollToId('contenu')}>Aller au contenu</button><Navbar route={route} />
-    <main id="contenu" tabIndex={-1} key={route}>
+    <main id="contenu" tabIndex={-1} key={route}><Suspense fallback={<div className="page-loading" role="status" aria-label="Chargement de la page" />}>
       {route === 'accueil' && <Home />}
       {route === 'services' && <Services />}
       {route === 'formations' && <Formations />}
@@ -50,7 +59,7 @@ function App() {
       {route === 'paiement' && <Checkout />}
       {route === 'formation' && <FormationDetail />}
       {route === 'cours' && <Course />}
-    </main>
+    </Suspense></main>
     <Footer /><BottomNav route={route} /><div className={`floating-actions ${['inscription', 'connexion', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'depot'].includes(route) ? 'is-form-page' : ''}`}><FontPicker /><button type="button" className="glass icon-button to-top" aria-label="Retour en haut" onClick={() => window.scrollTo({ top: 0 })}><ArrowUp size={19} aria-hidden="true" /></button><WhatsAppButton floating /></div>
   </MotionConfig>
 }

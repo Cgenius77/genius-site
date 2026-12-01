@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://genius-agency-dd98a.web.app/sitemap.xml

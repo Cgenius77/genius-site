@@ -49,7 +49,9 @@
         "firebase.json",
         "**/.*",
         "**/node_modules/**",
-        "README.md"
+        "README.md",
+        "robots.txt",
+        "sitemap.xml"
       ],
       "rewrites": [
         {

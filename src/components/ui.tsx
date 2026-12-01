@@ -7,11 +7,17 @@ import type { Service } from '../data/services'
 export const phones = [['50939431714', '+509 3943 1714'], ['50943722419', '+509 4372 2419']] as const
 export const whatsapp = (message = 'Bonjour Genius Agency, je souhaite discuter de mon projet.', phone: string = phones[0][0]) => `https://wa.me/${phone}?text=${encodeURIComponent(message)}`
 
+// The logo is always shown next to the "Genius Agency" name or inside a labelled link,
+// so the image itself is decorative (alt="") to avoid screen readers announcing the name twice.
+// Right-sized files: 120px for the header (2x of 57px), 480px for large placements.
 export function Logo({ hero = false, dark = true }: { hero?: boolean; dark?: boolean }) {
   const [failed, setFailed] = useState(false)
+  const base = import.meta.env.BASE_URL
   return <span className={`logo ${hero ? 'logo-hero' : ''}`}>
-    {failed ? <span role="img" aria-label="Genius Agency" className="monogram"><b>G</b><b>A</b></span> :
-      <img src={`${import.meta.env.BASE_URL}logo.png`} alt="Genius Agency" width={hero ? 450 : 57} height={hero ? 332 : 42} loading={dark || hero ? 'eager' : 'lazy'} onError={() => setFailed(true)} />}
+    {failed ? <span aria-hidden="true" className="monogram"><b>G</b><b>A</b></span> :
+      <img src={`${base}${hero ? 'logo-480.png' : 'logo-120.png'}`} srcSet={hero ? `${base}logo-480.png 480w, ${base}logo.png 900w` : undefined}
+        sizes={hero ? '(max-width: 767px) 200px, 360px' : undefined} alt="" width={hero ? 450 : 57} height={hero ? 332 : 42}
+        loading={dark || hero ? 'eager' : 'lazy'} decoding="async" onError={() => setFailed(true)} />}
   </span>
 }
 

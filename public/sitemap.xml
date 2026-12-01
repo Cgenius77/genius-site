@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Pages are currently served with hash URLs (#/services…), which search engines treat as one page.
+     Only the home page is listed until the switch to path URLs (/services…) is validated (see docs/AUDIT-V2.md). -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://genius-agency-dd98a.web.app/</loc>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>

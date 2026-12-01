@@ -475,3 +475,4 @@ form .form-actions .button-ghost:hover{color:#fff}
 @media(max-width:600px){.footer-simple{justify-content:center}.footer-phones{justify-content:center}}
 .lesson-resources{display:grid;gap:6px;margin-top:6px}.lesson-resources ul{display:grid;gap:6px;list-style:none;padding:0;margin:0}
 .lesson-resources a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:#060f22;border:1px solid #ffffff17;font-weight:800}.lesson-resources a:hover{border-color:var(--orange)}.lesson-resources a span{flex:1;min-width:0}.lesson-resources svg{color:#ff9e47;flex:none}
+.page-loading{min-height:60vh}
