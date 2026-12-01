@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, ArrowRight, BarChart3, CheckCircle2, Clock, GraduationCap, MonitorPlay, PlayCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Award, BarChart3, CheckCircle2, Clock, GraduationCap, Headset, Infinity as InfinityIcon, MonitorPlay, PlayCircle, Sparkles } from 'lucide-react'
 import { GlassCard } from '../components/ui'
 import { Lightbox } from '../components/lightbox'
 import { useAuth } from '../lib/auth'
@@ -23,6 +23,13 @@ export function FormationDetail() {
   </section>
 
   const image = cover || formation.thumb
+  // Only what the admin ticked for this formation is listed (nothing promised by default).
+  const included = [
+    formation.lifetimeAccess && { icon: InfinityIcon, label: 'Accès à vie au contenu' },
+    formation.certificate && { icon: Award, label: 'Certificat de fin de formation' },
+    formation.mentoring && { icon: Headset, label: 'Suivi personnalisé' },
+    ...formation.perks.map(p => ({ icon: Sparkles, label: p })),
+  ].filter(Boolean) as { icon: typeof Award; label: string }[]
   const meta = [
     formation.duration && { icon: Clock, label: 'Durée', value: formation.duration },
     formation.level && { icon: BarChart3, label: 'Niveau', value: formation.level },
@@ -56,6 +63,9 @@ export function FormationDetail() {
             : <div className="fdetail-cover is-empty"><GraduationCap size={40} aria-hidden="true" /></div>}
           <div className="fdetail-card-body">
             <PriceDisplay formation={formation} size="lg" showDetails />
+            {included.length > 0 && <ul className="included-list" aria-label="Inclus dans la formation">
+              {included.map(({ icon: Icon, label }) => <li key={label}><Icon size={16} aria-hidden="true" />{label}</li>)}
+            </ul>}
             {enrolled
               ? <a className="button button-primary button-block" href={`#/cours/${formation.id}`}><PlayCircle size={18} aria-hidden="true" /> Accéder à la formation</a>
               : <a className="button button-primary button-block" href={`#/paiement/${formation.id}`}>S’inscrire <ArrowRight size={18} aria-hidden="true" /></a>}

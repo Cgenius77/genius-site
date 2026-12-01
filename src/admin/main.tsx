@@ -2,9 +2,10 @@
 // never imports anything from src/admin, so no admin code ships to customers.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import '@fontsource-variable/montserrat'
-import '@fontsource-variable/nunito-sans'
+import '@fontsource-variable/plus-jakarta-sans/wght.css'
+import '@fontsource-variable/inter/wght.css'
 import '../styles.css'
+import '../design-system.css'
 import './admin.css'
 import { AuthProvider } from '../lib/auth'
 import { Admin } from './AdminApp'

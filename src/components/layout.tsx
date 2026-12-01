@@ -5,13 +5,17 @@ import { href, navLinks } from '../router'
 import type { Route } from '../router'
 import { Logo, phones, whatsapp } from './ui'
 
+// Compact sticky header: logo · navigation (desktop) · account · one primary action.
+// On phones the navigation lives in the bottom tab bar and WhatsApp in the floating button,
+// so the header only keeps the logo and the account button (no duplicated actions).
 export function Navbar({ route }: { route: Route }) {
-  return <header className="nav-wrap"><nav className="shell glass navbar" aria-label="Navigation principale">
-    <a href={href('accueil')} className="brand"><Logo /><span>GENIUS <small>AGENCY</small></span></a>
+  return <header className="nav-wrap"><nav className="shell navbar" aria-label="Navigation principale">
+    <a href={href('accueil')} className="brand" aria-label="Genius Agency HT — accueil"><Logo /><span aria-hidden="true">GENIUS <small>AGENCY</small></span></a>
     <div className="desktop-nav">{navLinks.map(([label, target]) => <a key={target} href={href(target)} aria-current={route === target ? 'page' : undefined}>{label}</a>)}</div>
-    <a className="button button-primary nav-cta" href={whatsapp()}>Réservez maintenant <ArrowUpRight size={16} aria-hidden="true" /></a>
-    <AccountButton />
-    <a className="button button-primary nav-wa" href={whatsapp()} aria-label="Contacter Genius Agency sur WhatsApp"><MessageCircle size={18} aria-hidden="true" />WhatsApp</a>
+    <div className="nav-actions">
+      <AccountButton />
+      <a className="button button-primary nav-cta" href={whatsapp()}>Nous contacter <ArrowUpRight size={16} aria-hidden="true" /></a>
+    </div>
   </nav></header>
 }
 
@@ -50,10 +54,31 @@ const socialLinks: { label: string; href: string; icon: ComponentType<{ size?: n
   { label: 'TikTok', href: 'https://www.tiktok.com/@geniusagency_ht', icon: TikTokIcon },
 ]
 
+const footerServices: [string, string][] = [
+  ['Marketing digital et boostage', '#/services'], ['Design et création digitale', '#/services'],
+  ['Recharges, USDT et paiements', '#/services'], ['Formations professionnelles', href('formations')],
+]
+const legalLinks: [string, Route][] = [['Politique de confidentialité', 'confidentialite'], ['Conditions générales', 'conditions'], ['Mentions légales', 'mentions-legales']]
+
 export function Footer() {
-  // Minimal footer: WhatsApp numbers + social buttons only.
-  return <footer className="footer"><div className="shell footer-simple">
-    <div className="footer-phones">{phones.map(([number, label]) => <a key={number} className="footer-phone" href={whatsapp(undefined, number)} aria-label={`WhatsApp ${label}`}><MessageCircle size={16} aria-hidden="true" />{label}</a>)}</div>
-    <div className="socials">{socialLinks.map(({label, href: link, icon: Icon}) => <a className="icon-button" key={label} href={link} target="_blank" rel="noopener noreferrer" aria-label={`Genius Agency sur ${label}`} title={label}><Icon size={18} /></a>)}</div>
-  </div><div className="footer-band"><div className="shell">© 2026 Genius Agency</div></div></footer>
+  const year = new Date().getFullYear()
+  return <footer className="footer">
+    <div className="shell footer-grid">
+      <div className="footer-brand">
+        <a href={href('accueil')} className="brand" aria-label="Genius Agency HT — accueil"><Logo dark={false} /><span aria-hidden="true">GENIUS <small>AGENCY</small></span></a>
+        <p>Agence digitale en Haïti : marketing digital, design, solutions de paiement et formations professionnelles.</p>
+        <div className="socials">{socialLinks.map(({ label, href: link, icon: Icon }) => <a className="icon-button" key={label} href={link} target="_blank" rel="noopener noreferrer" aria-label={`Genius Agency sur ${label}`} title={label}><Icon size={18} /></a>)}</div>
+      </div>
+      <nav aria-label="Navigation du pied de page"><h2>Navigation</h2>{navLinks.map(([label, target]) => <a key={target} href={href(target)}>{label}</a>)}<a href={href('compte')}>Mon compte</a></nav>
+      <nav aria-label="Nos services"><h2>Services</h2>{footerServices.map(([label, link]) => <a key={label} href={link}>{label}</a>)}<a href={href('affiliation')}>Programme d’affiliation</a></nav>
+      <div><h2>Contact</h2>
+        {phones.map(([number, label]) => <a key={number} className="footer-contact" href={whatsapp(undefined, number)}><MessageCircle size={15} aria-hidden="true" />{label}</a>)}
+        <p className="footer-note">Écrivez-nous sur WhatsApp</p>
+      </div>
+    </div>
+    <div className="footer-bottom"><div className="shell">
+      <span>© {year} Genius Agency HT. Tous droits réservés.</span>
+      <nav aria-label="Informations légales">{legalLinks.map(([label, target]) => <a key={target} href={href(target)}>{label}</a>)}</nav>
+    </div></div>
+  </footer>
 }

@@ -26,6 +26,11 @@ export type Formation = {
   promoPrice: number | null
   promoLabel: string       // e.g. "Offre de lancement"
   promoEnds: number | null // end date (ms since epoch), null = no end date
+  // Access conditions set per formation in the admin (shown only when true / non-empty).
+  lifetimeAccess: boolean  // accès à vie
+  certificate: boolean     // certificat délivré
+  mentoring: boolean       // suivi personnalisé
+  perks: string[]          // avantages supplémentaires
 }
 
 // The price actually charged right now (promo if active). firestore.rules applies the same logic.
@@ -50,6 +55,8 @@ export const toFormation = (id: string, d: Partial<Formation>): Formation => ({
   thumb: d.thumb ?? '', hasCover: Boolean(d.hasCover), published: Boolean(d.published), order: Number(d.order ?? 0),
   promoPrice: typeof d.promoPrice === 'number' ? d.promoPrice : null, promoLabel: d.promoLabel ?? '',
   promoEnds: toMillis((d as { promoEnds?: unknown }).promoEnds),
+  lifetimeAccess: Boolean(d.lifetimeAccess), certificate: Boolean(d.certificate), mentoring: Boolean(d.mentoring),
+  perks: Array.isArray(d.perks) ? d.perks.filter((p): p is string => typeof p === 'string') : [],
 })
 
 function toMillis(v: unknown): number | null {

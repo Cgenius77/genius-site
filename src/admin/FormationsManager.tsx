@@ -11,7 +11,7 @@ const fs = () => { if (!db) throw new Error('firebase-not-configured'); return d
 const slug = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40)
 
 type Draft = Omit<Formation, 'id'>
-const emptyDraft = (order: number): Draft => ({ title: '', short: '', description: '', learn: [], duration: '', level: '', format: '', price: null, currency: 'HTG', thumb: '', hasCover: false, published: false, order, promoPrice: null, promoLabel: '', promoEnds: null })
+const emptyDraft = (order: number): Draft => ({ title: '', short: '', description: '', learn: [], duration: '', level: '', format: '', price: null, currency: 'HTG', thumb: '', hasCover: false, published: false, order, promoPrice: null, promoLabel: '', promoEnds: null, lifetimeAccess: false, certificate: false, mentoring: false, perks: [] })
 
 function useAllFormations() {
   const [items, setItems] = useState<Formation[] | null>(null)
@@ -67,6 +67,7 @@ function FormationEditor({ formation, nextOrder, initialTab, onClose, onCreated 
 function InfoForm({ formation, nextOrder, onCreated, onDeleted }: { formation?: Formation; nextOrder: number; onCreated: (id: string) => void; onDeleted: () => void }) {
   const [draft, setDraft] = useState<Draft>(() => { if (!formation) return emptyDraft(nextOrder); const { id: _id, ...rest } = formation; return rest })
   const [learnText, setLearnText] = useState((formation?.learn ?? []).join('\n'))
+  const [perksText, setPerksText] = useState((formation?.perks ?? []).join('\n'))
   const [priceText, setPriceText] = useState(formation?.price === null || formation?.price === undefined ? '' : String(formation.price))
   const [promoText, setPromoText] = useState(formation?.promoPrice == null ? '' : String(formation.promoPrice))
   const [promoEndText, setPromoEndText] = useState(formation?.promoEnds ? new Date(formation.promoEnds).toISOString().slice(0, 10) : '')
@@ -85,7 +86,7 @@ function InfoForm({ formation, nextOrder, onCreated, onDeleted }: { formation?: 
     if (promoPrice !== null && (!Number.isFinite(promoPrice) || promoPrice < 0 || price === null || promoPrice >= price)) { setState({ kind: 'error', text: 'Le prix spécial doit être inférieur au prix normal.' }); return }
     // Firestore Timestamp so firestore.rules can compare the end date with the server time.
     const promoEnds = promoPrice !== null && promoEndText ? Timestamp.fromDate(new Date(`${promoEndText}T23:59:59`)) : null
-    const data = { ...draft, title: draft.title.trim(), short: draft.short.trim(), description: draft.description.trim(), price, learn: learnText.split('\n').map(s => s.trim()).filter(Boolean),
+    const data = { ...draft, title: draft.title.trim(), short: draft.short.trim(), description: draft.description.trim(), price, learn: learnText.split('\n').map(s => s.trim()).filter(Boolean), perks: perksText.split('\n').map(s => s.trim()).filter(Boolean).slice(0, 12),
       promoPrice, promoLabel: promoPrice === null ? '' : draft.promoLabel.trim().slice(0, 60), promoEnds }
     setState({ kind: 'busy', text: 'Enregistrement…' })
     try {
@@ -180,6 +181,16 @@ function InfoForm({ formation, nextOrder, onCreated, onDeleted }: { formation?: 
           <div className="field-control"><input id="fm-order" type="number" value={draft.order} onChange={e => set('order', Number(e.currentTarget.value) || 0)} /></div></div>
         <label className="check fm-publish"><input type="checkbox" checked={draft.published} onChange={e => set('published', e.currentTarget.checked)} />
           <span>{draft.published ? <><Eye size={15} aria-hidden="true" /> Publiée sur le site</> : <><EyeOff size={15} aria-hidden="true" /> Masquée (brouillon)</>}</span></label>
+      </GlassCard>
+
+      <GlassCard className="auth-card">
+        <h3>Conditions et avantages</h3>
+        <p className="field-hint">Cochez uniquement ce qui est réellement proposé : ces éléments s’affichent sur la fiche de la formation.</p>
+        <label className="check"><input type="checkbox" checked={draft.lifetimeAccess} onChange={e => set('lifetimeAccess', e.currentTarget.checked)} /><span>Accès à vie au contenu</span></label>
+        <label className="check"><input type="checkbox" checked={draft.certificate} onChange={e => set('certificate', e.currentTarget.checked)} /><span>Certificat délivré à la fin</span></label>
+        <label className="check"><input type="checkbox" checked={draft.mentoring} onChange={e => set('mentoring', e.currentTarget.checked)} /><span>Suivi personnalisé</span></label>
+        <div className="field"><label htmlFor="fm-perks">Avantages supplémentaires <span className="optional">(un par ligne)</span></label>
+          <textarea id="fm-perks" className="fm-textarea" rows={3} value={perksText} onChange={e => setPerksText(e.currentTarget.value)} placeholder={'Groupe WhatsApp des élèves\nModèles prêts à l’emploi'} /></div>
       </GlassCard>
 
       <GlassCard className="auth-card">
