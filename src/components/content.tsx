@@ -4,6 +4,7 @@ import { categories } from '../data/services'
 import { useFormations } from '../lib/formations'
 import { boostPlatforms } from '../data/boost'
 import { GlassCard, phones, Section, whatsapp } from './ui'
+import { socialLinks } from './layout'
 
 const steps = [
   { icon: MessageCircle, title: 'Contact WhatsApp', text: 'Présentez-nous votre projet en quelques mots.' },
@@ -58,7 +59,12 @@ export function Contact() {
     window.location.assign(whatsapp(`Bonjour Genius Agency, je vous contacte depuis le site.\nNom : ${read('name')}\nTéléphone : ${read('phone')}\nSujet : ${read('service')}\nMessage : ${read('message') || 'Non renseigné'}`))
   }
   return <Section id="contact" heading="h1" label="CONTACT" title="Parlons de votre projet." description="Écrivez-nous via le formulaire ou contactez directement notre équipe sur WhatsApp.">
-    <div className="contact-grid"><GlassCard><h3>Joindre notre équipe</h3><p>Basée en Haïti · Échanges en français et en créole</p><div className="phone-list">{phones.map(([number, label]) => <a className="button button-glass" key={number} href={whatsapp(undefined, number)}><MessageCircle size={18} aria-hidden="true" />{label}</a>)}</div></GlassCard>
+    <div className="contact-grid"><GlassCard className="contact-info">
+        <h2>Joindre notre équipe</h2><p>Échanges en français et en créole, directement sur WhatsApp.</p>
+        <div className="phone-list">{phones.map(([number, label]) => <a className="button button-glass" key={number} href={whatsapp(undefined, number)}><MessageCircle size={18} aria-hidden="true" />{label}</a>)}</div>
+        <p>Suivez-nous</p>
+        <div className="contact-socials">{socialLinks.map(({ label, href: link, icon: Icon }) => <a className="icon-button" key={label} href={link} target="_blank" rel="noopener noreferrer" aria-label={`Genius Agency sur ${label}`} title={label}><Icon size={18} /></a>)}</div>
+      </GlassCard>
       <GlassCard><form onSubmit={submit}><div className="form-row"><label>Nom complet <input name="name" autoComplete="name" maxLength={100} required onInput={event => event.currentTarget.setCustomValidity('')} /></label><label>Téléphone <input name="phone" type="tel" autoComplete="tel" maxLength={32} required onInput={event => event.currentTarget.setCustomValidity('')} /></label></div>
         <label>Sujet <select name="service" required defaultValue=""><option disabled value="">Sélectionnez un sujet</option>
           {categories.map(category => <optgroup key={category.id} label={category.title}>

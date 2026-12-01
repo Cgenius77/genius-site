@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Copy, DollarSign, GraduationCap, KeyRound, Lock, LogOut, Mail, MailWarning, Pencil, Phone, PlayCircle, PlusCircle, Receipt, ShieldCheck, UserRound, Wallet, X } from 'lucide-react'
+import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Copy, DollarSign, GraduationCap, KeyRound, LayoutDashboard, Lock, LogOut, Mail, MailWarning, Pencil, Phone, PlayCircle, PlusCircle, Receipt, ShieldCheck, UserRound, Wallet, X } from 'lucide-react'
 import { AuthLayout, Field, PasswordField, StrengthMeter } from '../components/forms'
 import { StatusBadge } from '../components/status'
 import { whatsapp } from '../components/ui'
@@ -9,9 +9,20 @@ import { authErrorMessage, signOutUser, useAuth } from '../lib/auth'
 import { changePassword, formatMoney, saveProfile, sendVerification, useWallet } from '../lib/account'
 import { formatAmount, useMyEnrollments, useMyOrders } from '../lib/store'
 import { useMyDeposits } from '../lib/payments'
-import { href } from '../router'
+import { href, routeParam } from '../router'
 
 const roleLabel = { client: 'Client', agent: 'Agent affilié' }
+
+// Client space sections: #/compte (overview), #/compte/formations, #/compte/depots…
+const dashTabs = [
+  { id: 'apercu', label: 'Aperçu', icon: LayoutDashboard },
+  { id: 'formations', label: 'Mes formations', icon: GraduationCap },
+  { id: 'depots', label: 'Mes dépôts', icon: Wallet },
+  { id: 'demandes', label: 'Mes demandes', icon: Receipt },
+  { id: 'profil', label: 'Profil et sécurité', icon: UserRound },
+] as const
+type DashTab = typeof dashTabs[number]['id']
+const currentTab = (): DashTab => dashTabs.find(t => t.id === routeParam())?.id ?? 'apercu'
 
 export function Dashboard() {
   const { user, profile, loading } = useAuth()
@@ -19,6 +30,13 @@ export function Dashboard() {
   const { orders } = useMyOrders(user?.uid)
   const enrollments = useMyEnrollments(user?.uid)
   const deposits = useMyDeposits(user?.uid)
+  const tabId = currentTab()
+  // Mobile: keep the active section visible in the horizontally scrolling menu.
+  useEffect(() => {
+    const link = document.querySelector<HTMLElement>('.dash-nav a[aria-current="page"]')
+    const nav = link?.parentElement
+    if (link && nav && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = link.offsetLeft - (nav.clientWidth - link.offsetWidth) / 2
+  }, [tabId, user])
 
   if (!firebaseReady) return <AuthLayout title="Mon compte" subtitle="Les comptes ne sont pas encore activés."><a className="button button-primary button-block" href={whatsapp()}>Écrire sur WhatsApp</a></AuthLayout>
   if (loading) return <section className="shell section dash"><p className="optional">Chargement…</p></section>
@@ -29,6 +47,7 @@ export function Dashboard() {
   const name = profile?.fullName || user.displayName || ''
   const firstName = name.split(' ')[0]
   const pending = orders?.filter(o => o.status === 'pending').length ?? 0
+  const tab = tabId
 
   return <section className="shell section dash" aria-labelledby="dash-title">
     <header className="dash-head">
@@ -38,9 +57,19 @@ export function Dashboard() {
         <h1 id="dash-title">{firstName ? `Bonjour ${firstName}` : 'Mon compte'}</h1>
         <p className="dash-sub">{profile ? roleLabel[profile.role] : 'Client'}{profile?.role === 'agent' && <BadgeCheck size={16} className="dash-badge" aria-label="Agent vérifié" />}</p>
       </div>
-      <button type="button" className="button button-ghost dash-logout" onClick={() => signOutUser()}><LogOut size={16} aria-hidden="true" /> Se déconnecter</button>
     </header>
 
+    <div className="dash-layout">
+    <nav className="dash-nav" aria-label="Espace client">
+      {dashTabs.map(({ id, label, icon: Icon }) => <a key={id} href={id === 'apercu' ? '#/compte' : `#/compte/${id}`} aria-current={tab === id ? 'page' : undefined}>
+        <Icon size={18} aria-hidden="true" /><span>{label}</span>
+        {id === 'demandes' && pending > 0 && <span className="dash-nav-count">{pending}</span>}
+      </a>)}
+      <button type="button" className="dash-nav-logout" onClick={() => signOutUser()}><LogOut size={18} aria-hidden="true" /><span>Se déconnecter</span></button>
+    </nav>
+
+    <div className="dash-content">
+    {tab === 'apercu' && <>
     {/* Deposit button, then balances */}
     <div className="dash-deposit">
       <a className="button button-primary" href="#/depot"><PlusCircle size={18} aria-hidden="true" /> Déposer de l’argent</a>
@@ -57,35 +86,41 @@ export function Dashboard() {
       <Stat icon={<Receipt size={18} aria-hidden="true" />} value={orders?.length ?? 0} label="Demandes" />
       <Stat icon={<ShieldCheck size={18} aria-hidden="true" />} value={pending} label="En vérification" />
     </div>
+    </>}
 
-    <div className="dash-grid">
+    {tab === 'profil' && <div className="dash-grid">
       <ProfileCard name={name} phone={profile?.phone ?? ''} email={user.email ?? ''} memberSince={profile?.createdAt?.toDate()} referralCode={profile?.referralCode ?? null} />
       <SecurityCard emailVerified={user.emailVerified} />
+    </div>}
 
-      <DashCard title="Mes formations" icon={<GraduationCap size={18} aria-hidden="true" />}>
+    <div className="dash-grid">
+      {(tab === 'apercu' || tab === 'formations') && <DashCard title="Mes formations" icon={<GraduationCap size={18} aria-hidden="true" />} wide={tab === 'formations'}>
         {enrollments.length
           ? <ul className="course-links">{enrollments.map(e => <li key={e.id}><a href={`#/cours/${e.formationId}`}><PlayCircle size={18} aria-hidden="true" /><span>{e.formationName}</span><small>Accéder</small></a></li>)}</ul>
           : <p className="dash-empty">Aucune formation active pour le moment.</p>}
         <a className="text-link" href={href('formations')}>Voir les formations <ArrowRight size={15} aria-hidden="true" /></a>
-      </DashCard>
+      </DashCard>}
 
-      <DashCard title="Mes dépôts" icon={<Wallet size={18} aria-hidden="true" />} action={<a className="chip" href="#/depot"><PlusCircle size={14} aria-hidden="true" /> Déposer</a>}>
+      {tab === 'depots' && <DashCard wide title="Mes dépôts" icon={<Wallet size={18} aria-hidden="true" />} action={<a className="chip" href="#/depot"><PlusCircle size={14} aria-hidden="true" /> Déposer</a>}>
         {deposits === null ? <p className="dash-empty">Chargement…</p> : deposits.length === 0 ? <p className="dash-empty">Aucun dépôt pour le moment.</p> :
-          <ul className="order-list">{deposits.slice(0, 8).map(d => <li key={d.id}>
+          <ul className="order-list">{deposits.map(d => <li key={d.id}>
             <div><strong>{formatMoney(d.amount, d.currency)}</strong><small>{d.methodName} · ID {d.reference}{d.createdAt ? ` · ${d.createdAt.toDate().toLocaleDateString('fr-FR')}` : ''}</small>
               {d.status === 'rejected' && d.rejectReason && <small className="reject-reason">{d.rejectReason}</small>}</div>
             <span className={`status status-${d.status === 'approved' ? 'paid' : d.status}`}>{d.status === 'approved' ? 'Crédité' : d.status === 'rejected' ? 'Refusé' : 'En vérification'}</span>
           </li>)}</ul>}
-      </DashCard>
+      </DashCard>}
 
-      <DashCard title="Mes demandes" icon={<Receipt size={18} aria-hidden="true" />}>
+      {(tab === 'apercu' || tab === 'demandes') && <DashCard title={tab === 'apercu' ? 'Dernières demandes' : 'Mes demandes'} wide={tab === 'demandes'} icon={<Receipt size={18} aria-hidden="true" />}
+        action={tab === 'apercu' && (orders?.length ?? 0) > 3 ? <a className="chip" href="#/compte/demandes">Tout voir</a> : undefined}>
         {orders === null ? <p className="dash-empty">Chargement…</p> : orders.length === 0 ? <p className="dash-empty">Aucune demande pour le moment.</p> :
-          <ul className="order-list">{orders.map(order => <li key={order.id}>
+          <ul className="order-list">{(tab === 'apercu' ? orders.slice(0, 3) : orders).map(order => <li key={order.id}>
             <div><strong>{order.itemName}</strong><small>N° {order.id.slice(0, 8).toUpperCase()} · {formatAmount(order.amount, order.currency)} · {order.method}{order.createdAt ? ` · ${order.createdAt.toDate().toLocaleDateString('fr-FR')}` : ''}</small>
               {order.status === 'rejected' && order.rejectReason && <small className="reject-reason">{order.rejectReason}</small>}</div>
             <StatusBadge status={order.status} />
           </li>)}</ul>}
-      </DashCard>
+      </DashCard>}
+    </div>
+    </div>
     </div>
   </section>
 }

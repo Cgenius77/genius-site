@@ -4,6 +4,7 @@ import { BoostPlans } from '../components/boost'
 import { DesignAccordion } from '../components/design'
 import { scrollToId } from '../router'
 import { CompactServices } from '../components/compact-services'
+import { FinalCta } from '../components/final-cta'
 
 export function Services() {
   return <>
@@ -18,5 +19,6 @@ export function Services() {
         : <div className="service-grid">{category.services.map(service => <ServiceCard key={service.name} service={service} category={category.short} />)}</div>}
       {category.id === 'marketing' && <BoostPlans />}
     </Section>)}</div>
+    <FinalCta id="services-cta" title="Vous ne trouvez pas votre service ?" text="Décrivez votre besoin : nous vous indiquons ce que nous pouvons faire, le prix et le délai." message="Bonjour Genius Agency, je cherche un service qui n’est pas dans la liste." />
   </>
 }

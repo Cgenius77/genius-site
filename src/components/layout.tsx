@@ -48,7 +48,7 @@ function TikTokIcon({ size = 18 }: { size?: number }) {
 }
 
 // Tracking parameters from the share links were removed; these open the profiles directly.
-const socialLinks: { label: string; href: string; icon: ComponentType<{ size?: number }> }[] = [
+export const socialLinks: { label: string; href: string; icon: ComponentType<{ size?: number }> }[] = [
   { label: 'Facebook', href: 'https://www.facebook.com/share/1Ds1YwaB2Y/', icon: Facebook },
   { label: 'Instagram', href: 'https://www.instagram.com/geniusagency_ht/', icon: Instagram },
   { label: 'TikTok', href: 'https://www.tiktok.com/@geniusagency_ht', icon: TikTokIcon },
@@ -66,7 +66,7 @@ export function Footer() {
     <div className="shell footer-grid">
       <div className="footer-brand">
         <a href={href('accueil')} className="brand" aria-label="Genius Agency HT — accueil"><Logo dark={false} /><span aria-hidden="true">GENIUS <small>AGENCY</small></span></a>
-        <p>Agence digitale en Haïti : marketing digital, design, solutions de paiement et formations professionnelles.</p>
+        <p>Marketing digital, design, solutions de paiement et formations professionnelles pour faire avancer votre projet.</p>
         <div className="socials">{socialLinks.map(({ label, href: link, icon: Icon }) => <a className="icon-button" key={label} href={link} target="_blank" rel="noopener noreferrer" aria-label={`Genius Agency sur ${label}`} title={label}><Icon size={18} /></a>)}</div>
       </div>
       <nav aria-label="Navigation du pied de page"><h2>Navigation</h2>{navLinks.map(([label, target]) => <a key={target} href={href(target)}>{label}</a>)}<a href={href('compte')}>Mon compte</a></nav>

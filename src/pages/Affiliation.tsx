@@ -2,6 +2,8 @@ import { ArrowUpRight, GraduationCap, Link2, ShoppingBag, UserPlus, Users, Walle
 import { GlassCard, Section, whatsapp } from '../components/ui'
 import { formatRate, useAffiliationSettings } from '../lib/site'
 import type { RateKey } from '../lib/site'
+import { FinalCta } from '../components/final-cta'
+import { href } from '../router'
 
 // Rates come from the admin (settings/affiliation). Empty = "Taux à venir".
 const earnings: { icon: typeof Wallet; title: string; text: string; rate: RateKey }[] = [
@@ -18,6 +20,14 @@ const steps = [
 ]
 
 const dashboard = ['Solde disponible', 'Commissions du mois', 'Clients apportés', 'Agents recrutés']
+
+// Same process as the FAQ answer "Comment devenir agent affilié ?".
+const joinSteps: [title: string, text: string][] = [
+  ['Inscription', 'Créez votre compte et déposez votre demande pour devenir agent.'],
+  ['Vérification', 'Notre équipe étudie votre profil et vous attribue un code d’agent personnel.'],
+  ['Contrat', 'Vous recevez sur WhatsApp le contrat d’agent affilié, à lire puis à accepter.'],
+  ['Activation', 'Votre badge d’agent est activé : vous pouvez commencer à recommander nos offres.'],
+]
 
 export function Affiliation() {
   const settings = useAffiliationSettings()
@@ -45,5 +55,12 @@ export function Affiliation() {
         <div className="dash-link"><Link2 size={16} aria-hidden="true" /><span>Votre lien d’agent apparaîtra ici</span></div>
       </GlassCard>
     </Section>
+
+    <Section id="devenir-agent" label="ADHÉSION" title="Devenir agent affilié" description="Votre candidature est étudiée par notre équipe avant l’activation de votre compte d’agent.">
+      <ol className="mini-steps join-steps">{joinSteps.map(([title, text], index) => <li key={title}><span>{index + 1}</span><div><strong>{title}</strong><p>{text}</p></div></li>)}</ol>
+    </Section>
+
+    <FinalCta id="affiliation-cta" title="Prêt à devenir agent ?" text="Créez votre compte puis envoyez-nous votre demande sur WhatsApp." message="Bonjour Genius Agency, je souhaite devenir agent affilié."
+      secondary={<a className="button button-glass" href={href('inscription')}><UserPlus size={18} aria-hidden="true" /> Créer mon compte</a>} />
   </>
 }

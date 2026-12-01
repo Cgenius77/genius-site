@@ -6,6 +6,7 @@ import { GlassCard, Section, whatsapp, WhatsAppButton } from '../components/ui'
 import { KeyFigures, Testimonials } from '../components/social-proof'
 import { PriceDisplay } from '../components/price'
 import { Lightbox } from '../components/lightbox'
+import { FinalCta } from '../components/final-cta'
 import { href, scrollToId } from '../router'
 import { firebaseReady } from '../lib/firebase'
 import { useFormations } from '../lib/formations'
@@ -131,15 +132,7 @@ export function Home() {
 
     <FAQ />
 
-    <section className="shell section final-cta" aria-labelledby="final-cta-titre">
-      <div className="final-cta-box">
-        <div><h2 id="final-cta-titre">Un projet en tête ? Parlons-en.</h2><p>Décrivez votre besoin sur WhatsApp : nous vous répondons avec une proposition claire.</p></div>
-        <div className="final-cta-actions">
-          <a className="button button-primary" href={whatsapp()}><MessageCircle size={18} aria-hidden="true" /> Écrire sur WhatsApp</a>
-          <a className="button button-glass" href={href('contact')}>Nous contacter</a>
-        </div>
-      </div>
-    </section>
+    <FinalCta />
   </>
 }
 
