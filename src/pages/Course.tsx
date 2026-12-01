@@ -30,7 +30,7 @@ export function Course() {
   }, [lessons])
 
   if (authLoading || loading || (user && enrolled === null)) return <section className="shell section"><p className="optional">Chargement…</p></section>
-  if (!formation) return <section className="shell section"><GlassCard><p>Formation introuvable.</p></GlassCard></section>
+  if (!formation) return <section className="shell section"><GlassCard><h1 className="checkout-title">Formation introuvable</h1><p>Cette formation n’existe pas ou n’est plus disponible.</p></GlassCard></section>
   if (!user || !enrolled) return <section className="shell section checkout">
     <GlassCard className="checkout-card done-box"><Lock size={40} className="lock-icon" aria-hidden="true" />
       <h1 className="checkout-title">Contenu réservé aux inscrits</h1>

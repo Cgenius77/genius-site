@@ -156,3 +156,21 @@ Aucune modification de la base de données, de l'authentification, des paiements
 
 Les pages légales seront créées avec une structure vide à compléter : aucun texte juridique ne sera inventé
 (raison sociale, adresse, responsable du traitement des données à fournir).
+
+---
+
+## 10. Phase 6 — Résultats des tests (1er décembre 2026)
+
+| Test | Résultat |
+|---|---|
+| TypeScript (`tsc --noEmit --noUnusedLocals`) | aucune erreur |
+| Builds site public + admin (`npm run build:all`, avec pré-rendu de l'accueil) | réussis |
+| Règles Firestore V2 (client, visiteur, admin temporaire) | 29/29 conformes |
+| Règles achat par solde / dépôts / promotions (non-régression) | 10/10, 10/10, 6/6 |
+| Formulaires et interactions (inscription, connexion, mot de passe oublié, contact, recherche et filtres, accordéons, barre mobile, pages protégées) | 16/16 |
+| Balayage 17 adresses × 6 largeurs (320, 375, 768, 1024, 1280, 1920 px) : erreurs JS, débordement, liens, images, noms accessibles, h1 | 102 pages, aucun défaut (un h1 absent pendant le chargement de /cours, corrigé pour l'état « introuvable ») |
+| Lighthouse ordinateur | 100 / 100 / 100 / 100 |
+| Lighthouse mobile | performance 84–89, accessibilité 100, bonnes pratiques 100, SEO 100 |
+
+Les tests de sécurité utilisent un compte jetable (rendu admin temporairement par le propriétaire),
+supprimé à la fin avec toutes les données de test ; aucun paiement réel, aucun réglage réel modifié.
