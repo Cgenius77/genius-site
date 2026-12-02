@@ -38,6 +38,7 @@ export function Formations() {
       <ol className="mini-steps">{steps.map((step, index) => <li key={step}><span>{index + 1}</span>{step}</li>)}</ol>
     </Section>
     <section className="shell section" aria-label="Liste des formations">
+      <h2 className="sr-only">Liste des formations</h2>
       {!loading && !error && items.length > 1 && <div className="formation-tools">
         <label className="formation-search"><span className="sr-only">Rechercher une formation</span><Search size={18} aria-hidden="true" />
           <input type="search" value={search} placeholder="Rechercher une formation" onChange={e => setSearch(e.currentTarget.value)} /></label>

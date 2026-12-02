@@ -15,10 +15,10 @@ export function KeyFigures() {
 export function Testimonials() {
   const items = useTestimonials()
   if (!items?.length) return null
-  return <Section id="temoignages" label="ILS NOUS FONT CONFIANCE" title="Ce que disent nos clients">
+  return <Section id="temoignages" tone="alt" label="ILS NOUS FONT CONFIANCE" title="Ce que disent nos clients">
     <ul className="testimonial-grid">{items.map(t => <li key={t.id} className="glass card testimonial">
       <Quote size={22} className="testimonial-mark" aria-hidden="true" />
-      {t.rating > 0 && <p className="testimonial-rating" aria-label={`Note : ${t.rating} sur 5`}>
+      {t.rating > 0 && <p className="testimonial-rating" role="img" aria-label={`Note : ${t.rating} sur 5`}>
         {Array.from({ length: 5 }, (_, i) => <Star key={i} size={15} aria-hidden="true" className={i < t.rating ? 'is-on' : ''} />)}</p>}
       <blockquote><p>{t.text}</p></blockquote>
       <p className="testimonial-author"><strong>{t.name}</strong>{t.role && <span>{t.role}</span>}</p>

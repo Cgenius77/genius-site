@@ -29,9 +29,9 @@ export function GlassCard({ children, className = '' }: { children: ReactNode; c
   }}>{children}</div>
 }
 
-export function Section({ id, label, title, description, children, heading = 'h2' }: { id: string; label?: string; title: string; description?: string; children: ReactNode; heading?: 'h1' | 'h2' }) {
+export function Section({ id, label, title, description, children, heading = 'h2', tone }: { id: string; tone?: 'alt'; label?: string; title: string; description?: string; children: ReactNode; heading?: 'h1' | 'h2' }) {
   const Heading = heading
-  return <section id={id} className={`shell section ${heading === 'h1' ? 'page-head' : ''}`} aria-labelledby={`${id}-titre`}>
+  return <section id={id} className={`shell section ${heading === 'h1' ? 'page-head' : ''} ${tone === 'alt' ? 'is-alt' : ''}`} aria-labelledby={`${id}-titre`}>
     <header className={`section-head ${heading === 'h1' ? '' : 'reveal'}`}>
       {label && <span className="eyebrow">{label}</span>}<Heading id={`${id}-titre`}>{title}</Heading>{description && <p>{description}</p>}
     </header>

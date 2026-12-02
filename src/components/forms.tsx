@@ -60,7 +60,7 @@ const perks = ['Commandez et suivez vos services', 'Accédez à vos formations',
 
 export function AuthLayout({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return <section className="auth-wrap shell" aria-labelledby="auth-title">
-    <aside className="auth-aside" aria-hidden="true">
+    <aside className="auth-aside on-dark" aria-hidden="true">
       <Logo hero />
       <p className="auth-aside-title">Votre espace Genius Agency</p>
       <ul>{perks.map(perk => <li key={perk}><Check size={16} />{perk}</li>)}</ul>

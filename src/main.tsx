@@ -30,11 +30,12 @@ const FormationDetail = page(() => import('./pages/FormationDetail'), 'Formation
 const Course = page(() => import('./pages/Course'), 'Course')
 const Deposit = page(() => import('./pages/Deposit'), 'Deposit')
 const Legal = page(() => import('./pages/Legal'), 'Legal')
+const QuotePage = page(() => import('./pages/Quote'), 'QuotePage')
 const ContactPage = page(() => import('./pages/Contact'), 'ContactPage')
 import { migrateHashUrl, scrollToId, useRoute } from './router'
 import type { CurrentRoute } from './router'
 
-const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', verification: 'Vérification de l’e-mail', depot: 'Déposer de l’argent', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales', introuvable: 'Page introuvable' }
+const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', devis: 'Demande de devis', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', verification: 'Vérification de l’e-mail', depot: 'Déposer de l’argent', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales', introuvable: 'Page introuvable' }
 
 // Per-page description (search results, link previews).
 const descriptions: Partial<Record<CurrentRoute, string>> = {
@@ -44,6 +45,7 @@ const descriptions: Partial<Record<CurrentRoute, string>> = {
   affiliation: 'Devenez agent affilié Genius Agency HT et touchez des commissions sur les services, les formations et les nouveaux agents.',
   contact: 'Contactez Genius Agency HT sur WhatsApp : +509 3943 1714 ou +509 4372 2419. Échanges en français et en créole.',
 }
+descriptions.devis = 'Demandez un devis à Genius Agency HT : site internet, marketing digital, identité visuelle et design. Réponse sur WhatsApp.'
 const SITE = 'https://genius-agency-dd98a.web.app'
 // Pages that must not appear in search results (private or transactional).
 const noindex = new Set<CurrentRoute>(['inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'cours', 'verification', 'depot', 'introuvable'])
@@ -67,7 +69,7 @@ function App() {
   const route = useRoute()
   useEffect(() => {
     document.title = route === 'accueil' ? 'Genius Agency HT | Marketing, design, formations et paiements' : `${titles[route]} | Genius Agency HT`
-    const url = SITE + (window.location.pathname === '/' ? '/' : window.location.pathname.replace(/\/+$/, ''))
+    const url = SITE + (window.location.pathname === '/' ? '/' : route === 'services' ? '/services' : window.location.pathname.replace(/\/+$/, ''))
     setMeta('link[rel="canonical"]', 'href', url)
     setMeta('meta[property="og:url"]', 'content', url)
     setMeta('meta[property="og:title"]', 'content', document.title)
@@ -83,6 +85,7 @@ function App() {
       {route === 'formations' && <Formations />}
       {route === 'affiliation' && <Affiliation />}
       {route === 'contact' && <ContactPage />}
+      {route === 'devis' && <QuotePage />}
       {route === 'introuvable' && <NotFound />}
       {route === 'inscription' && <SignUp />}
       {route === 'connexion' && <SignIn />}

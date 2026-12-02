@@ -8,7 +8,7 @@ import { join } from 'node:path'
 const base = process.argv[2] ?? 'http://localhost:4173'
 const edge = process.env.CHROME_PATH ?? ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => existsSync(p))
 const port = 9850 + Math.floor(Math.random() * 100)
-const proc = spawn(edge, ['--headless=new', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'forms-'))}`, 'about:blank'], { stdio: 'ignore' })
+const proc = spawn(edge, ['--headless=new', '--inprivate', '--incognito', '--disable-sync', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'forms-'))}`, 'about:blank'], { stdio: 'ignore' })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 
 try {
@@ -55,7 +55,9 @@ try {
   check('Contact : liste des sujets remplie', subjects > 10, `${subjects} sujets`)
 
   await go('/formations', 4500)
+  for (let i = 0; i < 30 && !(await ev(`document.querySelectorAll('.formation-card').length`)); i++) await sleep(500) // Firestore can be slow
   const total = await ev(`document.querySelectorAll('.formation-card').length`)
+  check('Formations : liste chargée', total > 0, `${total} formations`)
   await ev(fill('.formation-search input', 'zzzzqqq')); await sleep(400)
   const none = await ev(`document.body.innerText.includes('Aucune formation ne correspond')`)
   check('Formations : recherche sans résultat', none, `${total} formations au départ`)
@@ -86,6 +88,31 @@ try {
   check('Mon compte sans session : propose la connexion', await ev(`document.body.innerText.includes('Se connecter') && document.body.innerText.includes('Créer un compte')`))
   await go('/depot', 3500)
   check('Dépôt sans session : demande la connexion', await ev(`document.body.innerText.includes('Se connecter')`))
+
+  // Quote form: validation, then the WhatsApp request (wa.me is blocked, nothing leaves the computer).
+  await send('Network.enable'); await send('Network.setBlockedURLs', { urls: ['*wa.me*', '*whatsapp.com*'] })
+  let opened = ''
+  ws.addEventListener('message', e => { const m = JSON.parse(e.data); if (m.method === 'Network.requestWillBeSent' && m.params.request.url.includes('wa.me')) opened = m.params.request.url })
+  const put = (name, value, proto = 'HTMLInputElement') => `(() => { const el = document.querySelector('#devis-form [name=${name}]'); Object.getOwnPropertyDescriptor(${proto}.prototype, 'value').set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event('input', { bubbles: true })) })()`
+  for (const path of ['/', '/devis']) {
+    await go(path, 4000); opened = ''
+    const send1 = `document.querySelector('#devis-form button[type=submit]').click()`
+    await ev(send1); await sleep(300)
+    check(`Devis (${path}) vide : refusé`, (await ev(`document.querySelector('#devis-form .form-error')?.textContent ?? ''`)).includes('nom'))
+    await ev(put('name', 'Jean Test')); await ev(put('email', 'pas-un-email')); await ev(put('phone', '+509 3700 0000'))
+    await ev(put('service', 'Création de site internet', 'HTMLSelectElement')); await ev(put('message', 'Un site vitrine de test.', 'HTMLTextAreaElement'))
+    await ev(send1); await sleep(300)
+    check(`Devis (${path}) e-mail invalide : refusé`, (await ev(`document.querySelector('#devis-form .form-error')?.textContent ?? ''`)).includes('e-mail') && !opened)
+    await ev(put('email', 'jean@example.com')); await ev(send1); await sleep(1500)
+    const text = decodeURIComponent(opened.split('text=')[1] ?? '')
+    check(`Devis (${path}) valide : demande WhatsApp complète`, ['devis', 'Jean Test', 'jean@example.com', '+509 3700 0000', 'Création de site internet', 'Un site vitrine'].every(t => text.includes(t)))
+  }
+  await send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 900, deviceScaleFactor: 1, mobile: false })
+  await go('/affiliation', 3000)
+  await ev(`document.querySelector('.nav-services button').click()`); await sleep(300)
+  check('Menu Services : 4 catégories', (await ev(`document.querySelectorAll('.services-menu a').length`)) === 4)
+  await ev(`document.querySelector('.services-menu a[href="/services/marketing"]').click()`); await sleep(3000)
+  check('Menu Services : ouvre la bonne catégorie', await ev(`location.pathname === '/services/marketing' && !document.querySelector('.services-menu') && Math.abs(document.getElementById('marketing').getBoundingClientRect().top) < 200`))
 
   console.log(results.join('\n'))
   console.log(errors.length ? 'Erreurs JS : ' + errors.join(' | ') : 'Aucune erreur JavaScript')

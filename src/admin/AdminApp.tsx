@@ -102,7 +102,7 @@ export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen
   const current = sections.find(x => x.id === tab) ?? sections[0]
   const CurrentIcon = current.icon
   return <div className={'admin-app' + (menuOpen ? ' is-menu-open' : '')}>
-    <header className="admin-bar">
+    <header className="admin-bar on-dark">
       <button type="button" className="icon-button admin-menu-toggle" aria-label={menuOpen ? 'Fermer le menu' : 'Ouvrir le menu'} aria-expanded={menuOpen} aria-controls="admin-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button>
       <div className="admin-bar-brand"><Logo /><span>Administration</span></div>
       <div className="admin-bar-actions">
@@ -111,7 +111,7 @@ export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen
       </div>
     </header>
     <div className="admin-layout">
-      <nav id="admin-nav" className="admin-nav" aria-label="Menu de l’administration">
+      <nav id="admin-nav" className="admin-nav on-dark" aria-label="Menu de l’administration">
         {sections.map(({ id, label, icon: Icon, badge }) => { const count = badge ? counts[badge] : 0; return <button key={id} type="button" className="admin-nav-item" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
           <Icon size={18} aria-hidden="true" /><span>{label}</span>{count > 0 && <span className="admin-nav-badge" aria-label={count + ' en attente'}>{count}</span>}
         </button> })}

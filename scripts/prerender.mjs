@@ -28,7 +28,7 @@ if (!html.includes(MARK)) { console.warn('[prerender] already prerendered or roo
 const server = await preview({ preview: { port: 4199, strictPort: true, open: false }, logLevel: 'silent' })
 const port = 9700 + Math.floor(Math.random() * 200)
 const profile = mkdtempSync(join(tmpdir(), 'prerender-'))
-const proc = spawn(browser, ['--headless=new', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' })
+const proc = spawn(browser, ['--headless=new', '--inprivate', '--incognito', '--disable-sync', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore' })
 
 let markup = ''
 try {

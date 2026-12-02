@@ -24,7 +24,8 @@ if (mode === 'ui' || mode === 'all') {
   const server = await preview({ preview: { port: 4198, strictPort: true, open: false }, logLevel: 'silent' })
   const base = 'http://localhost:4198'
   results.push(await run('tests/ui/forms.mjs', [base]))
-  results.push(await run('tests/ui/pages.mjs', [base]))
+  // A fresh browser per width: one very long headless session can freeze.
+  for (const width of ['320', '375', '768', '1024', '1280', '1920']) results.push(await run('tests/ui/pages.mjs', [base, width]))
   await server.close()
 }
 console.log('\n=== Résumé')

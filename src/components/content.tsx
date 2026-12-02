@@ -1,18 +1,12 @@
-import { ChevronDown, ClipboardList, MessageCircle, PackageCheck, Sparkles } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { Section } from './ui'
 
-const steps = [
-  { icon: MessageCircle, title: 'Contact WhatsApp', text: 'Présentez-nous votre projet en quelques mots.' },
-  { icon: ClipboardList, title: 'Analyse de vos besoins', text: 'Nous précisons les objectifs, le budget et les délais.' },
-  { icon: Sparkles, title: 'Réalisation', text: 'Nous réalisons le travail convenu et vous informons de son avancement.' },
-  { icon: PackageCheck, title: 'Livraison et suivi', text: 'Recevez vos livrables et faites le point avec notre équipe.' },
+export const processSteps = [
+  { title: 'Contact WhatsApp', text: 'Présentez-nous votre projet en quelques mots.' },
+  { title: 'Analyse de vos besoins', text: 'Nous précisons les objectifs, le budget et les délais.' },
+  { title: 'Réalisation', text: 'Nous réalisons le travail convenu et vous informons de son avancement.' },
+  { title: 'Livraison et suivi', text: 'Recevez vos livrables et faites le point avec notre équipe.' },
 ]
-
-export function About() {
-  return <Section id="processus" label="EN 4 ÉTAPES" title="Notre processus">
-    <ol className="timeline">{steps.map(({icon: Icon, title, text}, index) => <li key={title}><span className="step-number">0{index + 1}</span><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></li>)}</ol>
-  </Section>
-}
 
 type Answer = string | { intro: string; steps: [title: string, text: string][] }
 const questions: [question: string, answer: Answer][] = [
@@ -31,7 +25,7 @@ const questions: [question: string, answer: Answer][] = [
 ]
 
 export function FAQ() {
-  return <Section id="faq" label="QUESTIONS FRÉQUENTES" title="Vos questions, nos réponses">
+  return <Section id="faq" tone="alt" label="QUESTIONS FRÉQUENTES" title="Vos questions, nos réponses">
     <div className="faq-list">{questions.map(([question, answer]) => <details name="faq" className="glass" key={question}><summary>{question}<ChevronDown aria-hidden="true" size={19} /></summary>
       {typeof answer === 'string' ? <p>{answer}</p> : <div className="faq-steps"><p>{answer.intro}</p>
         <ol>{answer.steps.map(([title, text]) => <li key={title}><strong>{title}</strong> : {text}</li>)}</ol></div>}

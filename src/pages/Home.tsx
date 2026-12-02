@@ -1,10 +1,11 @@
 import { lazy, Suspense } from 'react'
-import { ArrowRight, ArrowUpRight, BadgeCheck, CreditCard, GraduationCap, HandCoins, LayoutDashboard, LogIn, Megaphone, MessageCircle, PackageSearch, Palette, PenTool, Smartphone, UserPlus, Wallet, Zap } from 'lucide-react'
+import { ArrowRight, ArrowLeftRight, BadgeCheck, Check, CreditCard, Gift, GraduationCap, HandCoins, LayoutDashboard, LogIn, Megaphone, MessageCircle, PackageSearch, Palette, PenTool, Smartphone, UserPlus, Wallet, Zap } from 'lucide-react'
 import { useAuth } from '../lib/session'
-import { About, FAQ } from '../components/content'
-import { GlassCard, Section, whatsapp, WhatsAppButton } from '../components/ui'
+import { FAQ, processSteps } from '../components/content'
+import { GlassCard, Section, whatsapp } from '../components/ui'
 import { FinalCta } from '../components/final-cta'
-import { href, scrollToId } from '../router'
+import { QuoteForm } from '../components/quote-form'
+import { href } from '../router'
 import { firebaseReady } from '../lib/firebase-config'
 import { formatHTG } from '../data/boost'
 import { boostFrom, useBoostPlatforms } from '../lib/boost'
@@ -17,7 +18,6 @@ const Testimonials = lazy(() => dynamic().then(m => ({ default: m.Testimonials }
 const FeaturedFormations = lazy(() => dynamic().then(m => ({ default: m.FeaturedFormations })))
 const RecentWork = lazy(() => dynamic().then(m => ({ default: m.RecentWork })))
 
-
 const advantages = [
   { icon: MessageCircle, title: 'Commande sur WhatsApp', text: 'Un échange direct avec notre équipe, sans détour.' },
   { icon: CreditCard, title: 'Paiements locaux', text: 'MonCash, NatCash, USDT et PayPal.' },
@@ -25,19 +25,33 @@ const advantages = [
   { icon: Zap, title: 'Accès immédiat', text: 'Une formation payée par solde s’ouvre tout de suite.' },
 ]
 
+type Categories = ReturnType<typeof useServiceCategories>
 const domainIcons: Record<string, typeof Wallet> = { paiements: Wallet, marketing: Megaphone, design: Palette }
-const domainsOf = (categories: ReturnType<typeof useServiceCategories>) => [
-  ...categories.map(c => ({ key: c.id, icon: domainIcons[c.id] ?? Wallet, title: c.title, text: c.description, items: c.services.slice(0, 3).map(s => s.name), link: href('services'), cta: 'Voir les services' })),
+const domainsOf = (categories: Categories) => [
+  ...categories.map(c => ({ key: c.id, icon: domainIcons[c.id] ?? Wallet, title: c.title, text: c.description, items: c.services.slice(0, 3).map(s => s.name), link: href('services', c.id), cta: 'Voir les services' })),
   { key: 'formations', icon: GraduationCap, title: 'Formations', text: 'Des formations pratiques à suivre depuis votre compte, à votre rythme.', items: ['Cours vidéo et ressources', 'Paiement par solde ou mobile', 'Accès depuis votre espace'], link: href('formations'), cta: 'Voir les formations' },
 ]
 
-// Starting prices come from the boost grid (admin or built-in): no invented figure.
-const featuredOf = (facebookFrom: number | null, tiktokFrom: number | null) => [
-  { icon: Megaphone, name: 'Boostage Facebook', price: facebookFrom ? `Dès ${formatHTG(facebookFrom)} / 24 h` : 'Prix sur demande', link: href('services') },
-  { icon: Megaphone, name: 'Boostage TikTok', price: tiktokFrom ? `Dès ${formatHTG(tiktokFrom)} / jour` : 'Prix sur demande', link: href('services') },
-  { icon: Smartphone, name: 'Recharge Meru', price: 'Taux confirmé sur WhatsApp', link: whatsapp('Bonjour Genius Agency, je souhaite une recharge Meru.') },
-  { icon: PenTool, name: 'Création de logo', price: 'Sur devis', link: whatsapp('Bonjour Genius Agency, je souhaite un devis pour la création de mon logo.') },
-]
+// Popular services. Boost prices come from the boost grid and the other prices from the services
+// catalogue (admin or built-in); a service removed from the catalogue disappears here too.
+const order = (name: string) => whatsapp(`Bonjour Genius Agency, je souhaite commander « ${name} ». Pouvez-vous me préciser le prix et les modalités ?`)
+const popularOf = (categories: Categories, facebook: number | null, tiktok: number | null) => {
+  const catalogue = new Map(categories.flatMap(c => c.services).map(s => [s.name, s]))
+  const boosts = [
+    { icon: Megaphone, name: 'Boostage Facebook', text: 'Des plans de 24 heures, 7 jours ou 30 jours selon votre objectif.', price: facebook ? `Dès ${formatHTG(facebook)} / 24 h` : 'Prix sur demande', link: href('services', 'marketing'), cta: 'Voir les plans', custom: false },
+    { icon: Megaphone, name: 'Boostage TikTok', text: 'Choisissez le nombre de jours, le prix est calculé automatiquement.', price: tiktok ? `Dès ${formatHTG(tiktok)} / jour` : 'Prix sur demande', link: href('services', 'marketing'), cta: 'Voir les plans', custom: false },
+  ]
+  const named = [
+    { icon: Smartphone, name: 'Recharge Meru', fallback: 'Taux confirmé sur WhatsApp', custom: false },
+    { icon: ArrowLeftRight, name: 'Achat et vente d’USDT', fallback: 'Taux du jour sur WhatsApp', custom: false },
+    { icon: PenTool, name: 'Création de logo', fallback: 'Sur devis', custom: true },
+    { icon: Gift, name: 'Cartes cadeaux (gift cards)', fallback: 'Prix sur demande', custom: false },
+  ].flatMap(({ icon, name, fallback, custom }) => {
+    const service = catalogue.get(name)
+    return service ? [{ icon, name, text: service.description, price: service.price || fallback, custom, link: custom ? href('devis') : order(name), cta: custom ? 'Obtenir un devis' : 'Commander' }] : []
+  })
+  return [...boosts, ...named]
+}
 
 const accountPerks = [
   { icon: PackageSearch, text: 'Suivez vos commandes et vos paiements' },
@@ -48,65 +62,104 @@ const accountPerks = [
 
 export function Home() {
   const from = boostFrom(useBoostPlatforms())
-  const featured = featuredOf(from.facebook, from.tiktok)
-  const domains = domainsOf(useServiceCategories())
+  const categories = useServiceCategories()
   const { user, profile, loading } = useAuth()
   const firstName = (profile?.fullName || user?.displayName || '').split(' ')[0]
   return <>
-    <section className="hero shell" aria-labelledby="titre-principal">
-      <div className="hero-copy">
-        <h1 id="titre-principal">Propulsez votre business <em>dans le digital</em></h1>
-        <p>Recharges et paiements, marketing, design et formations : Genius Agency réunit tout ce qu’il faut pour faire avancer votre projet.</p>
-        <div className="hero-actions">
-          {!firebaseReady
-            ? <><button type="button" className="button button-primary" onClick={() => scrollToId('compte')}>Créer mon compte <UserPlus size={18} aria-hidden="true" /></button><WhatsAppButton>Écrire sur WhatsApp</WhatsAppButton></>
-            : loading ? <span className="hero-actions-placeholder" aria-hidden="true" />
-            : user
-              ? <><a className="button button-primary" href={href('compte')}><LayoutDashboard size={18} aria-hidden="true" /> Mon compte</a><a className="button button-glass" href={href('services')}>Voir les services <ArrowRight size={18} aria-hidden="true" /></a></>
-              : <><a className="button button-primary" href={href('inscription')}>Créer mon compte <UserPlus size={18} aria-hidden="true" /></a>
-                  <a className="button button-glass" href={href('services')}>Voir les services <ArrowRight size={18} aria-hidden="true" /></a></>}
+    <section className="hero on-dark" aria-labelledby="titre-principal">
+      <div className="shell hero-grid">
+        <div className="hero-copy">
+          <p className="eyebrow">Partenaire digital en Haïti</p>
+          <h1 id="titre-principal">Propulsez votre business <em>dans le digital</em></h1>
+          <p className="hero-lead">Genius Agency HT accompagne les entrepreneurs, les entreprises et les particuliers en Haïti : sites internet, marketing digital, conception graphique, formations et solutions de paiement.</p>
+          <ul className="hero-points">
+            {from.facebook && <li><Check size={18} aria-hidden="true" /><span>Boostage Facebook dès <strong>{formatHTG(from.facebook)}</strong> / 24 h</span></li>}
+            <li><Check size={18} aria-hidden="true" />Logo, branding et supports imprimés</li>
+            <li><Check size={18} aria-hidden="true" />Recharges Meru, USDT et cartes cadeaux</li>
+            <li><Check size={18} aria-hidden="true" />Formations en ligne depuis votre compte</li>
+          </ul>
+          <div className="hero-actions">
+            <a className="button button-glass" href={href('services')}>Voir les services <ArrowRight size={18} aria-hidden="true" /></a>
+            {firebaseReady && <a className={`hero-account ${loading ? 'is-pending' : ''}`} href={href(user ? 'compte' : 'inscription')}>{user ? 'Accéder à mon compte' : 'Créer mon compte'}</a>}
+          </div>
         </div>
-        {!user && firebaseReady && <p className={`hero-login ${loading ? "is-pending" : ""}`} aria-hidden={loading || undefined}>Déjà client ? <a href={href('connexion')}><LogIn size={15} aria-hidden="true" /> Se connecter</a></p>}
+        <QuoteForm />
       </div>
-      <HeroVisual facebookFrom={from.facebook} />
     </section>
 
-    <section className="shell advantages" aria-label="Nos engagements">
-      <ul className="advantage-grid">{advantages.map(({ icon: Icon, title, text }) => <li key={title}><span className="tile-icon"><Icon aria-hidden="true" /></span><div><strong>{title}</strong><p>{text}</p></div></li>)}</ul>
+    <section className="trust-strip" aria-label="Moyens de paiement et commande">
+      <div className="shell">
+        <p>Paiements acceptés</p>
+        <ul><li>MonCash</li><li>NatCash</li><li>USDT (TRC20)</li><li>PayPal</li><li>Solde HTG / USD</li></ul>
+        <p className="trust-wa"><MessageCircle size={17} aria-hidden="true" /> Commande et suivi sur WhatsApp</p>
+      </div>
     </section>
 
     <Suspense fallback={null}><KeyFigures /></Suspense>
 
-    <Section id="domaines" label="NOS DOMAINES" title="Tout pour avancer, au même endroit" description="Quatre domaines complémentaires pour lancer, faire connaître et développer votre activité.">
-      <div className="domain-grid">{domains.map(({ key, icon: Icon, title, text, items, link, cta }) => <GlassCard key={key} className="domain-card">
+    <Section id="domaines" label="Domaines d’expertise" title="Tout pour lancer, faire connaître et développer votre activité" description="Quatre pôles complémentaires, une seule équipe pour vous accompagner.">
+      <div className="domain-grid">{domainsOf(categories).map(({ key, icon: Icon, title, text, items, link, cta }) => <GlassCard key={key} className="domain-card">
         <span className="tile-icon"><Icon aria-hidden="true" /></span>
         <h3>{title}</h3><p>{text}</p>
         <ul className="domain-items">{items.map(i => <li key={i}>{i}</li>)}</ul>
-        <a className="text-link" href={link}>{cta} <ArrowRight size={16} aria-hidden="true" /></a>
+        <a className="text-link" href={link} aria-label={`${cta} : ${title}`}>{cta} <ArrowRight size={16} aria-hidden="true" /></a>
       </GlassCard>)}</div>
     </Section>
 
-    <Section id="a-la-une" label="À LA UNE" title="Services les plus demandés" description="Les prix indiqués sont nos tarifs de départ ; le détail est confirmé avant chaque commande.">
-      <ul className="featured-list">{featured.map(({ icon: Icon, name, price, link }) => <li key={name}>
-        <a href={link} className="featured-item"><span className="acc-service-icon"><Icon size={18} aria-hidden="true" /></span>
-          <span className="featured-text"><strong>{name}</strong><small>{price}</small></span><ArrowUpRight size={18} aria-hidden="true" className="featured-arrow" /></a>
-      </li>)}</ul>
+    <Section id="a-la-une" tone="alt" label="Services populaires" title="Commandez en quelques minutes" description="Les prix indiqués sont nos tarifs de départ ; le détail est confirmé avant chaque commande.">
+      <div className="popular-grid">{popularOf(categories, from.facebook, from.tiktok).map(({ icon: Icon, name, text, price, link, cta, custom }) => <GlassCard key={name} className="popular-card">
+        <span className="tile-icon"><Icon aria-hidden="true" /></span>
+        <h3>{name}</h3><p>{text}</p>
+        <div className="popular-foot"><strong>{price}</strong><a className={`button ${custom ? 'button-glass' : 'button-primary'}`} href={link} aria-label={`${cta} : ${name}`}>{cta}</a></div>
+      </GlassCard>)}</div>
+      <p className="section-more"><a className="text-link" href={href('services')}>Tous les services <ArrowRight size={16} aria-hidden="true" /></a></p>
     </Section>
 
-    <Suspense fallback={null}><FeaturedFormations /><RecentWork /></Suspense>
-    <About />
-    <Suspense fallback={null}><Testimonials /></Suspense>
+    <Suspense fallback={null}><FeaturedFormations /></Suspense>
 
-    <Section id="affiliation-home" label="AFFILIATION" title="Recommandez-nous, touchez des commissions" description="Devenez agent Genius Agency : partagez votre lien, vos clients commandent, vous êtes récompensé.">
-      <GlassCard className="cta-card">
-        <ul className="domain-items cta-points">
-          <li>Commission sur les services</li><li>Commission sur les formations</li><li>Commission sur les nouveaux agents</li>
-        </ul>
-        <a className="button button-primary" href={href('affiliation')}><HandCoins size={18} aria-hidden="true" /> Découvrir le programme</a>
-      </GlassCard>
+    <section id="pourquoi" className="shell section is-alt" aria-labelledby="pourquoi-titre">
+      <div className="why-grid">
+        <div>
+          <span className="eyebrow">Pourquoi choisir Genius Agency HT ?</span>
+          <h2 id="pourquoi-titre">Simple à commander, clair à payer, suivi de bout en bout</h2>
+          <ul className="why-list">{advantages.map(({ icon: Icon, title, text }) => <li key={title}><span className="tile-icon"><Icon aria-hidden="true" /></span><div><strong>{title}</strong><p>{text}</p></div></li>)}</ul>
+        </div>
+        <div className="glass process-card">
+          <h3>Notre processus</h3>
+          <ol>{processSteps.map(({ title, text }, i) => <li key={title}><span aria-hidden="true">0{i + 1}</span><div><strong>{title}</strong><p>{text}</p></div></li>)}</ol>
+        </div>
+      </div>
+    </section>
+
+    <Section id="portfolio" label="Portfolio" title="Réalisations">
+      <article className="case">
+        <div className="case-visual" aria-hidden="true">
+          <img className="case-desktop" src="/visuels/site-desktop.webp" alt="" width={960} height={600} loading="lazy" decoding="async" />
+          <img className="case-mobile" src="/visuels/site-mobile.webp" alt="" width={300} height={633} loading="lazy" decoding="async" />
+        </div>
+        <div>
+          <span className="eyebrow">Site web et espace client</span>
+          <h3>Genius Agency HT</h3>
+          <p>Notre propre plateforme : catalogue de services, formations en ligne, espace client et administration, conçue d’abord pour le mobile.</p>
+          <a className="text-link" href={href('devis')}>Demander un projet similaire <ArrowRight size={16} aria-hidden="true" /></a>
+        </div>
+      </article>
     </Section>
+    <Suspense fallback={null}><RecentWork /><Testimonials /></Suspense>
 
-    {user ? <Section id="compte" label="VOTRE ESPACE" title={firstName ? `Bon retour, ${firstName}` : 'Bon retour'} description="Retrouvez votre solde, vos formations et vos demandes dans votre espace.">
+    <section id="affiliation-home" className="shell section is-deep on-dark" aria-labelledby="affiliation-home-titre">
+      <div className="aff-grid">
+        <div>
+          <span className="eyebrow">Programme d’affiliation</span>
+          <h2 id="affiliation-home-titre">Recommandez-nous, touchez des commissions</h2>
+          <p>Partagez votre lien d’agent, vos clients commandent, vous êtes récompensé.</p>
+          <a className="button button-primary" href={href('affiliation')}><HandCoins size={18} aria-hidden="true" /> Découvrir le programme</a>
+        </div>
+        <ul><li>Commission sur les services</li><li>Commission sur les formations</li><li>Commission sur les nouveaux agents</li></ul>
+      </div>
+    </section>
+
+    {user ? <Section id="compte" label="Votre espace" title={firstName ? `Bon retour, ${firstName}` : 'Bon retour'} description="Retrouvez votre solde, vos formations et vos demandes dans votre espace.">
       <GlassCard className="account-card">
         <ul className="perk-list">{accountPerks.slice(0, 3).map(({ icon: Icon, text }) => <li key={text}><span className="tile-icon"><Icon aria-hidden="true" /></span>{text}</li>)}</ul>
         <div className="account-actions">
@@ -115,7 +168,7 @@ export function Home() {
           <a className="text-link" href="/compte/avis">Donner mon avis sur Genius Agency</a>
         </div>
       </GlassCard>
-    </Section> : <Section id="compte" label="VOTRE ESPACE" title="Créez votre compte Genius Agency" description="Un seul compte pour commander, suivre vos formations et gérer vos commissions d’agent.">
+    </Section> : <Section id="compte" label="Votre espace" title="Créez votre compte Genius Agency" description="Un seul compte pour commander, suivre vos formations et gérer vos commissions d’agent.">
       <GlassCard className="account-card">
         <ul className="perk-list">{accountPerks.map(({ icon: Icon, text }) => <li key={text}><span className="tile-icon"><Icon aria-hidden="true" /></span>{text}</li>)}</ul>
         {firebaseReady
@@ -127,31 +180,12 @@ export function Home() {
           : <div className="account-actions">
               <span className="soon-badge">Ouverture des comptes très bientôt</span>
               <p>En attendant, notre équipe vous accompagne directement sur WhatsApp.</p>
-              <a className="button button-primary" href={whatsapp('Bonjour Genius Agency, je souhaite créer mon compte et être informé(e) de l’ouverture.')}>Être prévenu sur WhatsApp <ArrowUpRight size={18} aria-hidden="true" /></a>
+              <a className="button button-primary" href={whatsapp('Bonjour Genius Agency, je souhaite créer mon compte et être informé(e) de l’ouverture.')}>Être prévenu sur WhatsApp</a>
             </div>}
       </GlassCard>
     </Section>}
 
     <FAQ />
-
     <FinalCta />
   </>
-}
-
-// Digital visual of the client space (decorative): real services, real starting prices, real payment methods.
-function HeroVisual({ facebookFrom }: { facebookFrom: number | null }) {
-  const rows = [
-    { icon: Smartphone, label: 'Recharge Meru', meta: 'Sur WhatsApp' },
-    { icon: Megaphone, label: 'Boostage Facebook · TikTok', meta: facebookFrom ? `Dès ${formatHTG(facebookFrom)}` : 'Sur devis' },
-    { icon: PenTool, label: 'Logo et branding', meta: 'Sur devis' },
-    { icon: GraduationCap, label: 'Formations en ligne', meta: 'Accès depuis votre compte' },
-  ]
-  return <div className="hero-visual" aria-hidden="true">
-    <div className="hv-card hv-main">
-      <div className="hv-head"><span className="hv-dots"><i /><i /><i /></span><span>Espace client · Genius Agency</span></div>
-      <div className="hv-balance"><small>Solde du compte</small><div><span>HTG</span><span>USD</span></div></div>
-      <ul className="hv-list">{rows.map(({ icon: Icon, label, meta }) => <li key={label}><span className="hv-icon"><Icon size={16} /></span><span className="hv-label">{label}</span><span className="hv-meta">{meta}</span></li>)}</ul>
-    </div>
-    <div className="hv-card hv-pay"><small>Paiements acceptés</small><div className="hv-chips"><span>MonCash</span><span>NatCash</span><span>USDT</span><span>PayPal</span></div></div>
-  </div>
 }

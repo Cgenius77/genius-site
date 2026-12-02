@@ -34,9 +34,10 @@ function OnRequest({ name }: { name: string }) {
 
 function OptionRow({ option, total, message }: { option: BoostOption; total: number; message: string }) {
   return <li>
-    <a href={whatsapp(message)} aria-label={`Commander ${option.views} vues pour ${formatHTG(total)}`}>
+    <a href={whatsapp(message)}>
       <span className="boost-views"><Eye size={15} aria-hidden="true" />{option.views} <small>vues</small></span>
       <span className="boost-price">{formatHTG(total)}</span>
+      <span className="sr-only"> : commander sur WhatsApp</span>
       <ArrowUpRight size={15} className="boost-go" aria-hidden="true" />
     </a>
   </li>

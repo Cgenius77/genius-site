@@ -28,7 +28,7 @@ export function RecentWork() {
   const items = useRecentWork(8)
   const [viewing, setViewing] = useState<number | null>(null)
   if (!items?.length) return null
-  return <Section id="realisations" label="RÉALISATIONS" title="Quelques travaux récents" description="Logos, supports imprimés, visuels publicitaires et créations digitales.">
+  return <Section id="realisations" label="Galerie" title="Quelques travaux récents" description="Logos, supports imprimés, visuels publicitaires et créations digitales.">
     <div className="gallery-grid work-grid">{items.map((item, i) => <button key={item.id} type="button" className="gallery-thumb" onClick={() => setViewing(i)} aria-label={`Agrandir : ${item.caption || `réalisation ${i + 1}`}`}>
       <img src={item.thumb} alt={item.caption || 'Réalisation Genius Agency'} loading="lazy" decoding="async" />
       <span className="gallery-zoom" aria-hidden="true"><Maximize2 size={16} /></span>

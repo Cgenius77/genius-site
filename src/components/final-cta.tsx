@@ -4,15 +4,15 @@ import { whatsapp } from './ui'
 import { href } from '../router'
 
 // Closing call to action shared by the home page and the secondary pages.
-export function FinalCta({ id = 'final-cta', title = 'Un projet en tête ? Parlons-en.', text = 'Décrivez votre besoin sur WhatsApp : nous vous répondons avec une proposition claire.', message, secondary }: {
+export function FinalCta({ id = 'final-cta', title = 'Un projet en tête ?', text = 'Décrivez votre besoin sur WhatsApp : nous vous répondons avec une proposition claire.', message, secondary }: {
   id?: string; title?: string; text?: string; message?: string; secondary?: ReactNode
 }) {
   return <section className="shell section final-cta" aria-labelledby={`${id}-titre`}>
-    <div className="final-cta-box">
+    <div className="final-cta-box on-dark">
       <div><h2 id={`${id}-titre`}>{title}</h2><p>{text}</p></div>
       <div className="final-cta-actions">
         <a className="button button-primary" href={whatsapp(message)}><MessageCircle size={18} aria-hidden="true" /> Écrire sur WhatsApp</a>
-        {secondary ?? <a className="button button-glass" href={href('contact')}>Nous contacter</a>}
+        {secondary ?? <a className="button button-glass" href={href('devis')}>Demander un devis</a>}
       </div>
     </div>
   </section>

@@ -44,7 +44,7 @@ export function Affiliation() {
       </GlassCard> })}</div>
     </Section>
 
-    <Section id="fonctionnement" label="EN 4 ÉTAPES" title="Comment ça marche ?">
+    <Section id="fonctionnement" tone="alt" label="EN 4 ÉTAPES" title="Comment ça marche ?">
       <ol className="timeline">{steps.map(({ icon: Icon, title, text }, index) => <li key={title}><span className="step-number">0{index + 1}</span><Icon aria-hidden="true" /><h3>{title}</h3><p>{text}</p></li>)}</ol>
     </Section>
 
@@ -56,7 +56,7 @@ export function Affiliation() {
       </GlassCard>
     </Section>
 
-    <Section id="devenir-agent" label="ADHÉSION" title="Devenir agent affilié" description="Votre candidature est étudiée par notre équipe avant l’activation de votre compte d’agent.">
+    <Section id="devenir-agent" tone="alt" label="ADHÉSION" title="Devenir agent affilié" description="Votre candidature est étudiée par notre équipe avant l’activation de votre compte d’agent.">
       <ol className="mini-steps join-steps">{joinSteps.map(([title, text], index) => <li key={title}><span>{index + 1}</span><div><strong>{title}</strong><p>{text}</p></div></li>)}</ol>
     </Section>
 

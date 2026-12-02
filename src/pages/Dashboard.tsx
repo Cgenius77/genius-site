@@ -273,7 +273,7 @@ function ReviewCard({ uid, defaultName }: { uid: string; defaultName: string }) 
     {review === undefined ? <p className="dash-empty">Chargement…</p>
       : review ? <div className="my-review">
           <span className={'status ' + (review.published ? 'status-paid' : 'status-pending')}>{review.published ? 'Publié sur le site' : 'En attente de validation'}</span>
-          <p className="review-stars" aria-label={review.rating + ' sur 5'}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</p>
+          <p className="review-stars" role="img" aria-label={review.rating + ' sur 5'}>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)}</p>
           <blockquote><p>{review.text}</p></blockquote>
           <p className="field-hint">{review.name}{review.role ? ' · ' + review.role : ''}</p>
           <p className="field-hint">{review.published ? 'Merci ! Votre avis est visible sur la page d’accueil.' : 'Merci ! Notre équipe va relire votre avis avant de le publier sur le site.'}</p>

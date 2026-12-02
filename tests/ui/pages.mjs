@@ -9,9 +9,9 @@ import { join } from 'node:path'
 const base = process.argv[2] ?? 'http://localhost:4173'
 const edge = process.env.CHROME_PATH ?? ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Google/Chrome/Application/chrome.exe'].find(p => existsSync(p))
 const port = 9500 + Math.floor(Math.random() * 300)
-const proc = spawn(edge, ['--headless=new', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'sweep-'))}`, 'about:blank'], { stdio: 'ignore' })
+const proc = spawn(edge, ['--headless=new', '--inprivate', '--incognito', '--disable-sync', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${mkdtempSync(join(tmpdir(), 'sweep-'))}`, 'about:blank'], { stdio: 'ignore' })
 const sleep = ms => new Promise(r => setTimeout(r, ms))
-const routes = ['accueil', 'services', 'formations', 'affiliation', 'contact', 'inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'formation', 'cours', 'verification', 'depot', 'confidentialite', 'conditions', 'mentions-legales']
+const routes = ['accueil', 'services', 'formations', 'affiliation', 'contact', 'devis', 'inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'formation', 'cours', 'verification', 'depot', 'confidentialite', 'conditions', 'mentions-legales']
 
 try {
   let target
@@ -25,10 +25,11 @@ try {
   await send('Runtime.enable'); await send('Page.enable')
 
   // Real formation id for the detail / checkout / course pages.
-  await send('Page.navigate', { url: `${base}/formations` }); await sleep(4000)
+  await send('Page.navigate', { url: `${base}/formations` }); await sleep(2000)
+  for (let i = 0; i < 30 && !(await ev(`!!document.querySelector('a[href^="/formation/"]')`)); i++) await sleep(500)
   const fid = await ev(`(document.querySelector('a[href^="/formation/"]')?.getAttribute('href') ?? '/formation/x').split('/')[2]`)
-  const paths = ['/', '/services', '/formations', `/formation/${fid}`, `/paiement/${fid}`, `/cours/${fid}`, '/affiliation', '/contact', '/connexion', '/inscription', '/mot-de-passe-oublie', '/compte', '/depot', '/confidentialite', '/conditions', '/mentions-legales', '/page-inexistante']
-  const widths = [320, 375, 768, 1024, 1280, 1920]
+  const paths = ['/', '/services', '/formations', `/formation/${fid}`, `/paiement/${fid}`, `/cours/${fid}`, '/affiliation', '/contact', '/devis', '/services/design', '/connexion', '/inscription', '/mot-de-passe-oublie', '/compte', '/depot', '/confidentialite', '/conditions', '/mentions-legales', '/page-inexistante']
+  const widths = (process.argv[3] ?? '320,375,768,1024,1280,1920').split(',').map(Number)
   const problems = []; let checks = 0
   for (const w of widths) {
     console.log(`-- largeur ${w}px`)
@@ -46,7 +47,7 @@ try {
         return { overflow, badLinks: [...new Set(badLinks)], badImgs, unnamed, h1: document.querySelectorAll('h1').length, title: document.title }
       })()`)
       checks++
-      if (!r) { console.log(`${w}px ${p} : délai dépassé`); continue }
+      if (!r) { console.log(`${w}px ${p} : délai dépassé`); problems.push(`FAIL ${w}px ${p} : délai dépassé`); continue }
       const issues = []
       if (errors.length) issues.push('JS: ' + errors.slice(0, 2).join(' | '))
       if (r.overflow.length) issues.push('débordement: ' + r.overflow.join(', '))
@@ -55,7 +56,7 @@ try {
       if (r.unnamed.length) issues.push('sans nom: ' + r.unnamed.slice(0, 2).join(' '))
       if (r.h1 !== 1) issues.push(`h1 = ${r.h1}`)
       if (issues.length) console.log(`  ${w}px ${p} : ${issues.join(' ; ')}`)
-      if (issues.length) problems.push(`${String(w).padStart(4)}px ${p.padEnd(28)} ${issues.join(' ; ')}`)
+      if (issues.length) problems.push(`FAIL ${String(w).padStart(4)}px ${p.padEnd(28)} ${issues.join(' ; ')}`)
     }
   }
   console.log(`${checks} pages vérifiées (${paths.length} adresses × ${widths.length} largeurs), formation testée : ${fid}`)
