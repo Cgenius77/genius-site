@@ -5,6 +5,7 @@ import { FAQ, processSteps } from '../components/content'
 import { GlassCard, Section, whatsapp } from '../components/ui'
 import { FinalCta } from '../components/final-cta'
 import { QuoteForm } from '../components/quote-form'
+import { HeroSlides } from '../components/hero-slides'
 import { href } from '../router'
 import { firebaseReady } from '../lib/firebase-config'
 import { formatHTG } from '../data/boost'
@@ -69,7 +70,6 @@ export function Home() {
     <section className="hero on-dark" aria-labelledby="titre-principal">
       <div className="shell hero-grid">
         <div className="hero-copy">
-          <p className="eyebrow">Partenaire digital en Haïti</p>
           <h1 id="titre-principal">Propulsez votre business <em>dans le digital</em></h1>
           <p className="hero-lead">Genius Agency HT accompagne les entrepreneurs, les entreprises et les particuliers en Haïti : sites internet, marketing digital, conception graphique, formations et solutions de paiement.</p>
           <ul className="hero-points">
@@ -83,7 +83,7 @@ export function Home() {
             {firebaseReady && <a className={`hero-account ${loading ? 'is-pending' : ''}`} href={href(user ? 'compte' : 'inscription')}>{user ? 'Accéder à mon compte' : 'Créer mon compte'}</a>}
           </div>
         </div>
-        <QuoteForm />
+        <div className="hero-form"><HeroSlides /><QuoteForm /></div>
       </div>
     </section>
 

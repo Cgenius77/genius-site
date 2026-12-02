@@ -60,7 +60,7 @@ function ServicesMenu({ current }: { current: boolean }) {
 function AccountButton() {
   const { user, profile, loading } = useAuth()
   if (loading) return <span className="account-button is-loading" aria-hidden="true" />
-  if (!user) return <a className="account-button" href={href('connexion')} title="Se connecter"><LogIn size={18} aria-hidden="true" /><span className="account-label">Se connecter</span></a>
+  if (!user) return <a className="account-button is-login" href={href('connexion')}><LogIn size={18} aria-hidden="true" /><span className="login-long">Se connecter</span><span className="login-short">Connexion</span></a>
   const initial = (profile?.fullName || user.displayName || user.email || '?').trim()[0]?.toUpperCase() ?? '?'
   return <a className="account-button is-signed-in" href={href('compte')} title="Mon compte"><span className="account-avatar" aria-hidden="true">{initial}</span><span className="account-label">Mon compte</span></a>
 }

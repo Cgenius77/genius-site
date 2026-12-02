@@ -377,7 +377,6 @@ form [aria-invalid="true"],.field.has-error input{border-color:var(--danger)!imp
 .hero-account.is-pending{visibility:hidden}
 @media(min-width:960px){
   .hero-grid,.quote-grid{grid-template-columns:1.1fr .9fr;gap:64px}
-  .hero{background:linear-gradient(90deg,#0b1940 36%,#0b1940cc 72%,#0b1940b8),url(/visuels/hero.webp) right center/cover var(--deep)}
 }
 .quote-form{display:grid;gap:14px;padding:clamp(20px,2.4vw,28px);border-radius:12px;background:#fff;box-shadow:0 24px 48px -20px rgb(0 0 0 / .45)}
 .quote-form h2{margin:0;font-size:1.35rem}
@@ -437,3 +436,34 @@ form [aria-invalid="true"],.field.has-error input{border-color:var(--danger)!imp
 @media(max-width:600px){.boost-head{grid-template-columns:minmax(0,1fr)}}
 .page-loading{min-height:100vh}
 .price-tag,.price-now.is-muted{background:var(--surface-2)}
+
+/* "Se connecter": solid blue so it stands out next to the white quote button. */
+.account-button.is-login{justify-content:center;height:42px;padding:0 18px;border-radius:10px;background:var(--blue);color:#fff;font-weight:600}
+.account-button.is-login:hover{background:var(--blue-hover)}
+.login-short{display:none}
+@media(max-width:600px){
+  .login-long,.is-login svg{display:none}.login-short{display:inline}
+  .account-button.is-login{width:auto;padding:0 13px}
+  .navbar,.nav-actions{gap:8px}
+}
+@media(max-width:350px){.navbar .brand>span:last-child{display:none}}
+
+/* Moving images behind the quote form (folder "image anime", npm run images). */
+.hero{overflow:hidden}
+.hero h1{margin-top:0}
+.hero-copy,.hero-form .quote-form{position:relative;z-index:1}
+.hero-slides{position:absolute;inset:0 0 0 auto;width:60%;background:var(--deep)}
+.hero-slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
+.hero-slides img.is-on{opacity:1}
+.hero-slides::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b1940 0,#0b1940e0 22%,#0b194066 50%,#0b194059)}
+.hero-pause{position:absolute;right:76px;bottom:16px;z-index:1;display:grid;place-items:center;width:36px;height:36px;border:1px solid rgb(255 255 255 / .4);border-radius:8px;background:#0b1940cc;color:#fff;cursor:pointer}
+.nav-wrap.is-over-hero{background:#0b1940cc}
+@media(max-width:959px){
+  .hero{padding-bottom:0}
+  .hero-form{position:relative;margin-inline:-16px;padding:190px 16px 60px}
+  .hero-slides{inset:0 -16px;width:auto}
+  .hero-slides img{height:420px}
+  .hero-pause{top:138px;right:16px;bottom:auto}
+  .hero-slides::after{background:linear-gradient(#0b1940 0,#0b194026 70px,#0b194026 200px,#0b1940 420px)}
+}
+@media(prefers-reduced-motion:reduce){.hero-slides img{transition:none}}

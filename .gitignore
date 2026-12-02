@@ -9,3 +9,6 @@ dist/
 firebase-debug.log
 firestore-debug.log
 dist-admin/
+
+# Original hero images (the light versions are in public/visuels/hero)
+image anime/
