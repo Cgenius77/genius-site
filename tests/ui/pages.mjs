@@ -44,7 +44,9 @@ try {
         const badLinks = [...document.querySelectorAll('a[href]')].filter(a => a.origin === location.origin && !/\\.(xml|txt|png|jpg|svg|pdf)$/.test(a.pathname)).map(a => a.pathname).filter(pth => { const f = pth.replace(/^\\/+/, '').split('/')[0]; return f !== '' && !routes.includes(f) })
         const badImgs = [...document.images].filter(i => i.complete && i.naturalWidth === 0 && i.src).map(i => i.src.slice(0, 60))
         const unnamed = [...document.querySelectorAll('button, a[href]')].filter(el => { const st = getComputedStyle(el); if (st.display === 'none' || st.visibility === 'hidden') return false; const name = (el.getAttribute('aria-label') || el.textContent || el.getAttribute('title') || '').trim(); return !name && !el.closest('[aria-hidden="true"]') }).map(el => el.outerHTML.slice(0, 80))
-        return { overflow, badLinks: [...new Set(badLinks)], badImgs, unnamed, h1: document.querySelectorAll('h1').length, title: document.title }
+        const menu = [...document.querySelectorAll('.desktop-nav a')].filter(a => a.offsetHeight > 46).map(a => a.textContent)
+        const bar = document.querySelector('.navbar'); if (bar && bar.scrollWidth > bar.clientWidth + 1) menu.push('barre trop large')
+        return { menu, overflow, badLinks: [...new Set(badLinks)], badImgs, unnamed, h1: document.querySelectorAll('h1').length, title: document.title }
       })()`)
       checks++
       if (!r) { console.log(`${w}px ${p} : délai dépassé`); problems.push(`FAIL ${w}px ${p} : délai dépassé`); continue }
@@ -54,6 +56,7 @@ try {
       if (r.badLinks.length) issues.push('liens: ' + r.badLinks.join(', '))
       if (r.badImgs.length) issues.push('images: ' + r.badImgs.join(', '))
       if (r.unnamed.length) issues.push('sans nom: ' + r.unnamed.slice(0, 2).join(' '))
+      if (r.menu.length) issues.push('menu coupé: ' + r.menu.join(', '))
       if (r.h1 !== 1) issues.push(`h1 = ${r.h1}`)
       if (issues.length) console.log(`  ${w}px ${p} : ${issues.join(' ; ')}`)
       if (issues.length) problems.push(`FAIL ${String(w).padStart(4)}px ${p.padEnd(28)} ${issues.join(' ; ')}`)

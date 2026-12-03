@@ -1,10 +1,10 @@
 import { lazy, Suspense } from 'react'
-import { ArrowRight, ArrowLeftRight, BadgeCheck, Check, CreditCard, Gift, GraduationCap, HandCoins, LayoutDashboard, LogIn, Megaphone, MessageCircle, PackageSearch, Palette, PenTool, Smartphone, UserPlus, Wallet, Zap } from 'lucide-react'
+import { ArrowRight, ArrowLeftRight, BadgeCheck, Check, CreditCard, Gift, GraduationCap, HandCoins, Headset, LayoutDashboard, Lightbulb, LogIn, Megaphone, MessageCircle, PackageSearch, Palette, PenTool, ShieldCheck, Smartphone, Sparkles, UserPlus, Wallet, Zap } from 'lucide-react'
 import { useAuth } from '../lib/session'
 import { FAQ, processSteps } from '../components/content'
 import { GlassCard, Section, whatsapp } from '../components/ui'
 import { FinalCta } from '../components/final-cta'
-import { QuoteForm } from '../components/quote-form'
+import { HeroCards } from '../components/hero-cards'
 import { HeroCollage } from '../components/hero-collage'
 import { href } from '../router'
 import { firebaseReady } from '../lib/firebase-config'
@@ -70,6 +70,7 @@ export function Home() {
     <section className="hero on-dark" aria-labelledby="titre-principal">
       <div className="shell hero-grid">
         <div className="hero-copy">
+          <p className="hero-label"><Sparkles size={16} aria-hidden="true" />Agence digitale &amp; Formation</p>
           <h1 id="titre-principal">Propulsez votre business <em>dans le digital</em></h1>
           <p className="hero-lead">Genius Agency HT accompagne les entrepreneurs, les entreprises et les particuliers en Haïti : sites internet, marketing digital, conception graphique, formations et solutions de paiement.</p>
           <ul className="hero-points">
@@ -79,11 +80,13 @@ export function Home() {
             <li><Check size={18} aria-hidden="true" />Formations en ligne depuis votre compte</li>
           </ul>
           <div className="hero-actions">
-            <a className="button button-glass" href={href('services')}>Voir les services <ArrowRight size={18} aria-hidden="true" /></a>
-            {firebaseReady && <a className={`hero-account ${loading ? 'is-pending' : ''}`} href={href(user ? 'compte' : 'inscription')}>{user ? 'Accéder à mon compte' : 'Créer mon compte'}</a>}
+            <a className="button button-primary" href={href('services')}>Découvrir nos services <ArrowRight size={18} aria-hidden="true" /></a>
+            <a className="button button-glass" href={href('formations')}>Nos formations</a>
           </div>
+          {firebaseReady && <a className={`button hero-account ${loading ? 'is-pending' : ''}`} href={href(user ? 'compte' : 'inscription')}>{user ? <><LayoutDashboard size={19} aria-hidden="true" />Accéder à mon compte</> : <><UserPlus size={19} aria-hidden="true" />Créer mon compte gratuitement</>}</a>}
+          <ul className="hero-trust"><li><ShieldCheck size={20} aria-hidden="true" />Services fiables</li><li><Headset size={20} aria-hidden="true" />Accompagnement</li><li><Lightbulb size={20} aria-hidden="true" />Expertise digitale</li></ul>
         </div>
-        <div className="hero-form"><HeroCollage /><QuoteForm /></div>
+        <div className="hero-right"><HeroCollage /><HeroCards /></div>
       </div>
     </section>
 

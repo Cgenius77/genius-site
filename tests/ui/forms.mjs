@@ -96,6 +96,11 @@ try {
   const put = (name, value, proto = 'HTMLInputElement') => `(() => { const el = document.querySelector('#devis-form [name=${name}]'); Object.getOwnPropertyDescriptor(${proto}.prototype, 'value').set.call(el, ${JSON.stringify(value)}); el.dispatchEvent(new Event('input', { bubbles: true })) })()`
   for (const path of ['/', '/devis']) {
     await go(path, 4000); opened = ''
+    if (path === '/') { // the header button opens the form in a window
+      check('Accueil : pas de formulaire dans la page', !(await ev(`!!document.querySelector('#devis-form')`)))
+      await ev(`document.querySelector('.nav-quote').click()`); await sleep(1500)
+      check('Demander un devis : fenêtre ouverte', await ev(`!!document.querySelector('dialog.quote-dialog[open] #devis-form')`))
+    }
     const send1 = `document.querySelector('#devis-form button[type=submit]').click()`
     await ev(send1); await sleep(300)
     check(`Devis (${path}) vide : refusé`, (await ev(`document.querySelector('#devis-form .form-error')?.textContent ?? ''`)).includes('nom'))

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { ComponentType } from 'react'
 import { ChevronDown, Instagram, Facebook, Home, Wallet, GraduationCap, HandCoins, LogIn, Megaphone, MessageCircle, Palette } from 'lucide-react'
 import { useAuth } from '../lib/session'
@@ -6,12 +6,17 @@ import { href, navLinks, scrollToId } from '../router'
 import type { CurrentRoute, Route } from '../router'
 import { Logo, phones, whatsapp } from './ui'
 
+// Downloaded only when a visitor asks for a quote.
+const QuoteDialog = lazy(() => import('./quote-dialog').then(m => ({ default: m.QuoteDialog })))
+
 // Compact sticky header: logo · navigation (desktop) · account · one primary action.
 // On phones the navigation lives in the bottom tab bar and WhatsApp in the floating button,
 // so the header only keeps the logo and the account button (no duplicated actions).
 export function Navbar({ route }: { route: CurrentRoute }) {
   // Home: the bar is transparent over the hero, then solid once the page is scrolled.
   const [scrolled, setScrolled] = useState(false)
+  const [quote, setQuote] = useState(false)
+  useEffect(() => setQuote(false), [route])
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
     onScroll()
@@ -26,9 +31,9 @@ export function Navbar({ route }: { route: CurrentRoute }) {
     <div className="nav-actions">
       <AccountButton />
       <a className="button nav-quote" href={href('devis')} aria-label="Demander un devis"
-        onClick={e => { if (route === 'accueil' && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); scrollToId('devis-form') } }}><span className="nav-quote-long">Demander un devis</span><span className="nav-quote-short">Devis</span></a>
+        onClick={e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (route === 'devis') scrollToId('devis-form'); else setQuote(true) }}><span className="nav-quote-long">Demander un devis</span><span className="nav-quote-short">Devis</span></a>
     </div>
-  </nav></header>
+  </nav>{quote && <Suspense fallback={null}><QuoteDialog onClose={() => setQuote(false)} /></Suspense>}</header>
 }
 
 const serviceMenu: { icon: typeof Home; title: string; text: string; link: string }[] = [
@@ -78,7 +83,7 @@ export function BottomNav({ route }: { route: CurrentRoute }) {
 }
 
 // lucide-react has no TikTok icon: small inline glyph with the same size/stroke conventions.
-function TikTokIcon({ size = 18 }: { size?: number }) {
+export function TikTokIcon({ size = 18 }: { size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5" /><path d="M14 3c.4 2.6 2.2 4.4 5 4.6" />
   </svg>
