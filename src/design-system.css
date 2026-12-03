@@ -452,9 +452,7 @@ form [aria-invalid="true"],.field.has-error input{border-color:var(--danger)!imp
 .hero{overflow:hidden}
 .nav-wrap.is-over-hero{background:#0b1940cc}
 .hero-copy{position:relative;z-index:2}
-.hero-copy>p.hero-label{display:inline-flex;align-items:center;gap:8px;margin:0;padding:7px 14px;border:1px solid rgb(255 255 255 / .2);border-radius:8px;background:rgb(255 255 255 / .08);font-size:.88rem;font-weight:600;color:#fff}
-.hero-label svg{color:var(--orange)}
-.hero h1{max-width:none;margin-top:20px;font-size:clamp(2.2rem,4.5vw,3.6rem);font-weight:800}
+.hero h1{max-width:none;margin-top:0;font-size:clamp(2.2rem,4.5vw,3.6rem);font-weight:800}
 .hero h1 em{display:block}
 .hero-points{gap:8px}
 .hero-actions{gap:12px;margin:26px 0 12px}

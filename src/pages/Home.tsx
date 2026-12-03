@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react'
-import { ArrowRight, ArrowLeftRight, BadgeCheck, Check, CreditCard, Gift, GraduationCap, HandCoins, Headset, LayoutDashboard, Lightbulb, LogIn, Megaphone, MessageCircle, PackageSearch, Palette, PenTool, ShieldCheck, Smartphone, Sparkles, UserPlus, Wallet, Zap } from 'lucide-react'
+import { ArrowRight, ArrowLeftRight, BadgeCheck, Check, CreditCard, Gift, GraduationCap, HandCoins, Headset, LayoutDashboard, Lightbulb, LogIn, Megaphone, MessageCircle, PackageSearch, Palette, PenTool, ShieldCheck, Smartphone, UserPlus, Wallet, Zap } from 'lucide-react'
 import { useAuth } from '../lib/session'
 import { FAQ, processSteps } from '../components/content'
 import { GlassCard, Section, whatsapp } from '../components/ui'
@@ -70,7 +70,6 @@ export function Home() {
     <section className="hero on-dark" aria-labelledby="titre-principal">
       <div className="shell hero-grid">
         <div className="hero-copy">
-          <p className="hero-label"><Sparkles size={16} aria-hidden="true" />Agence digitale &amp; Formation</p>
           <h1 id="titre-principal">Propulsez votre business <em>dans le digital</em></h1>
           <p className="hero-lead">Genius Agency HT accompagne les entrepreneurs, les entreprises et les particuliers en Haïti : sites internet, marketing digital, conception graphique, formations et solutions de paiement.</p>
           <ul className="hero-points">
