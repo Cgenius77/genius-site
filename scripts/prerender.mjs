@@ -72,7 +72,7 @@ if (markup) {
   // and lift the hiding, so React renders the requested page normally.
   const home = `(location.pathname==='/'||location.pathname==='/index.html')&&location.hash.indexOf('#/')!==0`
   const before = `<style>.no-prerender #root{visibility:hidden}</style><script>if(!(${home}))document.documentElement.classList.add('no-prerender')</script>`
-  const after = `<script>if(!(${home})){document.getElementById('root').innerHTML='';document.documentElement.classList.remove('no-prerender')}</script>`
+  const after = `<script>if(!(${home})){document.getElementById('root').replaceChildren();document.documentElement.classList.remove('no-prerender')}</script>`
   // Paint the HTML first, then start the app: the entry script is downloaded right away
   // (modulepreload) but executed just after the first frame.
   const entry = html.match(/<script type="module" crossorigin src="([^"]+)"><\/script>/)
