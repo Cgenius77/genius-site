@@ -278,7 +278,7 @@ function LessonForm({ lesson, onCancel, onSave }: { lesson: Lesson; onCancel: ()
   const badRes = resources.filter(r => !/^https?:\/\/\S+$/i.test(r.url))
   const embed = toEmbedUrl(draft.videoUrl)
   const field = (label: string, key: 'section' | 'title' | 'videoUrl', placeholder: string) => <div className="field"><label htmlFor={`ls-${key}`}>{label}</label>
-    <div className="field-control"><input id={`ls-${key}`} value={draft[key]} placeholder={placeholder} onChange={e => setDraft(d => ({ ...d, [key]: e.currentTarget.value }))} /></div></div>
+    <div className="field-control"><input id={`ls-${key}`} value={draft[key]} placeholder={placeholder} onChange={e => { const value = e.currentTarget.value; setDraft(d => ({ ...d, [key]: value })) }} /></div></div>
   return <GlassCard className="auth-card">
     <h3>{lesson.id ? 'Modifier la leçon' : 'Nouvelle leçon'}</h3>
     {field('Module / chapitre (facultatif)', 'section', 'Ex. Module 1 : Les bases')}
@@ -286,7 +286,7 @@ function LessonForm({ lesson, onCancel, onSave }: { lesson: Lesson; onCancel: ()
     {field('Lien de la vidéo (facultatif)', 'videoUrl', 'https://youtu.be/…')}
     {draft.videoUrl && (embed ? <div className="video-frame fm-preview"><iframe src={embed} title="Aperçu" allowFullScreen /></div> : <p className="field-error">Lien non reconnu : utilisez un lien YouTube, Vimeo ou Google Drive.</p>)}
     <div className="field"><label htmlFor="ls-text">Texte / notes de la leçon <span className="optional">(facultatif)</span></label>
-      <textarea id="ls-text" className="fm-textarea" rows={6} value={draft.text} onChange={e => setDraft(d => ({ ...d, text: e.currentTarget.value }))} /></div>
+      <textarea id="ls-text" className="fm-textarea" rows={6} value={draft.text} onChange={e => { const value = e.currentTarget.value; setDraft(d => ({ ...d, text: value })) }} /></div>
     <div className="field"><label htmlFor="ls-res">Documents et ressources <span className="optional">(facultatif · une par ligne : Titre | lien)</span></label>
       <textarea id="ls-res" className="fm-textarea" rows={4} value={resText} onChange={e => setResText(e.currentTarget.value)} placeholder={'Support du cours (PDF) | https://drive.google.com/…\nModèles Canva | https://www.canva.com/…'} />
       {badRes.length > 0 ? <p className="field-error">Lien invalide : {badRes.map(r => r.url).join(', ')} (doit commencer par https://)</p> : resources.length > 0 && <p className="field-hint">{resources.length} ressource{resources.length > 1 ? 's' : ''} : visibles par les élèves sous la leçon.</p>}</div>

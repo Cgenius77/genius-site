@@ -169,8 +169,8 @@ function ProfileCard({ name, phone, email, memberSince, referralCode }: { name: 
     action={!editing && <button type="button" className="chip" onClick={() => { setEditing(true); setMessage(null) }}><Pencil size={14} aria-hidden="true" /> Modifier</button>}>
     {editing
       ? <form className="auth-form dash-form" onSubmit={save} noValidate>
-          <Field label="Nom complet" name="fullName" icon={UserRound} autoComplete="name" maxLength={100} value={form.name} onChange={e => setForm(f => ({ ...f, name: e.currentTarget.value }))} />
-          <Field label="Téléphone WhatsApp" name="phone" icon={Phone} type="tel" inputMode="tel" autoComplete="tel" maxLength={32} value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.currentTarget.value }))} />
+          <Field label="Nom complet" name="fullName" icon={UserRound} autoComplete="name" maxLength={100} value={form.name} onChange={e => { const value = e.currentTarget.value; setForm(f => ({ ...f, name: value })) }} />
+          <Field label="Téléphone WhatsApp" name="phone" icon={Phone} type="tel" inputMode="tel" autoComplete="tel" maxLength={32} value={form.phone} onChange={e => { const value = e.currentTarget.value; setForm(f => ({ ...f, phone: value })) }} />
           <p className="field-hint">L’adresse e-mail ne peut pas être modifiée ici. Contactez-nous si nécessaire.</p>
           {message && !message.ok && <p className="form-error" role="alert">{message.text}</p>}
           <div className="form-actions">
