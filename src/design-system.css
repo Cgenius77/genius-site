@@ -448,22 +448,37 @@ form [aria-invalid="true"],.field.has-error input{border-color:var(--danger)!imp
 }
 @media(max-width:350px){.navbar .brand>span:last-child{display:none}}
 
-/* Moving images behind the quote form (folder "image anime", npm run images). */
+/* Tilted collage behind the quote form: columns of blocks scrolling slowly (admin: Images de l'accueil). */
 .hero{overflow:hidden}
 .hero h1{margin-top:0}
 .hero-copy,.hero-form .quote-form{position:relative;z-index:1}
-.hero-slides{position:absolute;inset:0 0 0 auto;width:60%;background:var(--deep)}
-.hero-slides img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.2s ease}
-.hero-slides img.is-on{opacity:1}
-.hero-slides::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b1940 0,#0b1940e0 22%,#0b194066 50%,#0b194059)}
+.hero-collage{position:absolute;inset:0 0 0 auto;width:62%;overflow:hidden}
+.hero-columns{position:absolute;inset:-18% -14% -18% 4%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;transform:rotate(-8deg)}
+.hero-column{align-self:start}
+.is-ready .hero-column{will-change:transform;animation:hero-scroll 60s linear infinite}
+.is-ready .hero-column:nth-child(2){animation-name:hero-scroll-up;animation-duration:72s}
+.hero-column img{display:block;width:100%;height:auto;aspect-ratio:1;margin-bottom:18px;border-radius:12px;object-fit:cover}
+.is-paused.is-paused .hero-column{animation-play-state:paused}
+@keyframes hero-scroll{to{transform:translateY(-25%)}}
+/* Middle column moves the other way; starts from the still position, so nothing jumps. */
+@keyframes hero-scroll-up{from{transform:translateY(-25%)}to{transform:none}}
+.hero-collage::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b1940 0,#0b1940d9 22%,#0b194073 50%,#0b194059)}
 .hero-pause{position:absolute;right:76px;bottom:16px;z-index:1;display:grid;place-items:center;width:36px;height:36px;border:1px solid rgb(255 255 255 / .4);border-radius:8px;background:#0b1940cc;color:#fff;cursor:pointer}
 .nav-wrap.is-over-hero{background:#0b1940cc}
 @media(max-width:959px){
   .hero{padding-bottom:0}
   .hero-form{position:relative;margin-inline:-16px;padding:190px 16px 60px}
-  .hero-slides{inset:0 -16px;width:auto}
-  .hero-slides img{height:420px}
+  .hero-collage{inset:0 -16px;width:auto}
+  .hero-columns{inset:-60px -10% 0;gap:12px}
+  .hero-column img{margin-bottom:12px}
+  .hero-collage::after{background:linear-gradient(#0b1940 0,#0b194033 70px,#0b194033 200px,#0b1940b3)}
   .hero-pause{top:138px;right:16px;bottom:auto}
-  .hero-slides::after{background:linear-gradient(#0b1940 0,#0b194026 70px,#0b194026 200px,#0b1940 420px)}
 }
-@media(prefers-reduced-motion:reduce){.hero-slides img{transition:none}}
+@media(prefers-reduced-motion:reduce){.hero-pause{display:none}}
+
+/* Admin: home page images */
+.hero-admin-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));list-style:none;margin:0;padding:0}
+.hero-admin-grid li{padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.hero-admin-grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
+.hero-admin-grid div{display:flex;justify-content:space-between;gap:4px;margin-top:8px}
+.hero-admin-grid .icon-button{width:44px}.hero-admin-grid .icon-button:disabled{opacity:.35}

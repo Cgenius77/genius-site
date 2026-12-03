@@ -5,7 +5,7 @@ import { FAQ, processSteps } from '../components/content'
 import { GlassCard, Section, whatsapp } from '../components/ui'
 import { FinalCta } from '../components/final-cta'
 import { QuoteForm } from '../components/quote-form'
-import { HeroSlides } from '../components/hero-slides'
+import { HeroCollage } from '../components/hero-collage'
 import { href } from '../router'
 import { firebaseReady } from '../lib/firebase-config'
 import { formatHTG } from '../data/boost'
@@ -83,7 +83,7 @@ export function Home() {
             {firebaseReady && <a className={`hero-account ${loading ? 'is-pending' : ''}`} href={href(user ? 'compte' : 'inscription')}>{user ? 'Accéder à mon compte' : 'Créer mon compte'}</a>}
           </div>
         </div>
-        <div className="hero-form"><HeroSlides /><QuoteForm /></div>
+        <div className="hero-form"><HeroCollage /><QuoteForm /></div>
       </div>
     </section>
 

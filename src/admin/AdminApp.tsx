@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { ComponentType } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { AtSign, Check, Copy, CreditCard, ExternalLink, GraduationCap, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, MessageSquareQuote, Receipt, Settings2, ShieldCheck, Tag, Users, Wallet, X } from 'lucide-react'
+import { AtSign, Check, Copy, CreditCard, ExternalLink, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, MessageSquareQuote, Receipt, Settings2, ShieldCheck, Tag, Users, Wallet, X } from 'lucide-react'
 import { GlassCard, Logo, whatsapp } from '../components/ui'
 import { Field, PasswordField } from '../components/forms'
 import { authErrorMessage, signIn, signOutUser, useAuth } from '../lib/auth'
@@ -20,6 +20,7 @@ const FormationsManager = section(() => import('./FormationsManager'), 'Formatio
 const ServicesManager = section(() => import('./ServicesManager'), 'ServicesManager')
 const ReviewsManager = section(() => import('./SiteContentManager'), 'ReviewsManager')
 const SiteContentManager = section(() => import('./SiteContentManager'), 'SiteContentManager')
+const HeroImagesManager = section(() => import('./HeroImagesManager'), 'HeroImagesManager')
 const PaymentMethodsManager = section(() => import('./PaymentMethodsManager'), 'PaymentMethodsManager')
 
 // Public customer site, opened from the admin bar.
@@ -35,6 +36,7 @@ const sections = [
   { id: 'services', label: 'Services et prix', icon: Tag, badge: null },
   { id: 'avis', label: 'Avis clients', icon: MessageSquareQuote, badge: 'reviews' },
   { id: 'contenu', label: 'Contenu du site', icon: Settings2, badge: null },
+  { id: 'images', label: 'Images de l’accueil', icon: Images, badge: null },
   { id: 'paiements', label: 'Moyens de paiement', icon: CreditCard, badge: null },
 ] as const
 type Tab = typeof sections[number]['id']
@@ -129,6 +131,7 @@ export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen
             : tab === 'services' ? <ServicesManager adminUid={adminUid} />
             : tab === 'avis' ? <ReviewsManager adminUid={adminUid} />
             : tab === 'contenu' ? <SiteContentManager adminUid={adminUid} />
+            : tab === 'images' ? <HeroImagesManager adminUid={adminUid} />
             : <PaymentMethodsManager adminUid={adminUid} />}
         </Suspense>
       </main>
