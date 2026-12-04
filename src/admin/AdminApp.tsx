@@ -24,7 +24,7 @@ const HeroImagesManager = section(() => import('./HeroImagesManager'), 'HeroImag
 const PaymentMethodsManager = section(() => import('./PaymentMethodsManager'), 'PaymentMethodsManager')
 
 // Public customer site, opened from the admin bar.
-const PUBLIC_SITE_URL = import.meta.env.DEV ? 'http://localhost:5173/' : 'https://genius-agency-dd98a.web.app/'
+const PUBLIC_SITE_URL = import.meta.env.DEV ? 'http://localhost:5173/' : 'https://geniusagency.net/'
 
 // Sidebar sections. The current one is kept in the address (#depots…) so a refresh stays on it.
 const sections = [

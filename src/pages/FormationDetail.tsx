@@ -88,8 +88,8 @@ function useCourseSchema(formation: Formation | null) {
     const data = {
       '@context': 'https://schema.org', '@type': 'Course', name: formation.title,
       description: formation.short || formation.description.slice(0, 300),
-      provider: { '@type': 'Organization', name: 'Genius Agency HT', sameAs: 'https://genius-agency-dd98a.web.app/' },
-      ...(price !== null ? { offers: { '@type': 'Offer', category: 'Paid', price, priceCurrency: formation.currency, url: `https://genius-agency-dd98a.web.app/formation/${formation.id}` } } : {}),
+      provider: { '@type': 'Organization', name: 'Genius Agency HT', sameAs: 'https://geniusagency.net/' },
+      ...(price !== null ? { offers: { '@type': 'Offer', category: 'Paid', price, priceCurrency: formation.currency, url: `https://geniusagency.net/formation/${formation.id}` } } : {}),
     }
     const script = document.createElement('script')
     script.type = 'application/ld+json'

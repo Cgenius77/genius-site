@@ -46,7 +46,7 @@ const descriptions: Partial<Record<CurrentRoute, string>> = {
   contact: 'Contactez Genius Agency HT sur WhatsApp : +509 3943 1714 ou +509 4372 2419. Échanges en français et en créole.',
 }
 descriptions.devis = 'Demandez un devis à Genius Agency HT : site internet, marketing digital, identité visuelle et design. Réponse sur WhatsApp.'
-const SITE = 'https://genius-agency-dd98a.web.app'
+const SITE = 'https://geniusagency.net'
 // Pages that must not appear in search results (private or transactional).
 const noindex = new Set<CurrentRoute>(['inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'cours', 'verification', 'depot', 'introuvable'])
 

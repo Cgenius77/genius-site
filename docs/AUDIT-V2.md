@@ -13,7 +13,7 @@ n'a été consulté pour cet audit : les recommandations s'appuient sur les bonn
 | Front-end | React 19 + Vite 6 + TypeScript, CSS maison (`src/styles.css`, 477 lignes) + Tailwind (utilitaires) |
 | Routage | Par **hash** (`#/services`, `#/formations/…`) — 15 routes dans `src/router.tsx` |
 | Back-end | Firebase (plan gratuit Spark) : Authentication (e-mail/mot de passe) + Firestore. **Pas de Cloud Functions, pas de Storage** |
-| Sites | Client : `genius-agency-dd98a.web.app` · Admin séparé : `genius-agency-admin.web.app` (`admin.html`, `src/admin/`) |
+| Sites | Client : `geniusagency.net` (aussi `genius-agency-dd98a.web.app`) · Admin séparé : `genius-agency-admin.web.app` (`admin.html`, `src/admin/`) |
 | Sécurité | `firestore.rules` : admins dans une collection `admins` non modifiable depuis le site ; paiements par solde vérifiés côté règles |
 | Images | Compressées dans le navigateur et stockées en Firestore (data URL JPEG) car Storage exige le plan payant |
 
