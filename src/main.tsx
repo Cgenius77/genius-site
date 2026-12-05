@@ -39,7 +39,7 @@ const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formatio
 
 // Per-page description (search results, link previews).
 const descriptions: Partial<Record<CurrentRoute, string>> = {
-  accueil: 'Genius Agency HT : marketing digital, design, formations en ligne, recharges et solutions de paiement. Commandez sur WhatsApp.',
+  accueil: 'Genius Agency HT, agence digitale en Haïti : marketing digital, création de sites, design, formations en ligne, recharges et paiements. Commandez sur WhatsApp.',
   services: 'Recharges Meru, USDT, cartes cadeaux, boostage Facebook et TikTok, logo, branding et supports imprimés : nos services et nos tarifs.',
   formations: 'Formations pratiques en ligne : design, création de site, publicité et plus. Paiement par solde, MonCash, NatCash, USDT ou PayPal.',
   affiliation: 'Devenez agent affilié Genius Agency HT et touchez des commissions sur les services, les formations et les nouveaux agents.',
@@ -68,7 +68,7 @@ captureResetLink()
 function App() {
   const route = useRoute()
   useEffect(() => {
-    document.title = route === 'accueil' ? 'Genius Agency HT | Marketing, design, formations et paiements' : `${titles[route]} | Genius Agency HT`
+    document.title = route === 'accueil' ? 'Genius Agency HT | Agence digitale en Haïti : marketing, design, formations' : `${titles[route]} | Genius Agency HT`
     const url = SITE + (window.location.pathname === '/' ? '/' : route === 'services' ? '/services' : window.location.pathname.replace(/\/+$/, ''))
     setMeta('link[rel="canonical"]', 'href', url)
     setMeta('meta[property="og:url"]', 'content', url)
