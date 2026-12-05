@@ -6,24 +6,27 @@ import { serviceKey, useDeliveryTimes } from '../lib/site'
 import type { Service } from '../data/services'
 import { whatsapp } from './ui'
 import { href } from '../router'
+import { useServiceThumbs } from '../lib/service-images'
+import { ServiceVisual } from './service-visual'
 
 // Compact rows (icon, name, short description, WhatsApp order button) instead of large cards.
 // A service with `bullets` gets a "Détails" toggle that expands its list.
 export function CompactServices({ services, category }: { services: Service[]; category: string }) {
   const delivery = useDeliveryTimes()
+  const thumbs = useServiceThumbs()
   return <ul className={`acc-services compact-services ${services.length === 1 ? 'is-single' : ''}`}>
-    {services.map(service => <CompactRow key={service.name} service={service} category={category} delivery={delivery?.[serviceKey(service.name)]} />)}
+    {services.map(service => <CompactRow key={service.name} service={service} category={category} delivery={delivery?.[serviceKey(service.name)]} thumb={service.id ? thumbs[service.id] : undefined} />)}
   </ul>
 }
 
-function CompactRow({ service, category, delivery }: { service: Service; category: string; delivery?: string }) {
+function CompactRow({ service, category, delivery, thumb }: { service: Service; category: string; delivery?: string; thumb?: string }) {
   const [open, setOpen] = useState(false)
   const reduced = useReducedMotion()
   const isMeru = serviceKey(service.name).includes('meru')
   const detailsId = `details-${service.name.replace(/\W+/g, '-').toLowerCase()}`
   return <li className={service.bullets ? 'has-details' : ''}>
     <div className="compact-main">
-      <span className="acc-service-icon"><service.icon size={18} aria-hidden="true" /></span>
+      <ServiceVisual service={service} thumb={thumb} />
       <div className="acc-service-text"><strong>{service.name}</strong><p>{service.description}</p><ServiceMeta price={isMeru ? 'Calcul automatique en HTG' : service.price} delivery={delivery} /></div>
       {isMeru
         ? <a className="acc-order" href={href('recharge-meru')} aria-label="Recharger Meru : calculateur en gourdes"><span className="order-label">Recharger</span> <ArrowRight size={15} aria-hidden="true" /></a>

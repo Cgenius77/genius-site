@@ -1,31 +1,35 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Copy, DollarSign, GraduationCap, KeyRound, LayoutDashboard, Lock, LogOut, Mail, MailWarning, MessageSquareQuote, Pencil, Phone, PlayCircle, PlusCircle, Receipt, Send, ShieldCheck, Star, UserRound, Wallet, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, BadgeCheck, CalendarDays, CheckCircle2, Copy, GraduationCap, History, KeyRound, ShoppingBag, Smartphone, LayoutDashboard, Lock, LogOut, Mail, MailWarning, MessageSquareQuote, Pencil, Phone, PlayCircle, PlusCircle, Receipt, Send, ShieldCheck, Star, UserRound, X } from 'lucide-react'
 import { AuthLayout, Field, PasswordField, StrengthMeter } from '../components/forms'
 import { StatusBadge } from '../components/status'
+import { WalletCard } from '../components/wallet-card'
 import { whatsapp } from '../components/ui'
 import { firebaseReady } from '../lib/firebase'
 import { authErrorMessage, signOutUser, useAuth } from '../lib/auth'
 import { changePassword, formatMoney, saveProfile, sendVerification, useWallet } from '../lib/account'
 import { formatAmount, useMyEnrollments, useMyOrders } from '../lib/store'
+import type { Order } from '../lib/store'
 import { useMyDeposits } from '../lib/payments'
 import { submitReview, useMyReview } from '../lib/site'
 import { formatUsd, fulfillmentLabel } from '../lib/meru'
+import { useMyWithdrawals, withdrawalLabel } from '../lib/withdrawals'
 import { href, routeParam } from '../router'
 
 const roleLabel = { client: 'Client', agent: 'Agent affilié' }
 
-// Client space sections: /compte (overview), /compte/formations, /compte/depots…
+// Client space sections: /compte (overview), /compte/formations, /compte/historique…
 const dashTabs = [
   { id: 'apercu', label: 'Aperçu', icon: LayoutDashboard },
   { id: 'formations', label: 'Mes formations', icon: GraduationCap },
-  { id: 'depots', label: 'Mes dépôts', icon: Wallet },
+  { id: 'historique', label: 'Historique des transactions', short: 'Historique', icon: History },
   { id: 'demandes', label: 'Mes demandes', icon: Receipt },
   { id: 'avis', label: 'Mon avis', icon: MessageSquareQuote },
   { id: 'profil', label: 'Profil et sécurité', icon: UserRound },
 ] as const
 type DashTab = typeof dashTabs[number]['id']
-const currentTab = (): DashTab => dashTabs.find(t => t.id === routeParam())?.id ?? 'apercu'
+// /compte/depots (old address of the deposits tab) opens the transaction history.
+const currentTab = (): DashTab => { const p = routeParam(); return p === 'depots' ? 'historique' : dashTabs.find(t => t.id === p)?.id ?? 'apercu' }
 
 export function Dashboard() {
   const { user, profile, loading } = useAuth()
@@ -33,6 +37,7 @@ export function Dashboard() {
   const { orders } = useMyOrders(user?.uid)
   const enrollments = useMyEnrollments(user?.uid)
   const deposits = useMyDeposits(user?.uid)
+  const { items: withdrawals } = useMyWithdrawals(user?.uid)
   const tabId = currentTab()
   // Mobile: keep the active section visible in the horizontally scrolling menu.
   useEffect(() => {
@@ -57,15 +62,15 @@ export function Dashboard() {
       <div className="dash-avatar" aria-hidden="true">{(firstName[0] ?? '?').toUpperCase()}</div>
       <div className="dash-hello">
         <p className="eyebrow">MON ESPACE</p>
-        <h1 id="dash-title">{firstName ? `Bonjour ${firstName}` : 'Mon compte'}</h1>
+        <h1 id="dash-title">Mon compte</h1>
         <p className="dash-sub">{profile ? roleLabel[profile.role] : 'Client'}{profile?.role === 'agent' && <BadgeCheck size={16} className="dash-badge" aria-label="Agent vérifié" />}</p>
       </div>
     </header>
 
     <div className="dash-layout">
     <nav className="dash-nav" aria-label="Espace client">
-      {dashTabs.map(({ id, label, icon: Icon }) => <a key={id} href={id === 'apercu' ? '/compte' : `/compte/${id}`} aria-current={tab === id ? 'page' : undefined}>
-        <Icon size={18} aria-hidden="true" /><span>{label}</span>
+      {dashTabs.map(({ id, label, icon: Icon, ...t }) => <a key={id} href={id === 'apercu' ? '/compte' : `/compte/${id}`} aria-current={tab === id ? 'page' : undefined}>
+        <Icon size={18} aria-hidden="true" />{'short' in t ? <><span className="dash-label-long">{label}</span><span className="dash-label-short">{t.short}</span></> : <span>{label}</span>}
         {id === 'demandes' && pending > 0 && <span className="dash-nav-count">{pending}</span>}
       </a>)}
       <button type="button" className="dash-nav-logout" onClick={() => signOutUser()}><LogOut size={18} aria-hidden="true" /><span>Se déconnecter</span></button>
@@ -73,15 +78,7 @@ export function Dashboard() {
 
     <div className="dash-content">
     {tab === 'apercu' && <>
-    {/* Deposit button, then balances */}
-    <div className="dash-deposit">
-      <a className="button button-primary" href="/depot"><PlusCircle size={18} aria-hidden="true" /> Déposer de l’argent</a>
-      <p className="dash-note">MonCash, NatCash ou USDT : votre solde est crédité après vérification de la preuve de paiement. Pour un retrait, <a className="inline-link" href={whatsapp(`Bonjour Genius Agency, je souhaite un retrait sur mon solde. Compte : ${user.email}`)}>contactez-nous sur WhatsApp</a>.</p>
-    </div>
-    <div className="dash-balances">
-      <BalanceCard icon={<Wallet aria-hidden="true" />} label="Solde en gourdes" value={wallet ? formatMoney(wallet.htg, 'HTG') : '—'} accent="orange" />
-      <BalanceCard icon={<DollarSign aria-hidden="true" />} label="Solde en dollars" value={wallet ? formatMoney(wallet.usd, 'USD') : '—'} accent="blue" />
-    </div>
+    <WalletCard wallet={wallet} customer={{ uid: user.uid, firstName, name, email: user.email ?? '', phone: profile?.phone ?? '' }} />
 
     {/* Quick stats */}
     <div className="dash-stats">
@@ -106,14 +103,7 @@ export function Dashboard() {
         <a className="text-link" href={href('formations')}>Voir les formations <ArrowRight size={15} aria-hidden="true" /></a>
       </DashCard>}
 
-      {tab === 'depots' && <DashCard wide title="Mes dépôts" icon={<Wallet size={18} aria-hidden="true" />} action={<a className="chip" href="/depot"><PlusCircle size={14} aria-hidden="true" /> Déposer</a>}>
-        {deposits === null ? <p className="dash-empty">Chargement…</p> : deposits.length === 0 ? <p className="dash-empty">Aucun dépôt pour le moment.</p> :
-          <ul className="order-list">{deposits.map(d => <li key={d.id}>
-            <div><strong>{formatMoney(d.amount, d.currency)}</strong><small>{d.methodName} · ID {d.reference}{d.createdAt ? ` · ${d.createdAt.toDate().toLocaleDateString('fr-FR')}` : ''}</small>
-              {d.status === 'rejected' && d.rejectReason && <small className="reject-reason">{d.rejectReason}</small>}</div>
-            <span className={`status status-${d.status === 'approved' ? 'paid' : d.status}`}>{d.status === 'approved' ? 'Crédité' : d.status === 'rejected' ? 'Refusé' : 'En vérification'}</span>
-          </li>)}</ul>}
-      </DashCard>}
+      {tab === 'historique' && <TransactionHistory deposits={deposits} withdrawals={withdrawals} orders={orders} />}
 
       {(tab === 'apercu' || tab === 'demandes') && <DashCard title={tab === 'apercu' ? 'Dernières demandes' : 'Mes demandes'} wide={tab === 'demandes'} icon={<Receipt size={18} aria-hidden="true" />}
         action={tab === 'apercu' && (orders?.length ?? 0) > 3 ? <a className="chip" href="/compte/demandes">Tout voir</a> : undefined}>
@@ -128,17 +118,65 @@ export function Dashboard() {
               : <StatusBadge status={order.status} />}
           </li>)}</ul>}
       </DashCard>}
+
     </div>
     </div>
     </div>
   </section>
 }
 
-function BalanceCard({ icon, label, value, accent }: { icon: ReactNode; label: string; value: string; accent: 'orange' | 'blue' }) {
-  return <div className={`balance-card is-${accent}`}>
-    <span className="balance-icon">{icon}</span>
-    <div><p className="balance-label">{label}</p><p className="balance-value">{value}</p></div>
-  </div>
+type Deposits = ReturnType<typeof useMyDeposits>
+type Withdrawals = ReturnType<typeof useMyWithdrawals>['items']
+const day = (t?: { toDate(): Date }) => t ? t.toDate().toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }) : 'À l’instant'
+const shortAccount = (a: string) => a.length > 20 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a
+
+// Deposits and withdrawals in one list, most recent first.
+function TransactionHistory({ deposits, withdrawals, orders }: { deposits: Deposits; withdrawals: Withdrawals; orders: Order[] | null }) {
+  const [filter, setFilter] = useState<'all' | 'in' | 'out' | 'buy'>('all')
+  const loading = deposits === null || withdrawals === null || orders === null
+  const show = (f: typeof filter) => filter === 'all' || filter === f
+  const rows = [
+    ...(!show('buy') ? [] : (orders ?? []).map(o => {
+      const meru = o.kind === 'meru', wallet = o.paidWith === 'wallet'
+      const Icon = meru ? Smartphone : o.kind === 'formation' ? GraduationCap : ShoppingBag
+      const refused = o.status === 'rejected'
+      return { key: 'o' + o.id, time: o.createdAt?.toMillis() ?? Date.now(), node: <li key={'o' + o.id} className="tx-row">
+        <span className="tx-icon is-buy" aria-hidden="true"><Icon size={18} /></span>
+        <div><strong>{meru ? `Recharge Meru · ${o.meruTag ?? ''}` : o.kind === 'formation' ? `Formation · ${o.itemName}` : o.itemName}</strong>
+          <small>N° {o.id.slice(0, 8).toUpperCase()} · {wallet ? 'Payé avec le solde' : o.method}{o.reference ? ` · ID ${o.reference}` : ''} · {day(o.createdAt)}</small>
+          {meru && <small>Vous recevez {formatUsd(o.meruUsd ?? 0)} sur Meru</small>}
+          {meru && o.fulfillment === 'issue' && o.fulfillmentNote && <small className="reject-reason">{o.fulfillmentNote}</small>}
+          {o.status === 'rejected' && o.rejectReason && <small className="reject-reason">{o.rejectReason}</small>}</div>
+        <div className="tx-side"><strong className={`tx-amount ${refused ? 'is-void' : 'is-out'}`}>{o.amount === null ? '—' : `${wallet ? '− ' : ''}${formatAmount(o.amount, o.currency)}`}</strong>
+          {meru ? <span className={`status status-${o.fulfillment === 'done' ? 'paid' : o.fulfillment === 'issue' ? 'rejected' : 'pending'}`}>{fulfillmentLabel[o.fulfillment ?? 'pending']}</span>
+            : <StatusBadge status={o.status} />}</div>
+      </li> }
+    })),
+    ...(!show('in') ? [] : (deposits ?? []).map(d => ({ key: 'd' + d.id, time: d.createdAt?.toMillis() ?? Date.now(), node: <li key={'d' + d.id} className="tx-row">
+      <span className="tx-icon is-in" aria-hidden="true"><ArrowDownToLine size={18} /></span>
+      <div><strong>Dépôt · {d.methodName}</strong><small>ID {d.reference} · {day(d.createdAt)}</small>
+        {d.status === 'rejected' && d.rejectReason && <small className="reject-reason">{d.rejectReason}</small>}</div>
+      <div className="tx-side"><strong className="tx-amount is-in">+ {formatMoney(d.amount, d.currency)}</strong>
+        <span className={`status status-${d.status === 'approved' ? 'paid' : d.status}`}>{d.status === 'approved' ? 'Crédité' : d.status === 'rejected' ? 'Refusé' : 'En vérification'}</span></div>
+    </li> }))),
+    ...(!show('out') ? [] : (withdrawals ?? []).map(w => ({ key: 'w' + w.id, time: w.createdAt?.toMillis() ?? Date.now(), node: <li key={'w' + w.id} className="tx-row">
+      <span className="tx-icon is-out" aria-hidden="true"><ArrowUpFromLine size={18} /></span>
+      <div><strong>Retrait · {w.methodName}{w.network ? ` ${w.network}` : ''}</strong><small>N° {w.id.slice(0, 8).toUpperCase()} · {shortAccount(w.account)} · {day(w.createdAt)}</small>
+        {w.received !== undefined && w.fee ? <small>Frais {formatMoney(w.fee, w.currency)} · reçu {formatMoney(w.received, w.currency)}</small> : null}
+        {w.status === 'refused' && w.refuseReason && <small className="reject-reason">{w.refuseReason}</small>}</div>
+      <div className="tx-side"><strong className={`tx-amount ${w.status === 'refused' ? 'is-void' : 'is-out'}`}>− {formatMoney(w.amount, w.currency ?? 'HTG')}</strong>
+        <span className={`status status-${w.status === 'paid' ? 'paid' : w.status === 'refused' ? 'rejected' : 'pending'}`}>{withdrawalLabel[w.status]}</span></div>
+    </li> }))),
+  ].sort((a, b) => b.time - a.time)
+  const filters = [{ id: 'all', label: 'Tout' }, { id: 'buy', label: 'Achats' }, { id: 'in', label: 'Dépôts' }, { id: 'out', label: 'Retraits' }] as const
+
+  return <DashCard wide title="Historique des transactions" icon={<History size={18} aria-hidden="true" />} action={<a className="chip" href="/depot"><PlusCircle size={14} aria-hidden="true" /> Déposer</a>}>
+    <div className="chip-row tx-filters" role="group" aria-label="Filtrer les transactions">{filters.map(f =>
+      <button key={f.id} type="button" className={`chip ${filter === f.id ? 'is-active' : ''}`} aria-pressed={filter === f.id} onClick={() => setFilter(f.id)}>{f.label}</button>)}</div>
+    {loading ? <p className="dash-empty">Chargement…</p> : rows.length === 0
+      ? <p className="dash-empty">{filter === 'in' ? 'Aucun dépôt pour le moment.' : filter === 'out' ? 'Aucun retrait pour le moment.' : filter === 'buy' ? 'Aucun achat pour le moment.' : 'Aucune transaction pour le moment.'}</p>
+      : <ul className="order-list tx-list">{rows.map(r => r.node)}</ul>}
+  </DashCard>
 }
 
 function Stat({ icon, value, label }: { icon: ReactNode; value: number; label: string }) {

@@ -53,7 +53,7 @@ service cloud.firestore {
     match /wallets/{uid} {
       allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['htg', 'usd', 'updatedAt', 'updatedBy', 'lastOrderId'])
+        && request.resource.data.keys().hasOnly(['htg', 'usd', 'updatedAt', 'updatedBy', 'lastOrderId', 'lastWithdrawalId'])
         && request.resource.data.htg is number && request.resource.data.htg >= 0
         && request.resource.data.usd is number && request.resource.data.usd >= 0;
       // Owner debit: only as part of buying a formation with the balance (same transaction creates
@@ -61,6 +61,99 @@ service cloud.firestore {
       allow update: if signedIn() && request.auth.uid == uid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['htg', 'usd', 'lastOrderId'])
         && walletPurchase(uid, request.resource.data.lastOrderId);
+      // Owner debit for a withdrawal request: only together with the creation of that request
+      // (same transaction), for exactly its amount, in its currency, never below zero.
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['htg', 'usd', 'lastWithdrawalId'])
+        && walletWithdrawal(uid, request.resource.data.lastWithdrawalId);
+      allow delete: if isAdmin();
+    }
+
+    function withdrawalAfter(id) { return getAfter(/databases/$(database)/documents/withdrawals/$(id)).data; }
+    // new = old - amount (to the cent), the other currency unchanged.
+    function debited(field, other, amount) {
+      return request.resource.data[field] is number
+        && math.abs(request.resource.data[field] - (resource.data.get(field, 0) - amount)) < 0.001
+        && request.resource.data[field] >= 0
+        && request.resource.data.get(other, 0) == resource.data.get(other, 0);
+    }
+    function walletWithdrawal(uid, wid) {
+      return wid is string
+        && !exists(/databases/$(database)/documents/withdrawals/$(wid))
+        && existsAfter(/databases/$(database)/documents/withdrawals/$(wid))
+        && withdrawalAfter(wid).userId == uid
+        && withdrawalAfter(wid).status == 'pending'
+        && (withdrawalAfter(wid).currency == 'HTG'
+              ? debited('htg', 'usd', withdrawalAfter(wid).amount)
+              : withdrawalAfter(wid).currency == 'USD' && debited('usd', 'htg', withdrawalAfter(wid).amount));
+    }
+
+    // Withdrawal methods (MonCash, NatCash, Binance USDT TRC20…), managed in the admin: currency of
+    // the balance debited, network, fee %, min / max per withdrawal.
+    match /withdrawalMethods/{mid} {
+      allow read: if true;
+      allow write: if isAdmin() && (request.resource == null || (
+        request.resource.data.keys().hasOnly(['name', 'currency', 'kind', 'network', 'feePercent', 'min', 'max', 'color', 'logo', 'instruction', 'enabled', 'order'])
+        && shortText(request.resource.data.name, 2, 60)
+        && request.resource.data.currency in ['HTG', 'USD']
+        && request.resource.data.kind in ['mobile', 'crypto']
+        && shortText(request.resource.data.network, 0, 20)
+        && request.resource.data.feePercent is number && request.resource.data.feePercent >= 0 && request.resource.data.feePercent <= 50
+        && request.resource.data.min is number && request.resource.data.min > 0
+        && request.resource.data.max is number && request.resource.data.max >= request.resource.data.min
+        && request.resource.data.enabled is bool
+        && (!('logo' in request.resource.data) || (request.resource.data.logo is string && request.resource.data.logo.size() < 120000))));
+    }
+
+    // Withdrawal requests. The customer creates a pending request while the same transaction
+    // debits (reserves) the amount on the balance of the method's currency; the id is generated
+    // once per request, so a repeated send cannot debit twice. The fee (% of the method) is taken
+    // from the amount: received = amount - fee. Only the admin marks it paid or refuses it (and refunds).
+    function withdrawalSettings() { return get(/databases/$(database)/documents/settings/withdrawals).data; }
+    function wMethod(id) { return get(/databases/$(database)/documents/withdrawalMethods/$(id)).data; }
+    function wAmountOk(d, m) {
+      return (d.currency == 'HTG' ? d.amount is int
+                : d.amount is number && math.abs(float(d.amount) * 100.0 - math.round(float(d.amount) * 100.0)) < 0.0001)
+        && d.amount > 0 && d.amount >= m.min && d.amount <= m.max
+        && d.fee is number && d.fee == float(math.round(float(d.amount) * float(m.feePercent))) / 100.0
+        && d.received is number && d.received > 0 && math.abs(d.received - (d.amount - d.fee)) < 0.001;
+    }
+    match /withdrawals/{wid} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'userName', 'userEmail', 'userPhone', 'amount', 'currency', 'methodId', 'methodName', 'network', 'feePercent', 'fee', 'received', 'account', 'accountName', 'hasQr', 'status', 'createdAt'])
+        && request.resource.data.userId == request.auth.uid
+        && withdrawalSettings().enabled == true
+        && request.resource.data.methodId is string
+        && exists(/databases/$(database)/documents/withdrawalMethods/$(request.resource.data.methodId))
+        && wMethod(request.resource.data.methodId).enabled == true
+        && request.resource.data.currency == wMethod(request.resource.data.methodId).currency
+        && request.resource.data.network == wMethod(request.resource.data.methodId).network
+        && request.resource.data.feePercent == wMethod(request.resource.data.methodId).feePercent
+        && wAmountOk(request.resource.data, wMethod(request.resource.data.methodId))
+        && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.hasQr == existsAfter(/databases/$(database)/documents/withdrawalQr/$(wid))
+        && shortText(request.resource.data.methodName, 2, 60)
+        && shortText(request.resource.data.account, 4, 120)
+        && shortText(request.resource.data.accountName, request.resource.data.currency == 'HTG' ? 2 : 0, 100)
+        && shortText(request.resource.data.userName, 0, 100)
+        && shortText(request.resource.data.userEmail, 0, 200)
+        && shortText(request.resource.data.userPhone, 0, 40)
+        && getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.lastWithdrawalId == wid;
+      allow update, delete: if isAdmin();
+    }
+
+    // Optional QR code image of the receiving account, sent with the request (same transaction).
+    match /withdrawalQr/{wid} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'image'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.image is string && request.resource.data.image.matches('data:image/jpeg;base64,.*')
+        && request.resource.data.image.size() < 700000
+        && !exists(/databases/$(database)/documents/withdrawals/$(wid))
+        && getAfter(/databases/$(database)/documents/withdrawals/$(wid)).data.userId == request.auth.uid;
       allow delete: if isAdmin();
     }
 
@@ -148,6 +241,27 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Description image of a service (same id as services/{id}): a small thumbnail read with the
+    // Services page, and the large version read only when the customer opens it.
+    match /serviceImages/{serviceId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['thumb'])
+        && request.resource.data.thumb is string
+        && request.resource.data.thumb.matches('data:image/(webp|jpeg);base64,.*')
+        && request.resource.data.thumb.size() < 60000;
+      allow delete: if isAdmin();
+    }
+    match /serviceImagesFull/{serviceId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['image'])
+        && request.resource.data.image is string
+        && request.resource.data.image.matches('data:image/(webp|jpeg);base64,.*')
+        && request.resource.data.image.size() < 900000;
+      allow delete: if isAdmin();
+    }
+
     // Blocks of the moving collage behind the quote form of the home page (small square images).
     match /heroImages/{imageId} {
       allow read: if true;
@@ -229,6 +343,14 @@ service cloud.firestore {
         && request.resource.data.feePercent is number && request.resource.data.feePercent >= 0 && request.resource.data.feePercent <= 50
         && request.resource.data.min is int && request.resource.data.min >= 1
         && request.resource.data.max is int && request.resource.data.max >= request.resource.data.min
+        && request.resource.data.enabled is bool;
+    }
+
+    // Withdrawals on/off (limits and fees are set per withdrawal method). Public read, admin write.
+    match /settings/withdrawals {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['enabled', 'updatedAt', 'updatedBy'])
         && request.resource.data.enabled is bool;
     }
 

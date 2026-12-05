@@ -66,6 +66,9 @@ t('Visiteur : ancienne règle settings/catalog', 'DENIED', await anon('settings/
 const heroImg = (image, extra = {}) => ({ fields: { image: s(image), order: n(999), ...extra } })
 t('Client : ajouter une image d’accueil', 'DENIED', await createIn('heroImages', `zz-a-${rnd}`, heroImg('data:image/webp;base64,AAAA')))
 t('Visiteur : lire les images d’accueil', 'ALLOWED', await query(null, { from: [{ collectionId: 'heroImages' }] }))
+t('Client : ajouter une image de service', 'DENIED', await createIn('serviceImages', `zz-a-${rnd}`, { fields: { thumb: s('data:image/webp;base64,AAAA') } }))
+t('Client : remplacer une grande image de service', 'DENIED', await createIn('serviceImagesFull', `zz-a-${rnd}`, { fields: { image: s('data:image/jpeg;base64,AAAA') } }))
+t('Visiteur : lire les images de service', 'ALLOWED', await query(null, { from: [{ collectionId: 'serviceImages' }] }))
 t('Visiteur : lire un service masqué', 'DENIED', await anon(`services/zz-hidden-${rnd}`))
 t('Visiteur : lister tous les services', 'DENIED', await query(null, { from: [{ collectionId: 'services' }] }))
 t('Visiteur : lister les services publiés', 'ALLOWED', await query(null, { from: [{ collectionId: 'services' }], where: { fieldFilter: { field: { fieldPath: 'published' }, op: 'EQUAL', value: b(true) } } }))
@@ -81,6 +84,13 @@ t('Admin : image d’accueil valide', 'ALLOWED', await createIn('heroImages', `z
 t('Admin : image d’accueil, lien externe', 'DENIED', await createIn('heroImages', `zz-c-${rnd}`, heroImg('https://example.com/x.png')))
 t('Admin : image d’accueil trop lourde', 'DENIED', await createIn('heroImages', `zz-d-${rnd}`, heroImg('data:image/webp;base64,' + 'A'.repeat(210000))))
 t('Client-admin : supprimer l’image de test', 'ALLOWED', await as(`heroImages/zz-b-${rnd}`, 'DELETE'))
+t('Admin : miniature de service valide', 'ALLOWED', await createIn('serviceImages', `zz-b-${rnd}`, { fields: { thumb: s('data:image/webp;base64,AAAA') } }))
+t('Admin : miniature de service, lien externe', 'DENIED', await createIn('serviceImages', `zz-c-${rnd}`, { fields: { thumb: s('https://example.com/x.png') } }))
+t('Admin : miniature de service trop lourde', 'DENIED', await createIn('serviceImages', `zz-d-${rnd}`, { fields: { thumb: s('data:image/webp;base64,' + 'A'.repeat(61000)) } }))
+t('Admin : miniature de service, champ en trop', 'DENIED', await createIn('serviceImages', `zz-e-${rnd}`, { fields: { thumb: s('data:image/webp;base64,AAAA'), hack: s('x') } }))
+t('Admin : grande image de service valide', 'ALLOWED', await createIn('serviceImagesFull', `zz-b-${rnd}`, { fields: { image: s('data:image/jpeg;base64,AAAA') } }))
+t('Visiteur : lire la grande image de service', 'ALLOWED', await anon(`serviceImagesFull/zz-b-${rnd}`))
+t('Admin : supprimer l’image de service', 'ALLOWED', await as(`serviceImages/zz-b-${rnd}`, 'DELETE'))
 t('Admin : chiffre clé valide', 'ALLOWED', await createIn('stats', `zz-b-${rnd}`, { fields: { value: s('10+'), label: s('test'), order: n(1) } }))
 t('Admin : chiffre clé trop long', 'DENIED', await createIn('stats', `zz-c-${rnd}`, { fields: { value: s('x'.repeat(30)), label: s('test'), order: n(1) } }))
 t('Admin : témoignage note 7/5', 'DENIED', await createIn('testimonials', `zz-c-${rnd}`, { fields: { name: s('Test'), role: s(''), text: s('Texte de test valide'), rating: n(7), order: n(1), published: b(false) } }))
@@ -106,7 +116,7 @@ console.log(`${results.filter(([, e, g]) => g.startsWith(e)).length}/${results.l
 
 // ---------- cleanup ----------
 await ownerReq(`admins/${UID}`, 'DELETE')
-for (const col of ['heroImages', 'services', 'stats', 'testimonials', 'deposits']) for (const p of ['a', 'b', 'c', 'd', 'd2', 'e']) await ownerReq(`${col}/zz-${p}-${rnd}`, 'DELETE')
+for (const col of ['heroImages', 'services', 'stats', 'testimonials', 'deposits', 'serviceImages', 'serviceImagesFull']) for (const p of ['a', 'b', 'c', 'd', 'd2', 'e']) await ownerReq(`${col}/zz-${p}-${rnd}`, 'DELETE')
 await ownerReq(`services/zz-hidden-${rnd}`, 'DELETE')
 if (!affExists) await ownerReq('settings/affiliation', 'DELETE')
 if (!delExists) await ownerReq('settings/delivery', 'DELETE')
@@ -115,7 +125,7 @@ for (const p of [`users/${UID}`, `users/${OTHER}`, `wallets/${UID}`, `admins/${O
 await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: TOKEN }) })
 // Verify nothing is left behind.
 const left = []
-for (const p of [`heroImages/zz-b-${rnd}`, `admins/${UID}`, `users/${UID}`, `testimonials/${UID}`, `services/zz-b-${rnd}`, `stats/zz-b-${rnd}`, `testimonials/zz-b-${rnd}`, `services/zz-hidden-${rnd}`]) if ((await ownerReq(p, 'GET')).ok) left.push(p)
+for (const p of [`heroImages/zz-b-${rnd}`, `serviceImages/zz-b-${rnd}`, `serviceImagesFull/zz-b-${rnd}`, `admins/${UID}`, `users/${UID}`, `testimonials/${UID}`, `services/zz-b-${rnd}`, `stats/zz-b-${rnd}`, `testimonials/zz-b-${rnd}`, `services/zz-hidden-${rnd}`]) if ((await ownerReq(p, 'GET')).ok) left.push(p)
 if (!affExists && (await ownerReq('settings/affiliation', 'GET')).ok) left.push('settings/affiliation')
 if (!delExists && (await ownerReq('settings/delivery', 'GET')).ok) left.push('settings/delivery')
 if (!boostExists && (await ownerReq('settings/boost', 'GET')).ok) left.push('settings/boost')

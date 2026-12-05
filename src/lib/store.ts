@@ -18,7 +18,7 @@ export type Order = {
   meruTag?: string; meruName?: string; meruUsd?: number; fulfillment?: 'pending' | 'done' | 'issue'; fulfillmentNote?: string
   amount: number | null; currency: string
   method: string; reference: string
-  status: OrderStatus; rejectReason?: string
+  status: OrderStatus; rejectReason?: string; paidWith?: string
   createdAt?: Timestamp; validatedAt?: Timestamp
 }
 

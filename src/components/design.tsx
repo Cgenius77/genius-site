@@ -9,6 +9,8 @@ import { Lightbox } from './lightbox'
 import { whatsapp } from './ui'
 import { ServiceMeta } from './delivery'
 import { serviceKey, useDeliveryTimes } from '../lib/site'
+import { useServiceThumbs } from '../lib/service-images'
+import { ServiceVisual } from './service-visual'
 
 const PLACEHOLDERS = 4
 
@@ -24,6 +26,7 @@ export function DesignAccordion({ services }: { services: Service[] }) {
 
 function AccordionItem({ group, index, open, onToggle, delivery }: { group: DesignGroup; index: number; open: boolean; onToggle: () => void; delivery: Record<string, string> }) {
   const reduced = useReducedMotion()
+  const thumbs = useServiceThumbs()
   const panelId = `design-panel-${group.id}`
   const Icon = group.icon
   return <div className={`acc-item ${open ? 'is-open' : ''}`}>
@@ -42,7 +45,7 @@ function AccordionItem({ group, index, open, onToggle, delivery }: { group: Desi
         transition={{ duration: reduced ? 0 : 0.32, ease: [0.22, 1, 0.36, 1] }}>
         <div className="acc-body">
           <ul className="acc-services">{group.services.map(service => <li key={service.name}>
-            <span className="acc-service-icon"><service.icon size={18} aria-hidden="true" /></span>
+            <ServiceVisual service={service} thumb={service.id ? thumbs[service.id] : undefined} />
             <div className="acc-service-text"><strong>{service.name}</strong><p>{service.description}</p><ServiceMeta price={service.price} delivery={delivery[serviceKey(service.name)]} /></div>
             <a className="acc-order" href={whatsapp(`Bonjour Genius Agency, je souhaite commander « ${service.name} » (Design et création). Pouvez-vous me préciser le prix et les modalités ?`)} aria-label={`Commander ${service.name} sur WhatsApp`}>
               Commander <ArrowUpRight size={15} aria-hidden="true" />

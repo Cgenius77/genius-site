@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { applyActionCode, confirmPasswordReset, EmailAuthProvider, reauthenticateWithCredential, sendEmailVerification, updatePassword, updateProfile, verifyPasswordResetCode } from 'firebase/auth'
-import { doc, onSnapshot, updateDoc } from 'firebase/firestore'
+import { doc, getDocFromServer, onSnapshot, updateDoc } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import { RESET_KEY, VERIFY_KEY } from './session'
 
@@ -17,6 +17,12 @@ export function useWallet(uid: string | undefined) {
       () => setWallet({ htg: 0, usd: 0 }))
   }, [uid])
   return wallet
+}
+
+// Re-reads the wallet from the server (the listener above then shows the latest value).
+export async function refreshWallet(uid: string) {
+  if (!db) return
+  await getDocFromServer(doc(db, 'wallets', uid))
 }
 
 export const formatMoney = (amount: number, currency: 'HTG' | 'USD') => currency === 'USD'

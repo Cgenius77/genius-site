@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { ComponentType } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { AtSign, Check, Copy, CreditCard, ExternalLink, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, MessageSquareQuote, Receipt, Settings2, ShieldCheck, Smartphone, Tag, Users, Wallet, X } from 'lucide-react'
+import { ArrowUpFromLine, AtSign, Check, Copy, CreditCard, ExternalLink, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, MessageSquareQuote, Receipt, Settings2, ShieldCheck, Smartphone, Tag, Users, Wallet, X } from 'lucide-react'
 import { GlassCard, Logo, whatsapp } from '../components/ui'
 import { Field, PasswordField } from '../components/forms'
 import { authErrorMessage, signIn, signOutUser, useAuth } from '../lib/auth'
@@ -23,6 +23,7 @@ const SiteContentManager = section(() => import('./SiteContentManager'), 'SiteCo
 const HeroImagesManager = section(() => import('./HeroImagesManager'), 'HeroImagesManager')
 const PaymentMethodsManager = section(() => import('./PaymentMethodsManager'), 'PaymentMethodsManager')
 const MeruManager = section(() => import('./MeruManager'), 'MeruManager')
+const WithdrawalsManager = section(() => import('./WithdrawalsManager'), 'WithdrawalsManager')
 
 // Public customer site, opened from the admin bar.
 const PUBLIC_SITE_URL = import.meta.env.DEV ? 'http://localhost:5173/' : 'https://geniusagency.net/'
@@ -32,6 +33,7 @@ const sections = [
   { id: 'tableau-de-bord', label: 'Tableau de bord', icon: LayoutDashboard, badge: null },
   { id: 'demandes', label: 'Demandes', icon: Receipt, badge: 'orders' },
   { id: 'meru', label: 'Recharge Meru', icon: Smartphone, badge: 'meru' },
+  { id: 'retraits', label: 'Gestion des retraits', icon: ArrowUpFromLine, badge: 'withdrawals' },
   { id: 'depots', label: 'Dépôts', icon: Wallet, badge: 'deposits' },
   { id: 'clients', label: 'Clients et soldes', icon: Users, badge: null },
   { id: 'formations', label: 'Formations', icon: GraduationCap, badge: null },
@@ -42,18 +44,18 @@ const sections = [
   { id: 'paiements', label: 'Moyens de paiement', icon: CreditCard, badge: null },
 ] as const
 type Tab = typeof sections[number]['id']
-type CountKey = 'orders' | 'deposits' | 'reviews' | 'meru'
+type CountKey = 'orders' | 'deposits' | 'reviews' | 'meru' | 'withdrawals'
 const tabFromHash = (): Tab => sections.find(x => x.id === window.location.hash.slice(1))?.id ?? 'tableau-de-bord'
 
 // Items waiting for the admin, shown as badges in the menu.
 function usePendingCounts() {
-  const [counts, setCounts] = useState<Record<CountKey, number>>({ orders: 0, deposits: 0, reviews: 0, meru: 0 })
+  const [counts, setCounts] = useState<Record<CountKey, number>>({ orders: 0, deposits: 0, reviews: 0, meru: 0, withdrawals: 0 })
   useEffect(() => {
     const firestore = db
     if (!firestore) return
     const watch = (col: string, field: string, value: unknown, key: CountKey) =>
       onSnapshot(query(collection(firestore, col), where(field, '==', value)), snap => setCounts(c => ({ ...c, [key]: snap.size })), () => {})
-    const stops = [watch('orders', 'status', 'pending', 'orders'), watch('deposits', 'status', 'pending', 'deposits'), watch('testimonials', 'published', false, 'reviews'), watch('orders', 'fulfillment', 'pending', 'meru')]
+    const stops = [watch('orders', 'status', 'pending', 'orders'), watch('deposits', 'status', 'pending', 'deposits'), watch('testimonials', 'published', false, 'reviews'), watch('orders', 'fulfillment', 'pending', 'meru'), watch('withdrawals', 'status', 'pending', 'withdrawals')]
     return () => stops.forEach(stop => stop())
   }, [])
   return counts
@@ -128,6 +130,7 @@ export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen
           {tab === 'tableau-de-bord' ? <Overview adminUid={adminUid} />
             : tab === 'demandes' ? <Orders adminUid={adminUid} />
             : tab === 'meru' ? <MeruManager adminUid={adminUid} />
+            : tab === 'retraits' ? <WithdrawalsManager adminUid={adminUid} />
             : tab === 'depots' ? <DepositsManager adminUid={adminUid} />
             : tab === 'clients' ? <ClientsManager adminUid={adminUid} />
             : tab === 'formations' ? <FormationsManager adminUid={adminUid} />

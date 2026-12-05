@@ -559,54 +559,194 @@ html:has(.quote-dialog[open]){overflow:hidden}
 .hero-admin-grid div{display:flex;justify-content:space-between;gap:4px;margin-top:8px}
 .hero-admin-grid .icon-button{width:44px}.hero-admin-grid .icon-button:disabled{opacity:.35}
 
-/* ---------- Recharge Meru (calculator page) ---------- */
-.meru-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;align-items:start}
-@media(min-width:960px){.meru-grid{grid-template-columns:1fr minmax(0,460px);gap:64px}.meru-intro{position:sticky;top:calc(var(--header-h) + 24px)}}
-.meru-intro h1{margin:12px 0 12px;font-size:clamp(1.9rem,3.6vw,2.8rem);line-height:1.1;max-width:16ch}
-.meru-intro>p{color:var(--muted);max-width:52ch;margin:0}
-.meru-steps{list-style:none;display:grid;gap:14px;margin:28px 0 0;padding:0}
-.meru-steps li{display:flex;gap:14px;align-items:flex-start}
-.meru-steps li>span{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--blue-soft);color:var(--blue-text);font-weight:800}
-.meru-steps li div{display:grid;gap:2px}.meru-steps small{color:var(--muted)}
-.meru-trust{list-style:none;display:grid;gap:10px;margin:28px 0 0;padding:20px 0 0;border-top:1px solid var(--border)}
-.meru-trust li{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--text-soft)}.meru-trust svg{color:var(--success);flex:none}
-.meru-card{display:grid;gap:18px;padding:clamp(20px,3vw,28px);border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:var(--shadow)}
-.meru-card-title{margin:0;font-size:1.25rem}
-.meru-skeleton{min-height:560px;background:linear-gradient(90deg,var(--surface-2),#eef2f7,var(--surface-2));background-size:200% 100%;animation:meru-shine 1.4s linear infinite}
-@keyframes meru-shine{to{background-position:-200% 0}}
-@media(prefers-reduced-motion:reduce){.meru-skeleton{animation:none}}
-.meru-amount label{display:block;margin-bottom:6px;font-weight:700;font-size:.92rem}
-.meru-amount-control{display:flex;align-items:center;border:1.5px solid var(--border-strong);border-radius:14px;background:var(--surface);transition:border-color .15s,box-shadow .15s}
-.meru-amount-control:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #0066ff33}
+/* Service description image (Services page rows) */
+.service-thumb{position:relative;flex:none;width:56px;height:56px;padding:0;border:1px solid var(--border);border-radius:12px;overflow:hidden;background:var(--surface-2);cursor:zoom-in}
+.service-thumb img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .2s}
+.service-thumb:hover img{transform:scale(1.06)}
+.service-thumb:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.service-thumb-zoom{position:absolute;right:3px;bottom:3px;display:grid;place-items:center;width:20px;height:20px;border-radius:6px;background:rgb(11 25 64 / .75);color:#fff}
+@media(prefers-reduced-motion:reduce){.service-thumb img{transition:none}}
+
+/* ---------- Recharge Meru (fintech style: white, light blue, black) ---------- */
+.meru-page{--m-blue:#0066ff;--m-blue-ink:#0047b3;--m-sky:#f0f6ff;--m-sky-2:#e3eeff;--m-line:#e6ebf2;--m-ink:#0b1220;--m-muted:#5b6b82;
+  background:linear-gradient(180deg,#f5f9ff 0,#fff 420px);color:var(--m-ink);padding:clamp(28px,5vw,64px) 0 clamp(48px,7vw,88px)}
+.meru-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;align-items:start;max-width:1040px}
+@media(min-width:960px){.meru-layout{grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:40px}.meru-aside{position:sticky;top:calc(var(--header-h) + 24px)}}
+.meru-card{--text:var(--m-ink);--muted:var(--m-muted);--border:var(--m-line);--border-strong:#cfd8e6;--surface:#fff;--surface-2:#f7f9fc;
+  display:grid;gap:20px;padding:clamp(20px,3.4vw,32px);border:1px solid var(--m-line);border-radius:20px;background:#fff;box-shadow:0 1px 2px rgb(16 24 40 / .04),0 8px 24px -12px rgb(16 24 40 / .10)}
+.meru-head{display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--m-line)}
+.meru-head-icon{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:var(--m-sky-2);color:var(--m-blue)}
+.meru-head h1{margin:0;font-size:clamp(1.5rem,2.6vw,1.85rem);line-height:1.15;letter-spacing:-.02em;color:var(--m-ink)}
+.meru-head p{margin:2px 0 0;font-size:.9rem;font-weight:600;color:var(--m-muted)}
+.meru-form{display:grid;gap:0}
+.meru-label{display:block;margin:0 0 10px;padding:0;font-size:.78rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--m-muted)}
+.meru-amount label.meru-label{font-size:.78rem}
+.meru-amount-control{display:flex;align-items:stretch;border:1.5px solid var(--m-line);border-radius:14px;background:#fff;transition:border-color .15s,box-shadow .15s}
+.meru-amount-control:focus-within{border-color:var(--m-blue);box-shadow:0 0 0 4px rgb(0 102 255 / .12)}
 .meru-amount.has-error .meru-amount-control{border-color:var(--danger)}
-.meru-amount-control input{flex:1;min-width:0;min-height:64px;padding:0 16px;border:0;background:none;font:800 1.9rem/1 inherit;color:var(--text);outline:none;font-variant-numeric:tabular-nums}
-.meru-currency{padding:0 18px;font-weight:800;color:var(--muted);border-left:1px solid var(--border);align-self:stretch;display:grid;place-items:center}
-.meru-quick{margin-top:10px}.meru-quick .chip{min-height:34px;padding:6px 12px;font-size:.85rem}
-.meru-quick .chip.is-active{background:var(--blue);border-color:var(--blue);color:#fff}
-.meru-summary{display:grid;gap:10px;padding:16px 18px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);font-variant-numeric:tabular-nums}
-.meru-summary>div{display:flex;justify-content:space-between;gap:12px;font-size:.95rem}
-.meru-summary span{color:var(--muted)}
-.meru-receive{margin-top:4px;padding-top:12px;border-top:1px dashed var(--border-strong);align-items:center}
-.meru-receive span{color:var(--text);font-weight:700}
-.meru-receive strong{font-size:1.9rem;color:var(--blue-text);line-height:1}
-.meru-actions{display:grid;gap:10px}
-.meru-actions .button{justify-content:center}
+.meru-amount-control input{flex:1;min-width:0;min-height:68px;padding:0 18px!important;border:0!important;background:transparent!important;box-shadow:none!important;margin:0!important;
+  font-size:2.1rem!important;font-weight:800!important;letter-spacing:-.02em;color:var(--m-ink)!important;outline:none;font-variant-numeric:tabular-nums}
+.meru-currency{display:flex;align-items:center;gap:8px;padding:0 18px;border-left:1px solid var(--m-line);font-weight:800;color:var(--m-ink)}
+.meru-flag{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--m-sky-2);color:var(--m-blue-ink);font-size:.62rem;font-weight:800}
+.meru-amount .field-hint,.meru-amount .field-error{margin:8px 0 0}
+.meru-quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.meru-quick button{min-height:40px;padding:0 6px;border:1px solid var(--m-line);border-radius:10px;background:#fff;color:var(--m-ink);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;transition:border-color .15s,background-color .15s,color .15s;font-variant-numeric:tabular-nums}
+.meru-quick button:hover{border-color:var(--m-blue);color:var(--m-blue)}
+.meru-quick button.is-active{border-color:var(--m-blue);background:var(--m-blue);color:#fff}
+.meru-quick button:focus-visible{outline:3px solid rgb(0 102 255 / .35);outline-offset:2px}
+.meru-divider{position:relative;display:flex;justify-content:center;height:44px;margin:4px 0}
+.meru-divider::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:1px dashed var(--m-line)}
+.meru-divider span{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;border:1px solid var(--m-line);background:#fff;color:var(--m-blue);box-shadow:0 2px 6px rgb(16 24 40 / .06)}
+.meru-receive{padding:18px 20px;border-radius:16px;background:var(--m-sky);border:1px solid var(--m-sky-2)}
+.meru-receive .meru-label{color:var(--m-blue-ink)}
+.meru-receive-amount{display:flex;align-items:baseline;gap:8px;margin:0 0 14px;font-size:clamp(2.3rem,6vw,2.9rem);font-weight:800;line-height:1;letter-spacing:-.03em;color:var(--m-blue);font-variant-numeric:tabular-nums}
+.meru-receive-amount span{font-size:.95rem;font-weight:800;letter-spacing:.04em;color:var(--m-blue-ink)}
+.meru-rates{display:grid;gap:8px;margin:0;padding-top:12px;border-top:1px solid var(--m-sky-2);font-size:.9rem;font-variant-numeric:tabular-nums}
+.meru-rates div{display:flex;justify-content:space-between;gap:12px}
+.meru-rates dt{color:var(--m-muted)}.meru-rates dd{margin:0;font-weight:700;color:var(--m-ink);text-align:right}
+.meru-beneficiary{display:grid;gap:14px;margin:22px 0 0;padding:0;border:0;min-width:0}
+.meru-beneficiary legend{margin-bottom:10px}
+.meru-beneficiary .field-control input{border-radius:12px!important;background:#fff!important;border-color:var(--m-line)!important}
+.meru-actions{display:grid;gap:10px;margin-top:22px}
+.meru-cta{min-height:54px;border-radius:14px;justify-content:center;font-size:1rem;box-shadow:0 8px 18px -8px rgb(0 102 255 / .55)}
+.meru-cta:disabled{box-shadow:none}
+.meru-wa{min-height:50px;border-radius:14px;justify-content:center;border:1px solid var(--m-line);background:#fff;color:var(--m-ink)}
+.meru-wa:hover{border-color:var(--m-ink)}
 .meru-balance{font-weight:600;opacity:.85}
 .meru-low{margin:0}
-.meru-note{display:flex;align-items:center;gap:6px;margin:2px 0 0;font-size:.8rem;color:var(--muted)}
-.meru-confirm{display:grid;gap:10px;padding:16px;border-radius:14px;border:1.5px solid var(--blue);background:var(--blue-soft)}
+.meru-note{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 0;font-size:.8rem;color:var(--m-muted);text-align:center}
+.meru-confirm{display:grid;gap:10px;margin-top:22px;padding:16px;border-radius:14px;border:1.5px solid var(--m-blue);background:var(--m-sky)}
 .meru-confirm p{margin:0}
-.meru-done{text-align:center;justify-items:center}
-.meru-done p{margin:0}.meru-done .button{width:100%}
+.meru-done,.meru-off{display:grid;gap:14px;text-align:center;justify-items:center}
+.meru-done h2,.meru-off h2{margin:0;font-size:1.3rem}.meru-done p,.meru-off p{margin:0;color:var(--m-muted)}.meru-done p strong{color:var(--m-ink)}
+.meru-done .button,.meru-off .button{width:100%}
 .meru-done-icon{color:var(--success)}
-.meru-card.on-light{background:#fff;border-color:transparent;box-shadow:0 24px 48px -20px rgb(0 0 0 / .45)}
-.meru-amount-control input{background:transparent!important;color:var(--text)!important;border:0!important;box-shadow:none!important;margin:0!important}
-.meru-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
-.meru-quick .chip{justify-content:center;color:var(--text)}
-.meru-summary strong{color:var(--text)}
-/* Mobile: title, then calculator, then steps. Desktop: text on the left, calculator on the right. */
-.meru-grid>.meru-card{grid-row:2}.meru-more{grid-row:3}
-.meru-more .meru-steps{margin-top:4px}
-@media(min-width:960px){.meru-grid{grid-template-rows:auto 1fr}.meru-grid>.meru-card{grid-column:2;grid-row:1 / span 2}.meru-intro{position:static}.meru-more{grid-row:2;grid-column:1}}
-.meru-amount-control input{font-size:2rem!important;font-weight:800!important;line-height:1.1;letter-spacing:-.01em}
-.meru-quick{grid-template-columns:repeat(4,minmax(0,1fr))}
+.meru-skeleton{min-height:520px;border-radius:16px;background:linear-gradient(90deg,#f3f6fb,#e9eff8,#f3f6fb);background-size:200% 100%;animation:meru-shine 1.4s linear infinite}
+@keyframes meru-shine{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.meru-skeleton{animation:none}}
+.meru-aside{display:grid;gap:18px;padding:clamp(20px,3vw,28px);border:1px solid var(--m-line);border-radius:20px;background:#fff}
+.meru-aside h2{margin:0;font-size:1.05rem;color:var(--m-ink)}
+.meru-steps{list-style:none;display:grid;gap:14px;margin:0;padding:0}
+.meru-steps li{display:flex;gap:12px;align-items:flex-start}
+.meru-steps li>span{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--m-sky-2);color:var(--m-blue-ink);font-weight:800;font-size:.9rem}
+.meru-steps li div{display:grid;gap:2px}.meru-steps strong{color:var(--m-ink);font-size:.95rem}.meru-steps small{color:var(--m-muted)}
+.meru-trust{list-style:none;display:grid;gap:10px;margin:0;padding:16px 0 0;border-top:1px solid var(--m-line)}
+.meru-trust li{display:flex;align-items:center;gap:10px;font-size:.9rem;font-weight:600;color:var(--m-ink)}.meru-trust svg{color:var(--m-blue);flex:none}
+@media(max-width:400px){.meru-amount-control input{font-size:1.7rem!important;min-height:60px;padding:0 14px!important}.meru-currency{padding:0 12px}.meru-flag{display:none}.meru-quick button{font-size:.8rem}}
+
+/* ---------- Mon compte: balance card (solid blue, deep-blue rectangle behind each balance) ---------- */
+.wallet-card{position:relative;overflow:hidden;padding:22px;border-radius:var(--radius-lg);background:var(--blue);color:#fff;isolation:isolate}
+.wallet-circles{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.wallet-circles i{position:absolute;border-radius:50%;background:#0052cc}
+.wallet-circles i:nth-child(1){width:220px;height:220px;right:-70px;top:-90px}
+.wallet-circles i:nth-child(2){width:120px;height:120px;right:22%;bottom:-70px}
+.wallet-circles i:nth-child(3){width:60px;height:60px;left:-18px;bottom:34%}
+.wallet-circles i:nth-child(4){width:26px;height:26px;right:38%;top:22px}
+.wallet-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.wallet-hello{margin:0;color:#fff;font-size:1.15rem;font-weight:600;letter-spacing:-.01em}.wallet-hello strong{font-weight:800}
+.wallet-sub{margin:2px 0 0;color:#dbe8ff;font-size:.9rem}
+.wallet-tools{display:flex;gap:6px;flex:none}
+.wallet-tools button{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;border:1px solid rgb(255 255 255 / .25);background:rgb(255 255 255 / .1);color:#fff;cursor:pointer}
+.wallet-tools button:hover{background:rgb(255 255 255 / .18)}
+.wallet-tools button:focus-visible{outline-color:#fff}
+.wallet-tools .is-spinning svg{animation:wallet-spin .8s linear infinite}
+@keyframes wallet-spin{to{transform:rotate(360deg)}}
+.wallet-balances{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:18px}
+.wallet-balance{min-width:0;padding:14px 16px;border-radius:10px;background:var(--deep)}
+.wallet-label{margin:0 0 6px;color:#b9c8e6;font-size:.74rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.wallet-amount{margin:0;color:#fff;font:800 clamp(1.35rem,4.6vw,2.1rem)/1.1 var(--font-display);letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wallet-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+.wallet-btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 14px;border-radius:12px;border:0;font:700 .95rem/1 var(--font-body);text-decoration:none;cursor:pointer}
+.wallet-btn.is-deposit{background:#fff;color:var(--blue)}
+.wallet-btn.is-deposit:hover{background:var(--blue-soft)}
+.wallet-btn.is-withdraw{background:#4d94ff;color:#fff}
+.wallet-btn.is-withdraw:hover:not(:disabled){background:#66a3ff}
+.wallet-btn:focus-visible{outline-color:#fff}
+.wallet-btn:disabled{background:rgb(255 255 255 / .18);color:rgb(255 255 255 / .6);cursor:not-allowed}
+.wallet-off{display:flex;align-items:center;gap:6px;margin:10px 0 0;color:#fff;font-size:.85rem;font-weight:600}
+@media(max-width:400px){.wallet-card{padding:18px}.wallet-balances{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.wallet-tools .is-spinning svg{animation:none}}
+
+/* Withdraw form (native dialog, same frame as the quote dialog) */
+.withdraw-dialog{width:min(100% - 24px,520px)}
+.withdraw-body{padding:24px;display:grid;gap:14px}
+.withdraw-body h2{margin:0;padding-right:44px;font-size:1.3rem}
+.withdraw-methods{margin:0;padding:0;border:0;display:grid;gap:8px}
+.withdraw-methods legend{margin-bottom:8px;font-weight:600;font-size:.92rem}
+.withdraw-method-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+.withdraw-method-list label{display:flex;align-items:center;gap:10px;min-height:52px;padding:8px 12px;border-radius:12px;border:1px solid var(--border);cursor:pointer;font-weight:700}
+.withdraw-method-list label.is-active{border-color:var(--blue);background:#0066ff0f;box-shadow:inset 0 0 0 1px var(--blue)}
+.withdraw-method-list input{position:absolute;opacity:0;pointer-events:none}
+.withdraw-method-list label:has(input:focus-visible){outline:2px solid var(--blue);outline-offset:2px}
+.withdraw-method-list img{width:28px;height:28px;border-radius:8px;object-fit:contain}
+.withdraw-dot{width:14px;height:14px;border-radius:50%}
+.withdraw-done{display:grid;gap:12px;justify-items:start}.withdraw-done>svg{color:var(--success)}.withdraw-done p{margin:0}
+
+/* Compact client-space tabs */
+.dash-nav{gap:6px}
+.dash-nav a,.dash-nav-logout{min-height:40px;padding:8px 12px;gap:8px;border-radius:10px;font-size:.88rem}
+.dash-nav a svg,.dash-nav-logout svg{width:17px;height:17px}
+@media(max-width:959px){
+  .dash-nav{position:sticky;top:var(--header-h,64px);z-index:5;margin-inline:-16px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--border)}
+  .dash-nav a[aria-current="page"]{background:var(--deep);border-color:var(--deep);color:#fff}
+  .dash-nav a[aria-current="page"] svg{color:#fff}
+  .dash-nav a[aria-current="page"] .dash-nav-count{background:#fff;color:var(--deep)}
+}
+.withdraw-method-list label>span:last-child{display:grid;line-height:1.25}.withdraw-method-list small{color:var(--muted);font-weight:600;font-size:.76rem}
+.withdraw-qr{display:grid;gap:8px;justify-items:start}
+.withdraw-qr-label{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;font-size:.92rem}
+.withdraw-qr-preview{display:flex;align-items:center;gap:12px}
+.withdraw-qr-preview img{width:96px;height:96px;object-fit:contain;border-radius:10px;border:1px solid var(--border);background:#fff}
+.withdraw-recap{display:grid;gap:6px;margin:0;padding:12px 14px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:.9rem}
+.withdraw-recap div{display:flex;justify-content:space-between;gap:12px}.withdraw-recap dt{color:var(--muted)}.withdraw-recap dd{margin:0;font-weight:700}
+.withdraw-recap .is-total{padding-top:6px;border-top:1px solid var(--border)}.withdraw-recap .is-total dt{color:var(--text);font-weight:700}.withdraw-recap .is-total dd{color:var(--blue);font-size:1.05rem}
+
+/* Transaction history (deposits + withdrawals) */
+.tx-filters{display:flex;gap:6px;flex-wrap:wrap}
+.tx-list .tx-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px}
+.tx-row>div:nth-child(2){display:grid;gap:2px;min-width:0}
+.tx-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;flex:none}
+.tx-icon.is-in{background:#e7f6ec;color:var(--success)}
+.tx-icon.is-out{background:var(--blue-soft);color:var(--blue)}
+.tx-icon.is-buy{background:#fff4e5;color:var(--orange-text)}
+.tx-side{display:grid;justify-items:end;gap:4px;text-align:right}
+.tx-amount{font:800 1rem/1.2 var(--font-display);white-space:nowrap}
+.tx-amount.is-in{color:var(--success)}.tx-amount.is-out{color:var(--text)}.tx-amount.is-void{color:var(--muted);text-decoration:line-through}
+@media(max-width:480px){.tx-list .tx-row{grid-template-columns:auto minmax(0,1fr)}.tx-side{grid-column:2;justify-items:start;text-align:left;grid-auto-flow:column;align-items:center;justify-content:start;gap:10px}}
+
+/* ---------- Mobile adjustments (Mon compte, retraits, historique, Meru) ---------- */
+.dash-card-head{flex-wrap:wrap}
+.dash-label-short{display:none}
+.withdraw-recap dd,.meru-rates dd{white-space:nowrap}
+.meru-cta{flex-wrap:wrap;column-gap:8px;row-gap:0}
+@media(max-width:959px){
+  .dash-nav a:has(.dash-label-short) .dash-label-long{display:none}
+  .dash-nav a:has(.dash-label-short) .dash-label-short{display:inline}
+}
+@media(max-width:600px){
+  main>section:first-child.section.dash,.section.dash{padding-top:20px}
+  .dash-head{gap:12px}.dash-avatar{width:48px;height:48px;font-size:1.3rem}
+  .wallet-card{padding:18px}
+  .wallet-actions{gap:8px}
+  /* Withdraw form as a bottom sheet */
+  .withdraw-dialog{width:100%;max-width:100%;max-height:92dvh;margin:auto 0 0;border-radius:18px 18px 0 0}
+  .withdraw-body{padding:20px 16px calc(20px + env(safe-area-inset-bottom));gap:12px}
+  .withdraw-body .form-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .withdraw-body .form-actions .button{width:100%}
+  .withdraw-body .form-actions .button-primary{order:-1}
+  .withdraw-method-list{grid-template-columns:minmax(0,1fr)}
+  .withdraw-method-list label{min-height:48px}
+}
+@media(max-width:480px){
+  .tx-list .tx-row{align-items:start;gap:10px}
+  .tx-icon{width:36px;height:36px}
+  .tx-list .tx-side{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;grid-column:2;justify-items:start;text-align:left;min-width:0}
+  .tx-list .tx-row>div:nth-child(2){grid-column:2}
+  .meru-cta .meru-balance{flex-basis:100%;font-size:.85rem}
+  .meru-wa{padding-inline:12px}
+}
+@media(max-width:360px){
+  .meru-quick{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .meru-rates{font-size:.84rem}
+  .wallet-amount{font-size:1.3rem}
+}

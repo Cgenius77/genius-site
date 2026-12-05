@@ -5,7 +5,7 @@ import { loadFullImage } from '../lib/gallery'
 import type { GalleryItem } from '../lib/gallery'
 
 // Full-screen image viewer: arrows / swipe to navigate, Escape or backdrop click to close.
-export function Lightbox({ items, index, onIndex, onClose }: { items: GalleryItem[]; index: number; onIndex: (i: number) => void; onClose: () => void }) {
+export function Lightbox({ items, index, onIndex, onClose, load = loadFullImage }: { items: (Pick<GalleryItem, 'id' | 'thumb' | 'caption'> & Partial<GalleryItem>)[]; index: number; onIndex: (i: number) => void; onClose: () => void; load?: (id: string) => Promise<string | null> }) {
   const item = items[index]
   const [full, setFull] = useState<Record<string, string>>({})
   const closeRef = useRef<HTMLButtonElement>(null)
@@ -18,7 +18,7 @@ export function Lightbox({ items, index, onIndex, onClose }: { items: GalleryIte
     for (const target of [item, items[(index + 1) % count]]) {
       if (!target || full[target.id]) continue
       // If the large version is missing or fails, fall back to the (sharp) thumbnail instead of staying blurred.
-      void loadFullImage(target.id).then(src => setFull(f => ({ ...f, [target.id]: src ?? target.thumb })))
+      void load(target.id).then(src => setFull(f => ({ ...f, [target.id]: src ?? target.thumb })))
     }
   }, [index]) // eslint-disable-line react-hooks/exhaustive-deps
 
