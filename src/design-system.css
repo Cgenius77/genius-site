@@ -558,3 +558,55 @@ html:has(.quote-dialog[open]){overflow:hidden}
 .hero-admin-grid img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px}
 .hero-admin-grid div{display:flex;justify-content:space-between;gap:4px;margin-top:8px}
 .hero-admin-grid .icon-button{width:44px}.hero-admin-grid .icon-button:disabled{opacity:.35}
+
+/* ---------- Recharge Meru (calculator page) ---------- */
+.meru-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;align-items:start}
+@media(min-width:960px){.meru-grid{grid-template-columns:1fr minmax(0,460px);gap:64px}.meru-intro{position:sticky;top:calc(var(--header-h) + 24px)}}
+.meru-intro h1{margin:12px 0 12px;font-size:clamp(1.9rem,3.6vw,2.8rem);line-height:1.1;max-width:16ch}
+.meru-intro>p{color:var(--muted);max-width:52ch;margin:0}
+.meru-steps{list-style:none;display:grid;gap:14px;margin:28px 0 0;padding:0}
+.meru-steps li{display:flex;gap:14px;align-items:flex-start}
+.meru-steps li>span{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--blue-soft);color:var(--blue-text);font-weight:800}
+.meru-steps li div{display:grid;gap:2px}.meru-steps small{color:var(--muted)}
+.meru-trust{list-style:none;display:grid;gap:10px;margin:28px 0 0;padding:20px 0 0;border-top:1px solid var(--border)}
+.meru-trust li{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--text-soft)}.meru-trust svg{color:var(--success);flex:none}
+.meru-card{display:grid;gap:18px;padding:clamp(20px,3vw,28px);border:1px solid var(--border);border-radius:16px;background:var(--surface);box-shadow:var(--shadow)}
+.meru-card-title{margin:0;font-size:1.25rem}
+.meru-skeleton{min-height:560px;background:linear-gradient(90deg,var(--surface-2),#eef2f7,var(--surface-2));background-size:200% 100%;animation:meru-shine 1.4s linear infinite}
+@keyframes meru-shine{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.meru-skeleton{animation:none}}
+.meru-amount label{display:block;margin-bottom:6px;font-weight:700;font-size:.92rem}
+.meru-amount-control{display:flex;align-items:center;border:1.5px solid var(--border-strong);border-radius:14px;background:var(--surface);transition:border-color .15s,box-shadow .15s}
+.meru-amount-control:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px #0066ff33}
+.meru-amount.has-error .meru-amount-control{border-color:var(--danger)}
+.meru-amount-control input{flex:1;min-width:0;min-height:64px;padding:0 16px;border:0;background:none;font:800 1.9rem/1 inherit;color:var(--text);outline:none;font-variant-numeric:tabular-nums}
+.meru-currency{padding:0 18px;font-weight:800;color:var(--muted);border-left:1px solid var(--border);align-self:stretch;display:grid;place-items:center}
+.meru-quick{margin-top:10px}.meru-quick .chip{min-height:34px;padding:6px 12px;font-size:.85rem}
+.meru-quick .chip.is-active{background:var(--blue);border-color:var(--blue);color:#fff}
+.meru-summary{display:grid;gap:10px;padding:16px 18px;border-radius:14px;background:var(--surface-2);border:1px solid var(--border);font-variant-numeric:tabular-nums}
+.meru-summary>div{display:flex;justify-content:space-between;gap:12px;font-size:.95rem}
+.meru-summary span{color:var(--muted)}
+.meru-receive{margin-top:4px;padding-top:12px;border-top:1px dashed var(--border-strong);align-items:center}
+.meru-receive span{color:var(--text);font-weight:700}
+.meru-receive strong{font-size:1.9rem;color:var(--blue-text);line-height:1}
+.meru-actions{display:grid;gap:10px}
+.meru-actions .button{justify-content:center}
+.meru-balance{font-weight:600;opacity:.85}
+.meru-low{margin:0}
+.meru-note{display:flex;align-items:center;gap:6px;margin:2px 0 0;font-size:.8rem;color:var(--muted)}
+.meru-confirm{display:grid;gap:10px;padding:16px;border-radius:14px;border:1.5px solid var(--blue);background:var(--blue-soft)}
+.meru-confirm p{margin:0}
+.meru-done{text-align:center;justify-items:center}
+.meru-done p{margin:0}.meru-done .button{width:100%}
+.meru-done-icon{color:var(--success)}
+.meru-card.on-light{background:#fff;border-color:transparent;box-shadow:0 24px 48px -20px rgb(0 0 0 / .45)}
+.meru-amount-control input{background:transparent!important;color:var(--text)!important;border:0!important;box-shadow:none!important;margin:0!important}
+.meru-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:8px}
+.meru-quick .chip{justify-content:center;color:var(--text)}
+.meru-summary strong{color:var(--text)}
+/* Mobile: title, then calculator, then steps. Desktop: text on the left, calculator on the right. */
+.meru-grid>.meru-card{grid-row:2}.meru-more{grid-row:3}
+.meru-more .meru-steps{margin-top:4px}
+@media(min-width:960px){.meru-grid{grid-template-rows:auto 1fr}.meru-grid>.meru-card{grid-column:2;grid-row:1 / span 2}.meru-intro{position:static}.meru-more{grid-row:2;grid-column:1}}
+.meru-amount-control input{font-size:2rem!important;font-weight:800!important;line-height:1.1;letter-spacing:-.01em}
+.meru-quick{grid-template-columns:repeat(4,minmax(0,1fr))}

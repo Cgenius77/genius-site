@@ -220,6 +220,18 @@ service cloud.firestore {
     }
 
     // Delivery time per service: { times: { serviceKey: "24 à 48 h" } }.
+    // Meru top-up: rate (HTG for 1 USD), fee in percent, min/max amount in HTG. Public read, admin write.
+    match /settings/meru {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['rate', 'feePercent', 'min', 'max', 'enabled', 'updatedAt', 'updatedBy'])
+        && request.resource.data.rate is number && request.resource.data.rate > 0 && request.resource.data.rate <= 100000
+        && request.resource.data.feePercent is number && request.resource.data.feePercent >= 0 && request.resource.data.feePercent <= 50
+        && request.resource.data.min is int && request.resource.data.min >= 1
+        && request.resource.data.max is int && request.resource.data.max >= request.resource.data.min
+        && request.resource.data.enabled is bool;
+    }
+
     match /settings/delivery {
       allow read: if true;
       allow write: if isAdmin()
@@ -228,22 +240,47 @@ service cloud.firestore {
         && request.resource.data.times.size() <= 80;
     }
 
+    function paidFromWallet(orderId) {
+      return request.resource.data.status == 'paid'
+        && request.resource.data.paidWith == 'wallet'
+        && request.resource.data.amount is number && request.resource.data.amount > 0
+        && getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.lastOrderId == orderId;
+    }
+    function formationOrder(orderId) {
+      return request.resource.data.keys().hasOnly(['userId', 'userName', 'userPhone', 'userEmail', 'referredBy', 'kind', 'itemId', 'itemName', 'amount', 'currency', 'method', 'reference', 'status', 'paidWith', 'createdAt'])
+        && request.resource.data.kind == 'formation'
+        && formationExists(request.resource.data.itemId)
+        && request.resource.data.amount == chargedPrice(formationDoc(request.resource.data.itemId))
+        && request.resource.data.currency == formationDoc(request.resource.data.itemId).currency
+        && (request.resource.data.status == 'pending' || paidFromWallet(orderId));
+    }
+    // Meru top-up paid with the HTG balance. The dollars received are recomputed here from
+    // settings/meru (same formula as src/lib/meru.ts), so the client cannot choose its own rate.
+    function meruSettings() { return get(/databases/$(database)/documents/settings/meru).data; }
+    function meruOrder(orderId) {
+      let d = request.resource.data;
+      let s = meruSettings();
+      return d.keys().hasOnly(['userId', 'userName', 'userPhone', 'userEmail', 'referredBy', 'kind', 'itemId', 'itemName', 'amount', 'currency', 'method', 'reference', 'status', 'paidWith', 'createdAt', 'meruTag', 'meruName', 'meruUsd', 'meruRate', 'meruFee', 'fulfillment'])
+        && d.kind == 'meru' && d.itemId == 'meru' && d.itemName == 'Recharge Meru'
+        && s.enabled == true
+        && d.currency == 'HTG'
+        && d.amount is int && d.amount >= s.min && d.amount <= s.max
+        && d.meruRate == s.rate && d.meruFee == s.feePercent
+        // float(): in the rules, integer / integer would drop the decimals.
+        && d.meruUsd is number
+        && d.meruUsd == float(math.round(float(d.amount) / float(s.rate) * (100.0 - float(s.feePercent)))) / 100.0
+        && shortText(d.meruTag, 3, 100) && shortText(d.meruName, 2, 100)
+        && d.fulfillment == 'pending'
+        && paidFromWallet(orderId);
+    }
+
     // Orders: a signed-in user creates their own pending order; only the admin validates/refuses.
     // referredBy is copied from the user's profile so it cannot be forged (used for commissions in phase 3).
     match /orders/{orderId} {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['userId', 'userName', 'userPhone', 'userEmail', 'referredBy', 'kind', 'itemId', 'itemName', 'amount', 'currency', 'method', 'reference', 'status', 'paidWith', 'createdAt'])
         && request.resource.data.userId == request.auth.uid
-        && request.resource.data.kind == 'formation'
-        && formationExists(request.resource.data.itemId)
-        && request.resource.data.amount == chargedPrice(formationDoc(request.resource.data.itemId))
-        && request.resource.data.currency == formationDoc(request.resource.data.itemId).currency
-        && (request.resource.data.status == 'pending'
-            || (request.resource.data.status == 'paid'
-                && request.resource.data.paidWith == 'wallet'
-                && request.resource.data.amount is number && request.resource.data.amount > 0
-                && getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.lastOrderId == orderId))
+        && (formationOrder(orderId) || meruOrder(orderId))
         && request.resource.data.createdAt == request.time
         && request.resource.data.referredBy == userDoc(request.auth.uid).data.referredBy
         && request.resource.data.reference is string && request.resource.data.reference.size() <= 80

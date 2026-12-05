@@ -32,10 +32,11 @@ const Deposit = page(() => import('./pages/Deposit'), 'Deposit')
 const Legal = page(() => import('./pages/Legal'), 'Legal')
 const QuotePage = page(() => import('./pages/Quote'), 'QuotePage')
 const ContactPage = page(() => import('./pages/Contact'), 'ContactPage')
+const MeruPage = page(() => import('./pages/Meru'), 'MeruPage')
 import { migrateHashUrl, scrollToId, useRoute } from './router'
 import type { CurrentRoute } from './router'
 
-const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', devis: 'Demande de devis', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', verification: 'Vérification de l’e-mail', depot: 'Déposer de l’argent', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales', introuvable: 'Page introuvable' }
+const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', devis: 'Demande de devis', 'recharge-meru': 'Recharge Meru en gourdes', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', verification: 'Vérification de l’e-mail', depot: 'Déposer de l’argent', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales', introuvable: 'Page introuvable' }
 
 // Per-page description (search results, link previews).
 const descriptions: Partial<Record<CurrentRoute, string>> = {
@@ -46,6 +47,7 @@ const descriptions: Partial<Record<CurrentRoute, string>> = {
   contact: 'Contactez Genius Agency HT sur WhatsApp : +509 3943 1714 ou +509 4372 2419. Échanges en français et en créole.',
 }
 descriptions.devis = 'Demandez un devis à Genius Agency HT : site internet, marketing digital, identité visuelle et design. Réponse sur WhatsApp.'
+descriptions['recharge-meru'] = 'Rechargez votre compte Meru en gourdes avec Genius Agency HT : calcul automatique du montant reçu en dollars, taux et frais affichés, paiement par solde ou WhatsApp.'
 const SITE = 'https://geniusagency.net'
 // Pages that must not appear in search results (private or transactional).
 const noindex = new Set<CurrentRoute>(['inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'cours', 'verification', 'depot', 'introuvable'])
@@ -86,6 +88,7 @@ function App() {
       {route === 'affiliation' && <Affiliation />}
       {route === 'contact' && <ContactPage />}
       {route === 'devis' && <QuotePage />}
+      {route === 'recharge-meru' && <MeruPage />}
       {route === 'introuvable' && <NotFound />}
       {route === 'inscription' && <SignUp />}
       {route === 'connexion' && <SignIn />}

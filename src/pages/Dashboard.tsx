@@ -10,6 +10,7 @@ import { changePassword, formatMoney, saveProfile, sendVerification, useWallet }
 import { formatAmount, useMyEnrollments, useMyOrders } from '../lib/store'
 import { useMyDeposits } from '../lib/payments'
 import { submitReview, useMyReview } from '../lib/site'
+import { formatUsd, fulfillmentLabel } from '../lib/meru'
 import { href, routeParam } from '../router'
 
 const roleLabel = { client: 'Client', agent: 'Agent affilié' }
@@ -119,8 +120,12 @@ export function Dashboard() {
         {orders === null ? <p className="dash-empty">Chargement…</p> : orders.length === 0 ? <p className="dash-empty">Aucune demande pour le moment.</p> :
           <ul className="order-list">{(tab === 'apercu' ? orders.slice(0, 3) : orders).map(order => <li key={order.id}>
             <div><strong>{order.itemName}</strong><small>N° {order.id.slice(0, 8).toUpperCase()} · {formatAmount(order.amount, order.currency)} · {order.method}{order.createdAt ? ` · ${order.createdAt.toDate().toLocaleDateString('fr-FR')}` : ''}</small>
+              {order.kind === 'meru' && <small>Vous recevez {formatUsd(order.meruUsd ?? 0)} sur {order.meruTag}</small>}
+              {order.kind === 'meru' && order.fulfillment === 'issue' && order.fulfillmentNote && <small className="reject-reason">{order.fulfillmentNote}</small>}
               {order.status === 'rejected' && order.rejectReason && <small className="reject-reason">{order.rejectReason}</small>}</div>
-            <StatusBadge status={order.status} />
+            {order.kind === 'meru'
+              ? <span className={`status status-${order.fulfillment === 'done' ? 'paid' : order.fulfillment === 'issue' ? 'rejected' : 'pending'}`}>{fulfillmentLabel[order.fulfillment ?? 'pending']}</span>
+              : <StatusBadge status={order.status} />}
           </li>)}</ul>}
       </DashCard>}
     </div>

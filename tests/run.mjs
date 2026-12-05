@@ -17,7 +17,7 @@ const run = (file, args = []) => new Promise(resolve => {
 
 const results = []
 if (mode === 'rules' || mode === 'all') {
-  for (const f of ['rules-v2', 'wallet', 'deposits', 'promotions']) results.push(await run(`tests/security/${f}.mjs`))
+  for (const f of ['rules-v2', 'wallet', 'deposits', 'promotions', 'meru']) results.push(await run(`tests/security/${f}.mjs`))
 }
 if (mode === 'ui' || mode === 'all') {
   if (!existsSync('dist/index.html')) { console.error('dist/ absent : lancez « npm run build » avant les tests UI.'); process.exit(1) }

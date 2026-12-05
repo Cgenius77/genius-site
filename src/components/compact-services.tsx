@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowUpRight, ChevronDown } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react'
 import { ServiceMeta } from './delivery'
 import { serviceKey, useDeliveryTimes } from '../lib/site'
 import type { Service } from '../data/services'
 import { whatsapp } from './ui'
+import { href } from '../router'
 
 // Compact rows (icon, name, short description, WhatsApp order button) instead of large cards.
 // A service with `bullets` gets a "Détails" toggle that expands its list.
@@ -18,14 +19,17 @@ export function CompactServices({ services, category }: { services: Service[]; c
 function CompactRow({ service, category, delivery }: { service: Service; category: string; delivery?: string }) {
   const [open, setOpen] = useState(false)
   const reduced = useReducedMotion()
+  const isMeru = serviceKey(service.name).includes('meru')
   const detailsId = `details-${service.name.replace(/\W+/g, '-').toLowerCase()}`
   return <li className={service.bullets ? 'has-details' : ''}>
     <div className="compact-main">
       <span className="acc-service-icon"><service.icon size={18} aria-hidden="true" /></span>
-      <div className="acc-service-text"><strong>{service.name}</strong><p>{service.description}</p><ServiceMeta price={service.price} delivery={delivery} /></div>
-      <a className="acc-order" href={whatsapp(`Bonjour Genius Agency, je souhaite commander « ${service.name} » (${category}). Pouvez-vous me préciser le prix et les modalités ?`)} aria-label={`Commander ${service.name} sur WhatsApp`}>
-        <span className="order-label">Commander</span> <ArrowUpRight size={15} aria-hidden="true" />
-      </a>
+      <div className="acc-service-text"><strong>{service.name}</strong><p>{service.description}</p><ServiceMeta price={isMeru ? 'Calcul automatique en HTG' : service.price} delivery={delivery} /></div>
+      {isMeru
+        ? <a className="acc-order" href={href('recharge-meru')} aria-label="Recharger Meru : calculateur en gourdes"><span className="order-label">Recharger</span> <ArrowRight size={15} aria-hidden="true" /></a>
+        : <a className="acc-order" href={whatsapp(`Bonjour Genius Agency, je souhaite commander « ${service.name} » (${category}). Pouvez-vous me préciser le prix et les modalités ?`)} aria-label={`Commander ${service.name} sur WhatsApp`}>
+            <span className="order-label">Commander</span> <ArrowUpRight size={15} aria-hidden="true" />
+          </a>}
     </div>
     {service.bullets && <>
       <button type="button" className="details-toggle" aria-expanded={open} aria-controls={detailsId} onClick={() => setOpen(o => !o)}>

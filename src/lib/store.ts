@@ -13,7 +13,9 @@ export type Order = {
   id: string
   userId: string; userName: string; userPhone: string; userEmail: string
   referredBy: string | null
-  kind: 'formation'; itemId: string; itemName: string
+  kind: 'formation' | 'meru'; itemId: string; itemName: string
+  // Meru top-up only (see lib/meru.ts).
+  meruTag?: string; meruName?: string; meruUsd?: number; fulfillment?: 'pending' | 'done' | 'issue'; fulfillmentNote?: string
   amount: number | null; currency: string
   method: string; reference: string
   status: OrderStatus; rejectReason?: string

@@ -49,6 +49,8 @@ const popularOf = (categories: Categories, facebook: number | null, tiktok: numb
     { icon: Gift, name: 'Cartes cadeaux (gift cards)', fallback: 'Prix sur demande', custom: false },
   ].flatMap(({ icon, name, fallback, custom }) => {
     const service = catalogue.get(name)
+    // Meru has its own calculator page (rate and fees shown live).
+    if (service && name === 'Recharge Meru') return [{ icon, name, text: service.description, price: 'Calcul automatique en HTG', custom, link: href('recharge-meru'), cta: 'Recharger' }]
     return service ? [{ icon, name, text: service.description, price: service.price || fallback, custom, link: custom ? href('devis') : order(name), cta: custom ? 'Obtenir un devis' : 'Commander' }] : []
   })
   return [...boosts, ...named]
