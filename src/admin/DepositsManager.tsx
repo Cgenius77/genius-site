@@ -41,9 +41,9 @@ function MoncashCard({ adminUid }: { adminUid: string }) {
     <h2><Zap size={18} aria-hidden="true" /> MonCash automatique</h2>
     <p className="optional">Le client paie sur la page MonCash ; le serveur vérifie le paiement auprès de MonCash puis crédite son solde HTG tout seul. Ces dépôts apparaissent dans « Crédités ».</p>
     {loading ? <p className="optional">Chargement…</p> : <form className="meru-admin-form" onSubmit={save} noValidate>
-      <label>Minimum (HTG)<input inputMode="numeric" value={form.min} onChange={e => setForm(f => ({ ...f, min: e.currentTarget.value }))} /></label>
-      <label>Maximum (HTG)<input inputMode="numeric" value={form.max} onChange={e => setForm(f => ({ ...f, max: e.currentTarget.value }))} /></label>
-      <label className="meru-admin-toggle"><input type="checkbox" checked={form.enabled} onChange={e => setForm(f => ({ ...f, enabled: e.currentTarget.checked }))} /> Proposer MonCash automatique aux clients</label>
+      <label>Minimum (HTG)<input inputMode="numeric" value={form.min} onChange={e => { const min = e.currentTarget.value; setForm(f => ({ ...f, min })) }} /></label>
+      <label>Maximum (HTG)<input inputMode="numeric" value={form.max} onChange={e => { const max = e.currentTarget.value; setForm(f => ({ ...f, max })) }} /></label>
+      <label className="meru-admin-toggle"><input type="checkbox" checked={form.enabled} onChange={e => { const enabled = e.currentTarget.checked; setForm(f => ({ ...f, enabled })) }} /> Proposer MonCash automatique aux clients</label>
       {status && <p className={status.ok ? 'form-success' : 'form-error'} role="status">{status.text}</p>}
       <button type="submit" className="button button-primary" disabled={busy}><Save size={16} aria-hidden="true" /> {busy ? 'Enregistrement…' : 'Enregistrer'}</button>
     </form>}
