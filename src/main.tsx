@@ -29,6 +29,7 @@ const Checkout = page(() => import('./pages/Checkout'), 'Checkout')
 const FormationDetail = page(() => import('./pages/FormationDetail'), 'FormationDetail')
 const Course = page(() => import('./pages/Course'), 'Course')
 const Deposit = page(() => import('./pages/Deposit'), 'Deposit')
+const MoncashReturn = page(() => import('./pages/MoncashReturn'), 'MoncashReturn')
 const Legal = page(() => import('./pages/Legal'), 'Legal')
 const QuotePage = page(() => import('./pages/Quote'), 'QuotePage')
 const ContactPage = page(() => import('./pages/Contact'), 'ContactPage')
@@ -36,7 +37,7 @@ const MeruPage = page(() => import('./pages/Meru'), 'MeruPage')
 import { migrateHashUrl, scrollToId, useRoute } from './router'
 import type { CurrentRoute } from './router'
 
-const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', devis: 'Demande de devis', 'recharge-meru': 'Recharge Meru en gourdes', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', verification: 'Vérification de l’e-mail', depot: 'Déposer de l’argent', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales', introuvable: 'Page introuvable' }
+const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', devis: 'Demande de devis', 'recharge-meru': 'Recharge Meru en gourdes', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', verification: 'Vérification de l’e-mail', depot: 'Déposer de l’argent', moncash: 'Paiement MonCash', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales', introuvable: 'Page introuvable' }
 
 // Per-page description (search results, link previews).
 const descriptions: Partial<Record<CurrentRoute, string>> = {
@@ -50,7 +51,7 @@ descriptions.devis = 'Demandez un devis à Genius Agency HT : site internet, mar
 descriptions['recharge-meru'] = 'Rechargez votre compte Meru en gourdes avec Genius Agency HT : calcul automatique du montant reçu en dollars, taux et frais affichés, paiement par solde ou WhatsApp.'
 const SITE = 'https://geniusagency.net'
 // Pages that must not appear in search results (private or transactional).
-const noindex = new Set<CurrentRoute>(['inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'cours', 'verification', 'depot', 'introuvable'])
+const noindex = new Set<CurrentRoute>(['inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'cours', 'verification', 'depot', 'moncash', 'introuvable'])
 
 function setMeta(selector: string, attr: string, value: string) {
   const el = document.head.querySelector(selector)
@@ -97,6 +98,7 @@ function App() {
       {route === 'reinitialiser' && <ResetPassword />}
       {route === 'verification' && <VerifyEmail />}
       {route === 'depot' && <Deposit />}
+      {route === 'moncash' && <MoncashReturn />}
       {route === 'paiement' && <Checkout />}
       {route === 'formation' && <FormationDetail />}
       {route === 'cours' && <Course />}

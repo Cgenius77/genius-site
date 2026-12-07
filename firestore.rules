@@ -354,6 +354,24 @@ service cloud.firestore {
         && request.resource.data.enabled is bool;
     }
 
+    // MonCash automatic deposits: on/off and min / max amount (HTG, whole gourdes).
+    // Read by the site and by the server function; admin write.
+    match /settings/moncash {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['enabled', 'min', 'max', 'updatedAt', 'updatedBy'])
+        && request.resource.data.enabled is bool
+        && request.resource.data.min is int && request.resource.data.min >= 1
+        && request.resource.data.max is int && request.resource.data.max >= request.resource.data.min
+        && request.resource.data.max <= 1000000;
+    }
+
+    // MonCash payments: written ONLY by the server function (Admin SDK), after checking the payment
+    // with the MonCash API. No client can create, change or delete them, not even an admin.
+    match /moncashPayments/{orderId} {
+      allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
     match /settings/delivery {
       allow read: if true;
       allow write: if isAdmin()

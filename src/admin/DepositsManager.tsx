@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
-import { collection, doc, getDoc, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc } from 'firebase/firestore'
-import { Check, ChevronDown, Copy, ImageIcon, X } from 'lucide-react'
+import { collection, doc, getDoc, limit, onSnapshot, orderBy, query, runTransaction, serverTimestamp, updateDoc, where } from 'firebase/firestore'
+import type { Timestamp } from 'firebase/firestore'
+import { AlertTriangle, Check, ChevronDown, Copy, ImageIcon, Save, X, Zap } from 'lucide-react'
+import { saveMoncashSettings, useMoncashSettings } from '../lib/moncash'
 import { db } from '../lib/firebase'
 import { formatMoney } from '../lib/account'
 import type { Deposit, DepositStatus } from '../lib/payments'
@@ -11,6 +13,46 @@ const fs = () => { if (!db) throw new Error('firebase-not-configured'); return d
 const filters: { id: DepositStatus | 'all'; label: string }[] = [
   { id: 'pending', label: 'À vérifier' }, { id: 'approved', label: 'Crédités' }, { id: 'rejected', label: 'Refusés' }, { id: 'all', label: 'Tous' },
 ]
+
+type MoncashIssue = { id: string; userName: string; userEmail: string; amount: number; cost?: number | null; transactionId?: string; checkedAt?: Timestamp }
+
+// MonCash automatic deposits: on/off, min / max, and payments whose paid amount did not match.
+function MoncashCard({ adminUid }: { adminUid: string }) {
+  const { settings, loading } = useMoncashSettings()
+  const [form, setForm] = useState({ enabled: false, min: '', max: '' })
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [issues, setIssues] = useState<MoncashIssue[]>([])
+  useEffect(() => { if (!loading) setForm({ enabled: settings.enabled, min: String(settings.min), max: String(settings.max) }) }, [loading, settings.enabled, settings.min, settings.max])
+  useEffect(() => onSnapshot(query(collection(fs(), 'moncashPayments'), where('status', '==', 'mismatch'), limit(50)),
+    snap => setIssues(snap.docs.map(d => ({ id: d.id, ...(d.data() as Omit<MoncashIssue, 'id'>) }))), () => setIssues([])), [])
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault(); setStatus(null)
+    const min = Number(form.min), max = Number(form.max)
+    if (!Number.isInteger(min) || min < 1 || !Number.isInteger(max) || max < min || max > 1_000_000) { setStatus({ ok: false, text: 'Minimum et maximum : nombres entiers de gourdes, maximum ≥ minimum.' }); return }
+    setBusy(true)
+    try { await saveMoncashSettings({ enabled: form.enabled, min, max }, adminUid); setStatus({ ok: true, text: form.enabled ? 'Enregistré : MonCash automatique proposé aux clients.' : 'Enregistré : MonCash automatique masqué.' }) }
+    catch { setStatus({ ok: false, text: 'Enregistrement impossible (règles pas encore publiées, ou connexion).' }) }
+    finally { setBusy(false) }
+  }
+
+  return <GlassCard className="admin-card">
+    <h2><Zap size={18} aria-hidden="true" /> MonCash automatique</h2>
+    <p className="optional">Le client paie sur la page MonCash ; le serveur vérifie le paiement auprès de MonCash puis crédite son solde HTG tout seul. Ces dépôts apparaissent dans « Crédités ».</p>
+    {loading ? <p className="optional">Chargement…</p> : <form className="meru-admin-form" onSubmit={save} noValidate>
+      <label>Minimum (HTG)<input inputMode="numeric" value={form.min} onChange={e => setForm(f => ({ ...f, min: e.currentTarget.value }))} /></label>
+      <label>Maximum (HTG)<input inputMode="numeric" value={form.max} onChange={e => setForm(f => ({ ...f, max: e.currentTarget.value }))} /></label>
+      <label className="meru-admin-toggle"><input type="checkbox" checked={form.enabled} onChange={e => setForm(f => ({ ...f, enabled: e.currentTarget.checked }))} /> Proposer MonCash automatique aux clients</label>
+      {status && <p className={status.ok ? 'form-success' : 'form-error'} role="status">{status.text}</p>}
+      <button type="submit" className="button button-primary" disabled={busy}><Save size={16} aria-hidden="true" /> {busy ? 'Enregistrement…' : 'Enregistrer'}</button>
+    </form>}
+    {issues.length > 0 && <div className="mc-issues">
+      <p className="form-error"><AlertTriangle size={15} aria-hidden="true" /> {issues.length} paiement(s) MonCash avec un montant différent de la demande : rien n’a été crédité. Vérifiez puis créditez à la main si besoin.</p>
+      <ul>{issues.map(i => <li key={i.id}><strong>{i.userName || i.userEmail || '—'}</strong> · demandé {formatMoney(i.amount, 'HTG')} · payé {i.cost != null ? formatMoney(i.cost, 'HTG') : '?'} · transaction <code>{i.transactionId || '—'}</code></li>)}</ul>
+    </div>}
+  </GlassCard>
+}
 
 // Admin: check deposit proofs, then credit the customer's balance (atomic) or refuse.
 export function DepositsManager({ adminUid }: { adminUid: string }) {
@@ -68,6 +110,7 @@ export function DepositsManager({ adminUid }: { adminUid: string }) {
   }
 
   return <>
+    <MoncashCard adminUid={adminUid} />
     <div className="chip-row filter-row">{filters.map(f => <button key={f.id} type="button" className={`chip ${filter === f.id ? 'is-active' : ''}`} onClick={() => setFilter(f.id)}>
       {f.label} <span className="chip-count">{counts[f.id]}</span></button>)}</div>
     {error && <p className="form-error" role="alert">{error}</p>}
@@ -76,7 +119,7 @@ export function DepositsManager({ adminUid }: { adminUid: string }) {
       <ul className="deposit-list">{visible.map(d => <li key={d.id}><details className="deposit-row">
         <summary>
           <span className="deposit-main"><strong>{formatMoney(d.amount, d.currency)} · {d.methodName}</strong>
-            <small>{d.userName || '—'}{d.createdAt ? ` · ${d.createdAt.toDate().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}{d.hasProof ? ' · preuve jointe' : ''}</small></span>
+            <small>{d.userName || '—'}{d.createdAt ? ` · ${d.createdAt.toDate().toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : ''}{d.hasProof ? ' · preuve jointe' : ''}{(d as Deposit & { auto?: boolean }).auto ? ' · automatique' : ''}</small></span>
           <span className={`status status-${d.status === 'approved' ? 'paid' : d.status}`}>{d.status === 'approved' ? 'Crédité' : d.status === 'rejected' ? 'Refusé' : 'À vérifier'}</span>
           <ChevronDown size={18} className="deposit-chevron" aria-hidden="true" />
         </summary>

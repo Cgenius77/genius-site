@@ -210,3 +210,9 @@
 }
 .wd-methods li>.wd-method-actions{display:flex;flex:none;min-width:0}
 @media(max-width:560px){.wd-methods li>.wd-method-actions{justify-content:space-between}}
+
+/* MonCash automatique */
+.admin-card h2 svg{vertical-align:-3px;margin-right:4px}
+.mc-issues{margin-top:14px;display:grid;gap:8px}
+.mc-issues ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:.9rem}
+.mc-issues code{word-break:break-all}

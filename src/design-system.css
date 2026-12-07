@@ -750,3 +750,13 @@ html:has(.quote-dialog[open]){overflow:hidden}
   .meru-rates{font-size:.84rem}
   .wallet-amount{font-size:1.3rem}
 }
+
+/* ---------- MonCash automatique (dépôt + page de retour) ---------- */
+.deposit-method.is-auto{border-color:#e4002b55}
+.deposit-method.is-auto.is-active{border-color:#e4002b;background:#e4002b0d}
+.auto-badge{display:inline-flex;align-items:center;gap:3px;margin-left:6px;padding:2px 8px;border-radius:999px;background:#e8f8ef;color:#12804a;font-size:.72rem;font-weight:800;vertical-align:middle;white-space:nowrap}
+.moncash-steps{margin:0;padding:12px 14px 12px 32px;border-radius:12px;background:var(--blue-soft,#eef4ff);display:grid;gap:6px;font-size:.92rem;color:var(--deep)}
+.done-icon.is-wait{color:#d98b00}.done-icon.is-error{color:#d92d20}
+.done-icon.spin{animation:mc-spin 1s linear infinite;color:var(--blue)}
+@keyframes mc-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.done-icon.spin{animation-duration:3s}}
