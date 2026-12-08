@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { ComponentType } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowUpFromLine, AtSign, Check, Copy, CreditCard, ExternalLink, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, MessageSquareQuote, Receipt, Settings2, ShieldCheck, Smartphone, Tag, Users, Wallet, X } from 'lucide-react'
+import { ArrowUpFromLine, AtSign, Check, Copy, CreditCard, Download, ExternalLink, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, MessageSquareQuote, Receipt, RefreshCw, Settings2, Share, ShieldCheck, Smartphone, Tag, Users, Wallet, X } from 'lucide-react'
 import { GlassCard, Logo, whatsapp } from '../components/ui'
 import { Field, PasswordField } from '../components/forms'
 import { authErrorMessage, signIn, signOutUser, useAuth } from '../lib/auth'
@@ -10,6 +10,7 @@ import { collection, doc, getDoc, onSnapshot, query, where } from 'firebase/fire
 import { formatAmount, rejectOrder, useAllOrders, validateOrder } from '../lib/store'
 import type { Order, OrderStatus } from '../lib/store'
 import { StatusBadge } from '../components/status'
+import { applyUpdate, isIos, isStandalone, promptInstall, usePwa } from './pwa'
 // Each section is downloaded only when it is opened (lighter admin start).
 type SectionProps = { adminUid: string }
 const section = <K extends string>(load: () => Promise<Record<K, ComponentType<SectionProps>>>, name: K) => lazy(() => load().then(m => ({ default: m[name] })))
@@ -121,10 +122,12 @@ export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen
         {sections.map(({ id, label, icon: Icon, badge }) => { const count = badge ? counts[badge] : 0; return <button key={id} type="button" className="admin-nav-item" aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
           <Icon size={18} aria-hidden="true" /><span>{label}</span>{count > 0 && <span className="admin-nav-badge" aria-label={count + ' en attente'}>{count}</span>}
         </button> })}
+        <InstallAppItem />
         <button type="button" className="admin-nav-item admin-nav-logout" onClick={() => signOutUser()}><LogOut size={18} aria-hidden="true" /><span>Déconnexion</span></button>
       </nav>
       {menuOpen && <button type="button" className="admin-nav-backdrop" aria-label="Fermer le menu" onClick={() => setMenuOpen(false)} />}
       <main className="admin-main" id="contenu">
+        <UpdateBanner />
         <h1 className="admin-title"><CurrentIcon size={22} aria-hidden="true" /> {current.label}</h1>
         <Suspense fallback={<p className="optional">Chargement…</p>}>
           {tab === 'tableau-de-bord' ? <Overview adminUid={adminUid} />
@@ -142,6 +145,28 @@ export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen
         </Suspense>
       </main>
     </div>
+  </div>
+}
+
+// "Installer l'application": Android / Chrome install prompt, or the Share → Home screen hint on iPhone.
+function InstallAppItem() {
+  const { canInstall } = usePwa()
+  const [iosHelp, setIosHelp] = useState(false)
+  if (isStandalone()) return null
+  if (canInstall) return <button type="button" className="admin-nav-item admin-nav-install" onClick={() => void promptInstall()}><Download size={18} aria-hidden="true" /><span>Installer l’application</span></button>
+  if (!isIos()) return null
+  return <>
+    <button type="button" className="admin-nav-item admin-nav-install" aria-expanded={iosHelp} onClick={() => setIosHelp(!iosHelp)}><Download size={18} aria-hidden="true" /><span>Installer l’application</span></button>
+    {iosHelp && <p className="admin-install-help">Dans Safari, touchez <Share size={14} aria-label="Partager" /> puis « Sur l’écran d’accueil ».</p>}
+  </>
+}
+
+function UpdateBanner() {
+  const { hasUpdate } = usePwa()
+  if (!hasUpdate) return null
+  return <div className="admin-update" role="status">
+    <RefreshCw size={16} aria-hidden="true" /><span>Une nouvelle version de l’administration est prête.</span>
+    <button type="button" className="button button-primary admin-small" onClick={applyUpdate}>Mettre à jour</button>
   </div>
 }
 

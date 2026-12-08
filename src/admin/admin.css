@@ -118,6 +118,12 @@
 .admin-nav-item span:first-of-type{flex:1}
 .admin-nav-badge{min-width:22px;padding:1px 7px;border-radius:999px;background:var(--blue);color:#fff;font-size:.75rem;font-weight:700;text-align:center}
 .admin-nav-logout{margin-top:auto;border-top:1px solid var(--border);border-radius:0;padding-top:16px}
+.admin-nav-install{margin-top:auto;color:var(--blue)}
+.admin-nav-install ~ .admin-nav-logout{margin-top:4px}
+.admin-install-help{margin:0 0 6px;padding:8px 12px;border-radius:10px;background:var(--surface);color:var(--muted);font-size:.85rem;line-height:1.45}
+.admin-install-help svg{vertical-align:-2px}
+.admin-update{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 16px;padding:10px 14px;border:1px solid #0066ff40;border-radius:12px;background:#0066ff12;font-size:.92rem}
+.admin-update span{flex:1;min-width:180px}
 .admin-nav-backdrop{display:none}
 .admin-main{padding:24px clamp(16px,3vw,40px) 56px;max-width:1100px;width:100%}
 .admin-title{display:flex;align-items:center;gap:10px;margin:0;font-size:clamp(1.4rem,2.4vw,1.75rem)}

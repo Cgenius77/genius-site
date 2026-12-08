@@ -9,5 +9,8 @@ import '../design-system.css'
 import './admin.css'
 import { AuthProvider } from '../lib/auth'
 import { Admin } from './AdminApp'
+import { registerAdminServiceWorker } from './pwa'
+
+registerAdminServiceWorker()
 
 createRoot(document.getElementById('root')!).render(<StrictMode><AuthProvider createMissingProfile={false}><Admin /></AuthProvider></StrictMode>)
