@@ -760,3 +760,27 @@ html:has(.quote-dialog[open]){overflow:hidden}
 .done-icon.spin{animation:mc-spin 1s linear infinite;color:var(--blue)}
 @keyframes mc-spin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.done-icon.spin{animation-duration:3s}}
+
+/* ---------- Tutoriel des moyens de paiement (vidéo + étapes) ---------- */
+.deposit-method .video-btn.is-compact{margin-left:auto}
+.video-btn{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border:1px solid #0066ff33;border-radius:999px;background:#fff;color:var(--blue);font:inherit;font-weight:700;font-size:.9rem;cursor:pointer;transition:background .15s,border-color .15s}
+.video-btn:hover{background:var(--blue-soft,#eef4ff);border-color:var(--blue)}
+.video-btn:focus-visible{outline:3px solid #0066ff55;outline-offset:2px}
+.video-btn.is-compact{min-height:34px;padding:6px 10px;font-size:.8rem;flex-shrink:0}
+.method-guide{display:grid;gap:12px;padding:16px;border-radius:14px;background:linear-gradient(135deg,#eef4ff,#f7faff);border:1px solid #0066ff22}
+.method-guide-head{display:flex;align-items:center;gap:8px;color:var(--deep)}
+.method-guide .video-btn{justify-self:start}
+.method-guide-steps{margin:0;padding:0;list-style:none;counter-reset:mg;display:grid;gap:10px}
+.method-guide-steps li{counter-increment:mg;display:grid;grid-template-columns:26px 1fr;gap:10px;align-items:start;font-size:.94rem;line-height:1.5;color:var(--deep)}
+.method-guide-steps li::before{content:counter(mg);display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--blue);color:#fff;font-weight:800;font-size:.8rem}
+.method-guide-steps strong{color:var(--blue)}
+.video-dialog{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:16px;background:#0b1940d9}
+.video-dialog-box{width:min(900px,100%);background:#0b1940;border-radius:16px;overflow:hidden;box-shadow:0 24px 60px #0008}
+.video-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 16px;color:#fff}
+.video-dialog-head .icon-button{color:#fff;background:#ffffff1a}
+.video-frame{position:relative;aspect-ratio:16/9;background:#000}
+.video-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media (max-width:480px){
+  .deposit-method .video-btn.is-compact span,.deposit-method .video-btn.is-compact{font-size:.75rem}
+  .video-dialog{padding:8px}
+}

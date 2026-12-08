@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Hash, LogIn, MessageCircle, Phone, PlayCircle, ShieldCheck, UserPlus, UserRound, Wallet } from 'lucide-react'
 import { Field, Stepper } from '../components/forms'
+import { AgentCodeRow } from '../components/agent-code'
+import { MethodGuide } from '../components/method-guide'
 import { GlassCard, whatsapp } from '../components/ui'
 import { rememberReturn, useAuth } from '../lib/auth'
 import { firebaseReady } from '../lib/firebase'
@@ -161,15 +163,17 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
 
           {step === 2 && !needsAccount && method && <>
             <h2 className="checkout-step-title">Effectuez le paiement</h2>
+            <MethodGuide method={method} />
             <div className="pay-box">
               <div className="pay-box-row"><span>Montant</span><strong>{price}</strong></div>
               <div className="pay-box-row"><span>Moyen</span><strong>{method.name}</strong></div>
-              <div className="pay-box-row"><span>{method.currency === 'USD' ? 'Adresse' : 'Numéro'}</span>
+              {(method.account || !method.agentCode) && <div className="pay-box-row"><span>{method.currency === 'USD' ? 'Adresse' : 'Numéro'}</span>
                 {method.account
                   ? <span className="pay-account"><code>{method.account}</code><button type="button" className="chip" onClick={copy}><Copy size={14} aria-hidden="true" />{copied ? 'Copié' : 'Copier'}</button></span>
                   : <span className="optional">Communiqué sur WhatsApp</span>}
-              </div>
-              {method.holder && <div className="pay-box-row"><span>Titulaire</span><strong>{method.holder}</strong></div>}
+              </div>}
+              <AgentCodeRow code={method.agentCode} />
+              {method.holder && <div className="pay-box-row"><span>{method.agentCode ? 'Nom' : 'Titulaire'}</span><strong>{method.holder}</strong></div>}
               <p className="field-hint">{method.instruction}{charged === null && ' Le montant exact vous sera confirmé sur WhatsApp.'}{method.currency !== formation.currency && charged !== null && ` Le prix est en ${formation.currency} : l’équivalent en ${method.currency} vous sera confirmé sur WhatsApp.`}</p>
             </div>
             <Field label="Nom complet" name="name" icon={UserRound} autoComplete="name" value={name || profile?.fullName || ''} onChange={e => setName(e.currentTarget.value)} error={errors.name} />

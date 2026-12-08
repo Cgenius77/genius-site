@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, Banknote, CheckCircle2, Copy, Hash, ImagePlus, ShieldCheck, X, Zap } from 'lucide-react'
 import { Field, Stepper } from '../components/forms'
+import { AgentCodeRow } from '../components/agent-code'
+import { MethodGuide, VideoButton } from '../components/method-guide'
 import { GlassCard } from '../components/ui'
 import { MethodLogo } from '../components/method-logo'
 import { rememberReturn, useAuth } from '../lib/auth'
@@ -47,7 +49,7 @@ export function Deposit() {
   const method = methods.find(m => m.id === methodId)
   const isAuto = methodId === MONCASH_AUTO && moncash.enabled
   // Logo of the MonCash payment method set in the admin, if there is one.
-  const moncashLogo = { name: 'MonCash', color: '#e4002b', logo: methods.find(m => /mons*cash/i.test(m.name))?.logo ?? '' }
+  const moncashLogo = { name: 'MonCash', color: '#e4002b', logo: methods.find(m => /mon\s*cash/i.test(m.name))?.logo ?? '' }
 
   if (loading) return <section className="shell section"><p className="optional">Chargement…</p></section>
   if (!user) return <section className="shell section checkout"><GlassCard className="checkout-card done-box">
@@ -116,7 +118,8 @@ export function Deposit() {
               {methods.map(m => <label key={m.id} className={`deposit-method ${m.id === methodId ? 'is-active' : ''}`}>
                 <input type="radio" name="method" value={m.id} checked={m.id === methodId} onChange={() => { setMethodId(m.id); setErrors({}); setCopied(false) }} />
                 <MethodLogo method={m} size={44} />
-                <span className="deposit-method-text"><strong>{m.name}</strong><small>Crédité en {m.currency === 'USD' ? 'dollars (USD)' : 'gourdes (HTG)'}</small></span>
+                <span className="deposit-method-text"><strong>{m.name}</strong><small>{m.subtitle || `Crédité en ${m.currency === 'USD' ? 'dollars (USD)' : 'gourdes (HTG)'}`}</small></span>
+                <VideoButton method={m} compact />
               </label>)}
             </div>}
           {errors.method && <p className="field-error">{errors.method}</p>}
@@ -135,11 +138,13 @@ export function Deposit() {
         </>}
 
         {step === 1 && method && <>
-          <div className="deposit-head"><MethodLogo method={method} size={44} /><div><h2 className="checkout-step-title">{method.name}</h2><small className="optional">Envoyez le montant, puis renseignez les informations ci-dessous.</small></div></div>
+          <div className="deposit-head"><MethodLogo method={method} size={44} /><div><h2 className="checkout-step-title">{method.name}</h2><small className="optional">{method.subtitle || 'Envoyez le montant, puis renseignez les informations ci-dessous.'}</small></div></div>
+          <MethodGuide method={method} />
           <div className="pay-box">
-            <div className="pay-box-row"><span>{method.currency === 'USD' ? 'Adresse' : 'Numéro'}</span>
-              <span className="pay-account"><code>{method.account}</code><button type="button" className="chip" onClick={copy}><Copy size={14} aria-hidden="true" />{copied ? 'Copié' : 'Copier'}</button></span></div>
-            {method.holder && <div className="pay-box-row"><span>Titulaire</span><strong>{method.holder}</strong></div>}
+            {method.account && <div className="pay-box-row"><span>{method.currency === 'USD' ? 'Adresse' : 'Numéro'}</span>
+              <span className="pay-account"><code>{method.account}</code><button type="button" className="chip" onClick={copy}><Copy size={14} aria-hidden="true" />{copied ? 'Copié' : 'Copier'}</button></span></div>}
+            <AgentCodeRow code={method.agentCode} />
+            {method.holder && <div className="pay-box-row"><span>{method.agentCode ? 'Nom' : 'Titulaire'}</span><strong>{method.holder}</strong></div>}
             {method.instruction && <p className="field-hint">{method.instruction}</p>}
           </div>
           <Field label={`Montant envoyé (${method.currency})`} name="amount" icon={Banknote} type="number" inputMode="decimal" min={0} step="any" value={amount} onChange={e => setAmount(e.currentTarget.value)} error={errors.amount} />

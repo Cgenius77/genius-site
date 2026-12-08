@@ -6,15 +6,19 @@ import { compressLarge } from './image'
 
 // ---------- Payment methods (managed from the admin site) ----------
 // paymentMethods/{id} : name, account (number or address), holder, currency, instruction,
-// logo (small image data URL, optional), color (badge colour when no logo), enabled, order.
+// logo (small image data URL, optional), color (badge colour when no logo), enabled, order,
+// agentCode (optional, 6 digits: agent account where the customer makes a cash-out, e.g. NatCash agent),
+// subtitle (short line under the name), videoUrl (YouTube tutorial), steps (numbered how-to lines).
 export type PaymentMethod = {
   id: string; name: string; account: string; holder: string; currency: 'HTG' | 'USD'
-  instruction: string; logo: string; color: string; enabled: boolean; order: number
+  instruction: string; logo: string; color: string; enabled: boolean; order: number; agentCode: string
+  subtitle: string; videoUrl: string; steps: string[]
 }
 
 export const toMethod = (id: string, d: Partial<PaymentMethod>): PaymentMethod => ({
   id, name: d.name ?? '', account: d.account ?? '', holder: d.holder ?? '', currency: d.currency === 'USD' ? 'USD' : 'HTG',
-  instruction: d.instruction ?? '', logo: d.logo ?? '', color: d.color ?? '#0a7cff', enabled: d.enabled !== false, order: Number(d.order ?? 0),
+  instruction: d.instruction ?? '', logo: d.logo ?? '', color: d.color ?? '#0a7cff', enabled: d.enabled !== false, order: Number(d.order ?? 0), agentCode: d.agentCode ?? '',
+  subtitle: d.subtitle ?? '', videoUrl: d.videoUrl ?? '', steps: Array.isArray(d.steps) ? d.steps.filter(s => typeof s === 'string').slice(0, 8) : [],
 })
 
 export function usePaymentMethods() {
