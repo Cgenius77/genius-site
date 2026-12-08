@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore'
-import { ArrowLeft, ImagePlus, Pencil, PlayCircle, Plus, Save, Trash2 } from 'lucide-react'
+import { collection, deleteDoc, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore'
+import { ArrowLeft, ImagePlus, Pencil, PlayCircle, Plus, Save, Trash2, Zap } from 'lucide-react'
+import { saveMoncashSettings, useMoncashSettings } from '../lib/moncash'
 import { youtubeId } from '../components/method-guide'
 import { db } from '../lib/firebase'
 import { encodeImage } from '../lib/image'
@@ -8,13 +9,29 @@ import { toMethod } from '../lib/payments'
 import type { PaymentMethod } from '../lib/payments'
 import { GlassCard } from '../components/ui'
 import { MethodLogo } from '../components/method-logo'
+import { MoncashCard } from './MoncashCard'
 
 const fs = () => { if (!db) throw new Error('firebase-not-configured'); return db }
 
 // Admin: add / edit / disable / delete the payment methods shown for deposits and formation payments.
-export function PaymentMethodsManager() {
+export function PaymentMethodsManager({ adminUid }: { adminUid: string }) {
   const [methods, setMethods] = useState<PaymentMethod[] | null>(null)
   const [editing, setEditing] = useState<PaymentMethod | null>(null)
+  const [busyId, setBusyId] = useState('')
+  const [error, setError] = useState('')
+  const toggle = async (m: PaymentMethod) => {
+    setBusyId(m.id); setError('')
+    try { await updateDoc(doc(fs(), 'paymentMethods', m.id), { enabled: !m.enabled }) }
+    catch { setError(`Impossible de ${m.enabled ? 'désactiver' : 'activer'} « ${m.name} ».`) }
+    finally { setBusyId('') }
+  }
+  const { settings: moncash, loading: moncashLoading } = useMoncashSettings()
+  const toggleMoncash = async () => {
+    setBusyId('__moncash'); setError('')
+    try { await saveMoncashSettings({ ...moncash, enabled: !moncash.enabled }, adminUid) }
+    catch { setError('Impossible de modifier MonCash automatique.') }
+    finally { setBusyId('') }
+  }
   useEffect(() => onSnapshot(collection(fs(), 'paymentMethods'),
     snap => setMethods(snap.docs.map(d => toMethod(d.id, d.data())).sort((a, b) => a.order - b.order)), () => setMethods([])), [])
 
@@ -26,13 +43,24 @@ export function PaymentMethodsManager() {
       <div><h3>Moyens de paiement</h3><p className="field-hint">Utilisés pour les dépôts sur le solde et pour le paiement des formations.</p></div>
       <button type="button" className="button button-primary" onClick={() => setEditing(blank())}><Plus size={18} aria-hidden="true" /> Ajouter un moyen</button>
     </div>
+    {error && <p className="form-error" role="alert">{error}</p>}
     {methods === null ? <p className="optional">Chargement…</p> : methods.length === 0 ? <GlassCard><p>Aucun moyen de paiement.</p></GlassCard> :
-      <ul className="fm-list">{methods.map(m => <li key={m.id}><GlassCard className="fm-row">
+      <ul className="fm-list">
+      {!moncashLoading && <li><GlassCard className="fm-row">
+        <MethodLogo method={{ name: 'MonCash', color: '#e4002b', logo: methods.find(m => /mon\s*cash/i.test(m.name))?.logo ?? '' }} size={44} />
+        <div className="fm-info"><strong><Zap size={14} aria-hidden="true" /> MonCash automatique</strong><small>Paiement en ligne, solde crédité automatiquement · min / max dans Dépôts</small></div>
+        <span className="pm-toggle"><button type="button" role="switch" aria-checked={moncash.enabled} aria-label={`MonCash automatique : ${moncash.enabled ? 'actif, cliquer pour désactiver' : 'désactivé, cliquer pour activer'}`} className={`wd-switch ${moncash.enabled ? 'is-on' : ''}`} disabled={busyId === '__moncash'} onClick={toggleMoncash} />
+          <small>{moncash.enabled ? 'Actif' : 'Désactivé'}</small></span>
+        <div className="fm-actions" />
+      </GlassCard></li>}
+      {methods.map(m => <li key={m.id}><GlassCard className="fm-row">
         <MethodLogo method={m} size={44} />
         <div className="fm-info"><strong>{m.name}</strong><small>{m.account}{m.agentCode ? ` · code agent ${m.agentCode}` : ''}{m.holder ? ` · ${m.holder}` : ''} · {m.currency}</small></div>
-        <span className={`status ${m.enabled ? 'status-paid' : 'status-pending'}`}>{m.enabled ? 'Actif' : 'Désactivé'}</span>
+        <span className="pm-toggle"><button type="button" role="switch" aria-checked={m.enabled} aria-label={`${m.name} : ${m.enabled ? 'actif, cliquer pour désactiver' : 'désactivé, cliquer pour activer'}`} className={`wd-switch ${m.enabled ? 'is-on' : ''}`} disabled={busyId === m.id} onClick={() => toggle(m)} />
+          <small>{m.enabled ? 'Actif' : 'Désactivé'}</small></span>
         <div className="fm-actions"><button type="button" className="chip" onClick={() => setEditing(m)}><Pencil size={14} aria-hidden="true" /> Modifier</button></div>
       </GlassCard></li>)}</ul>}
+    <MoncashCard adminUid={adminUid} />
   </div>
 }
 

@@ -216,3 +216,7 @@
 .mc-issues{margin-top:14px;display:grid;gap:8px}
 .mc-issues ul{margin:0;padding-left:18px;display:grid;gap:4px;font-size:.9rem}
 .mc-issues code{word-break:break-all}
+.pm-toggle{display:inline-flex;align-items:center;gap:8px;flex:none}
+.pm-toggle small{min-width:64px;font-weight:700;color:var(--muted)}
+.fm-info strong svg{vertical-align:-2px;color:#e4002b}
+.mc-card{margin-top:16px}

@@ -118,8 +118,8 @@ export function Deposit() {
               {methods.map(m => <label key={m.id} className={`deposit-method ${m.id === methodId ? 'is-active' : ''}`}>
                 <input type="radio" name="method" value={m.id} checked={m.id === methodId} onChange={() => { setMethodId(m.id); setErrors({}); setCopied(false) }} />
                 <MethodLogo method={m} size={44} />
-                <span className="deposit-method-text"><strong>{m.name}</strong><small>{m.subtitle || `Crédité en ${m.currency === 'USD' ? 'dollars (USD)' : 'gourdes (HTG)'}`}</small></span>
-                <VideoButton method={m} compact />
+                <span className="deposit-method-text"><strong>{m.name}</strong><small>{m.subtitle || `Crédité en ${m.currency === 'USD' ? 'dollars (USD)' : 'gourdes (HTG)'}`}</small>
+                  <VideoButton method={m} compact /></span>
               </label>)}
             </div>}
           {errors.method && <p className="field-error">{errors.method}</p>}

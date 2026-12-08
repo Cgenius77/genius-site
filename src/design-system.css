@@ -784,3 +784,6 @@ html:has(.quote-dialog[open]){overflow:hidden}
   .deposit-method .video-btn.is-compact span,.deposit-method .video-btn.is-compact{font-size:.75rem}
   .video-dialog{padding:8px}
 }
+.deposit-method-text .video-btn.is-compact{justify-self:start;margin-top:6px}
+.video-dialog-box.is-vertical{width:min(420px,100%)}
+.video-dialog-box.is-vertical .video-frame{aspect-ratio:9/16;max-height:calc(100vh - 110px);margin:0 auto}
