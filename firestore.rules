@@ -250,7 +250,8 @@ service cloud.firestore {
       allow create, update: if isAdmin()
         && catId.matches('[a-z0-9-]{2,40}')
         && !(catId in ['paiements', 'marketing', 'design', 'formations'])
-        && request.resource.data.keys().hasOnly(['title', 'short', 'description', 'icon', 'order', 'published'])
+        && request.resource.data.keys().hasOnly(['title', 'short', 'description', 'icon', 'order', 'published', 'home'])
+        && request.resource.data.get('home', false) is bool
         && shortText(request.resource.data.title, 3, 80)
         && shortText(request.resource.data.short, 2, 40)
         && shortText(request.resource.data.description, 0, 240)
@@ -320,7 +321,8 @@ service cloud.firestore {
     match /siteImages/{slot} {
       allow read: if true;
       allow create, update: if isAdmin()
-        && slot in ['home-paiements', 'home-marketing', 'home-design', 'home-formations']
+        // The 4 built-in home cards, or a service category shown on the home page ("home-{categoryId}").
+        && slot.matches('home-[a-z0-9-]{2,40}')
         && request.resource.data.keys().hasOnly(['mediaId', 'updatedAt', 'updatedBy'])
         && request.resource.data.mediaId is string
         && exists(/databases/$(database)/documents/media/$(request.resource.data.mediaId))

@@ -31,11 +31,12 @@ export const iconKeyOf = (icon: LucideIcon) => Object.keys(serviceIcons).find(k 
 export type ServiceCategoryId = string
 export const builtInCategoryIds = ['paiements', 'marketing', 'design']
 
-// serviceCategories/{id} : title, short (menu label), description, icon (key of serviceIcons), order, published
-export type CategoryDoc = { id: string; title: string; short: string; description: string; icon: string; order: number; published: boolean }
+// serviceCategories/{id} : title, short (menu label), description, icon (key of serviceIcons), order, published,
+// home (also shown as a "pôle" card in the "Domaines d'expertise" section of the home page)
+export type CategoryDoc = { id: string; title: string; short: string; description: string; icon: string; order: number; published: boolean; home: boolean }
 export const toCategoryDoc = (id: string, d: Record<string, unknown>): CategoryDoc => ({
   id, title: String(d.title ?? ''), short: String(d.short ?? d.title ?? ''), description: String(d.description ?? ''),
-  icon: typeof d.icon === 'string' && serviceIcons[d.icon] ? d.icon : 'sparkles', order: Number(d.order ?? 0), published: d.published !== false,
+  icon: typeof d.icon === 'string' && serviceIcons[d.icon] ? d.icon : 'sparkles', order: Number(d.order ?? 0), published: d.published !== false, home: d.home === true,
 })
 export type ServiceDoc = {
   id: string; category: ServiceCategoryId; name: string; description: string; icon: string; price: string
@@ -63,7 +64,7 @@ const toService = (s: ServiceDoc): Service => ({
 export function buildCategories(docs: ServiceDoc[], custom: CategoryDoc[] = []): Category[] {
   const servicesOf = (id: string) => docs.filter(d => d.published && d.category === id).sort((a, b) => a.order - b.order).map(toService)
   const extra = custom.filter(c => c.published && !builtInCategoryIds.includes(c.id)).sort((a, b) => a.order - b.order)
-    .map(c => ({ id: c.id, short: c.short || c.title, title: c.title, description: c.description, icon: serviceIcons[c.icon] ?? Sparkles, services: servicesOf(c.id) }))
+    .map(c => ({ id: c.id, short: c.short || c.title, title: c.title, description: c.description, icon: serviceIcons[c.icon] ?? Sparkles, services: servicesOf(c.id), home: c.home }))
     .filter(c => c.services.length > 0)
   return [...staticCategories.map(c => ({ ...c, services: servicesOf(c.id) })), ...extra]
 }

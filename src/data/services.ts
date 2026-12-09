@@ -5,7 +5,7 @@ import { boostPlatforms } from './boost'
 // `price` is optional: leave it undefined and the card shows "Prix sur demande".
 // group: sub-group of the design accordion ('identite' | 'supports' | 'publicite' | 'digital').
 export type Service = { id?: string; name: string; description: string; icon: LucideIcon; price?: string; bullets?: string[]; group?: 'identite' | 'supports' | 'publicite' | 'digital'; gallery?: string[] }
-export type Category = { id: string; short: string; title: string; description: string; icon: LucideIcon; services: Service[] }
+export type Category = { id: string; short: string; title: string; description: string; icon: LucideIcon; services: Service[]; home?: boolean }
 
 export const categories: Category[] = [
   { id: 'paiements', short: 'Recharges et paiements', title: 'Recharges, USDT et cartes cadeaux', icon: Wallet, description: 'Rechargez vos comptes, échangez de l’USDT et obtenez vos cartes cadeaux. Les taux et frais sont confirmés avant chaque opération.', services: [

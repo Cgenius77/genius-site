@@ -5,7 +5,7 @@ import { loadServiceThumb } from '../lib/service-images'
 import { homeDefaults, useHomeImages } from '../lib/media'
 import type { HomeSlot } from '../lib/media'
 
-export type DomainCard = { key: string; slot: HomeSlot; title: string; text: string; items: string[]; link: string; cta: string }
+export type DomainCard = { key: string; slot: HomeSlot; title: string; text: string; items: string[]; link: string; cta: string; icon?: LucideIcon }
 
 // Home page "Domaines d'expertise": photo on top (16:9), short text, same height on each row.
 // The photo is the one chosen in the admin ("Gestion des images"), otherwise the built-in visual.
@@ -23,10 +23,12 @@ export function DomainCards({ cards }: { cards: DomainCard[] }) {
   return <div className="domain-grid" ref={ref}>{cards.map(card => {
     const fallback = homeDefaults[card.slot]
     const chosen = custom[card.slot]
+    const Icon = card.icon
     return <article key={card.key} className="domain-card">
       <a className="domain-media" href={card.link} tabIndex={-1} aria-hidden="true">
-        <CardImage key={chosen?.src ?? 'default'} src={chosen?.src ?? fallback.src} fallback={fallback.src}
-          alt={chosen?.alt || fallback.alt} position={chosen ? '50% 50%' : fallback.position} />
+        {chosen || fallback ? <CardImage key={chosen?.src ?? 'default'} src={chosen?.src ?? fallback!.src} fallback={fallback?.src ?? chosen!.src}
+          alt={chosen?.alt || fallback?.alt || ''} position={chosen ? '50% 50%' : fallback!.position} />
+          : <span className="domain-icon">{Icon && <Icon aria-hidden="true" />}</span>}
       </a>
       <div className="domain-body">
         <h3>{card.title}</h3>

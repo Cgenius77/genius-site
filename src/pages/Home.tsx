@@ -37,10 +37,12 @@ const domainTexts: Record<string, string> = {
   design: 'Une identité reconnaissable, à l’écran comme sur vos supports imprimés.',
 }
 const domainsOf = (categories: Categories): DomainCard[] => [
-  // The 4 home cards stay fixed: categories created in the admin appear on the Services page only.
-  ...categories.filter(c => builtInCategoryIds.includes(c.id)).map(c => ({ key: c.id, slot: `home-${c.id}` as DomainCard['slot'], title: c.title, text: domainTexts[c.id] ?? c.description, items: c.services.slice(0, 3).map(s => s.name), link: href('services', c.id), cta: 'Voir les services' })),
+  // The 3 built-in categories, then the categories created in the admin with « Afficher sur la page d'accueil », then Formations.
+  ...categories.filter(c => builtInCategoryIds.includes(c.id) || c.home).map(c => ({ key: c.id, slot: `home-${c.id}` as DomainCard['slot'], title: c.title, text: domainTexts[c.id] ?? c.description, items: c.services.slice(0, 3).map(s => s.name), link: href('services', c.id), cta: 'Voir les services', icon: c.icon })),
   { key: 'formations', slot: 'home-formations', title: 'Formations', text: 'Des formations pratiques à suivre depuis votre compte, à votre rythme.', items: ['Cours vidéo et ressources', 'Paiement par solde ou mobile', 'Accès depuis votre espace'], link: href('formations'), cta: 'Voir les formations' },
 ]
+
+const poleCount = (n: number) => ['Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit', 'Neuf', 'Dix'][n - 2] ?? String(n)
 
 // Popular services. Boost prices come from the boost grid and the other prices from the services
 // catalogue (admin or built-in); a service removed from the catalogue disappears here too.
@@ -110,7 +112,7 @@ export function Home() {
 
     <Suspense fallback={null}><KeyFigures /></Suspense>
 
-    <Section id="domaines" label="Domaines d’expertise" title="Tout pour lancer, faire connaître et développer votre activité" description="Quatre pôles complémentaires, une seule équipe pour vous accompagner.">
+    <Section id="domaines" label="Domaines d’expertise" title="Tout pour lancer, faire connaître et développer votre activité" description={`${poleCount(domainsOf(categories).length)} pôles complémentaires, une seule équipe pour vous accompagner.`}>
       <DomainCards cards={domainsOf(categories)} />
     </Section>
 

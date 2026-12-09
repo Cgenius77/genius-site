@@ -1,7 +1,10 @@
-﻿import { useState } from 'react'
+﻿import { useEffect, useState } from 'react'
+import { collection, onSnapshot } from 'firebase/firestore'
+import { db } from '../lib/firebase'
+import { serviceIcons, toCategoryDoc } from '../lib/services'
 import { Home, ImageIcon, Images, Library, RotateCcw } from 'lucide-react'
 import { HOME_SLOTS, homeDefaults } from '../lib/media'
-import type { HomeSlot } from '../lib/media'
+import type { HomeDefault, HomeSlot } from '../lib/media'
 import { GlassCard } from '../components/ui'
 import { assignHomeSlot, clearHomeSlot, useHomeSlots, useMediaList } from './mediaAdmin'
 import { MediaLibrary, MediaPicker } from './MediaLibrary'
@@ -14,6 +17,19 @@ const views: { id: View; label: string; icon: typeof Home }[] = [
   { id: 'accueil', label: 'Page d’accueil', icon: Home }, { id: 'bibliotheque', label: 'Bibliothèque d’images', icon: Library },
 ]
 type Feedback = { ok: boolean; text: string } | null
+type Slot = { slot: HomeSlot; label: string; def?: HomeDefault; icon?: typeof Home }
+
+// Built-in cards + service categories shown on the home page (« Afficher sur la page d'accueil »).
+function useHomeCards(): Slot[] {
+  const [extra, setExtra] = useState<Slot[]>([])
+  useEffect(() => {
+    if (!db) return
+    return onSnapshot(collection(db, 'serviceCategories'), snap => setExtra(snap.docs.map(d => toCategoryDoc(d.id, d.data())).filter(c => c.home)
+      .sort((a, b) => a.order - b.order).map(c => ({ slot: `home-${c.id}` as HomeSlot, label: `${c.title}${c.published ? '' : ' (masquée)'}`, icon: serviceIcons[c.icon] }))), () => setExtra([]))
+  }, [])
+  const builtIn = HOME_SLOTS.map(slot => ({ slot: slot as HomeSlot, label: homeDefaults[slot]?.label ?? slot, def: homeDefaults[slot] }))
+  return [...builtIn.slice(0, 3), ...extra, ...builtIn.slice(3)]
+}
 
 export function ImagesManager({ adminUid }: { adminUid: string }) {
   const [view, setView] = useState<View>('accueil')
@@ -21,6 +37,8 @@ export function ImagesManager({ adminUid }: { adminUid: string }) {
   const [feedback, setFeedback] = useState<Feedback>(null)
   const [busy, setBusy] = useState(false)
   const slots = useHomeSlots()
+  const cards = useHomeCards()
+  const pickingLabel = cards.find(c => c.slot === picking)?.label ?? ''
   const media = useMediaList()
   const byId = new Map((media ?? []).map(m => [m.id, m]))
 
@@ -42,17 +60,17 @@ export function ImagesManager({ adminUid }: { adminUid: string }) {
       <GlassCard className="admin-card">
         <h2><Images size={18} aria-hidden="true" /> Cartes « Domaines d’expertise »</h2>
         <p className="optional">Une photo en haut de chaque carte (format 16:9). Sans photo choisie, le site affiche l’image par défaut.</p>
-        <ul className="slot-grid">{HOME_SLOTS.map(slot => {
-          const def = homeDefaults[slot]
+        <ul className="slot-grid">{cards.map(({ slot, label, def, icon: Icon }) => {
           const chosen = slots[slot] ? byId.get(slots[slot]!) : undefined
           return <li key={slot} className="slot-card">
-            <div className="slot-preview"><img src={chosen?.thumb ?? def.src} alt={chosen?.alt ?? def.alt} style={chosen ? undefined : { objectPosition: def.position }} /></div>
+            <div className="slot-preview">{chosen || def ? <img src={chosen?.thumb ?? def!.src} alt={chosen?.alt ?? def!.alt} style={chosen ? undefined : { objectPosition: def!.position }} />
+              : <span className="domain-icon">{Icon && <Icon aria-hidden="true" />}</span>}</div>
             <div className="slot-body">
-              <strong>{def.label}</strong>
-              <small className={chosen ? 'slot-state is-custom' : 'slot-state'}>{chosen ? `Image personnalisée : ${chosen.name}` : slots[slot] ? 'Image introuvable : l’image par défaut est affichée' : 'Image par défaut'}</small>
+              <strong>{label}</strong>
+              <small className={chosen ? 'slot-state is-custom' : 'slot-state'}>{chosen ? `Image personnalisée : ${chosen.name}` : slots[slot] ? 'Image introuvable : l’image par défaut est affichée' : def ? 'Image par défaut' : 'Pas encore d’image : l’icône est affichée'}</small>
               <div className="media-actions">
                 <button type="button" className="chip" disabled={busy} onClick={() => { setFeedback(null); setPicking(slot) }}><ImageIcon size={13} aria-hidden="true" /> {slots[slot] ? 'Changer' : 'Choisir une image'}</button>
-                {slots[slot] && <button type="button" className="chip" disabled={busy} onClick={() => { if (window.confirm(`Remettre l’image par défaut sur « ${def.label} » ? L’image reste dans la bibliothèque.`)) void run(() => clearHomeSlot(slot), 'Image par défaut restaurée.') }}><RotateCcw size={13} aria-hidden="true" /> Image par défaut</button>}
+                {slots[slot] && <button type="button" className="chip" disabled={busy} onClick={() => { if (window.confirm(`Remettre l’image par défaut sur « ${label} » ? L’image reste dans la bibliothèque.`)) void run(() => clearHomeSlot(slot), 'Image par défaut restaurée.') }}><RotateCcw size={13} aria-hidden="true" /> Image par défaut</button>}
               </div>
             </div>
           </li>
@@ -63,7 +81,7 @@ export function ImagesManager({ adminUid }: { adminUid: string }) {
     </>}
     {view === 'bibliotheque' && <GlassCard className="admin-card"><MediaLibrary adminUid={adminUid} /></GlassCard>}
 
-    {picking && <MediaPicker adminUid={adminUid} title={`Image de la carte « ${homeDefaults[picking].label} »`} folder="homepage" aspect="16:9" onClose={() => setPicking(null)}
+    {picking && <MediaPicker adminUid={adminUid} title={`Image de la carte « ${pickingLabel} »`} folder="homepage" aspect="16:9" onClose={() => setPicking(null)}
       onPick={id => { const slot = picking; setPicking(null); void run(() => assignHomeSlot(slot, id, adminUid), 'Image publiée sur le site.') }} />}
   </div>
 }

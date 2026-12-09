@@ -47,7 +47,7 @@ function ServicesList() {
   const byCategory = useMemo(() => allCategories.map(c => ({ ...c, items: (items ?? []).filter(s => s.category === c.id).sort((a, b) => a.order - b.order) })), [allCategories, items])
  
   const blank = (category: ServiceCategoryId, order: number): ServiceDoc => ({ id: '', category, name: '', description: '', icon: 'sparkles', price: '', bullets: [], group: category === 'design' ? 'identite' : '', order, published: true, gallery: [] })
-  const newCategory = (): CategoryDoc => ({ id: '', title: '', short: '', description: '', icon: 'sparkles', order: custom.length + 1, published: true })
+  const newCategory = (): CategoryDoc => ({ id: '', title: '', short: '', description: '', icon: 'sparkles', order: custom.length + 1, published: true, home: false })
 
   if (editing) return <ServiceForm item={editing} categories={allCategories} onDone={() => setEditing(null)} />
   if (editingCategory) return <CategoryForm item={editingCategory} taken={allCategories.map(c => c.id)} serviceCount={(items ?? []).filter(s => s.category === editingCategory.id).length}
@@ -68,7 +68,7 @@ function ServicesList() {
   return <div className="gallery-admin">
     <div className="gallery-admin-head">
       <div><h3>Services</h3><p className="field-hint">Services affichés sur la page Services, avec leur prix (facultatif). Les tarifs de boost Facebook et TikTok se modifient dans « Tarifs de boostage ».</p></div>
-      {items !== null && items.length > 0 && <button type="button" className="button button-primary admin-small" onClick={() => setEditingCategory(newCategory())}><FolderPlus size={16} aria-hidden="true" /> Nouvelle catégorie</button>}
+      {items !== null && items.length > 0 && <button type="button" className="button button-primary admin-small" onClick={() => setEditingCategory(newCategory())}><FolderPlus size={16} aria-hidden="true" /> Nouveau pôle / catégorie</button>}
     </div>
     {state.kind === 'error' && <p className="form-error" role="alert">{state.text}</p>}
     {state.kind === 'ok' && <p className="form-success" role="status">{state.text}</p>}
@@ -276,7 +276,7 @@ function CategoryForm({ item, taken, serviceCount, onDone }: { item: CategoryDoc
     }
     setState({ kind: 'busy', text: 'Enregistrement…' })
     try {
-      await setDoc(doc(fs(), 'serviceCategories', id), { title, short, description, icon: draft.icon, order: draft.order, published: draft.published })
+      await setDoc(doc(fs(), 'serviceCategories', id), { title, short, description, icon: draft.icon, order: draft.order, published: draft.published, home: draft.home })
       onDone(item.id ? undefined : id)
     } catch { setState({ kind: 'error', text: 'Échec de l’enregistrement.' }) }
   }
@@ -290,7 +290,7 @@ function CategoryForm({ item, taken, serviceCount, onDone }: { item: CategoryDoc
     <button type="button" className="back-link fm-back" onClick={() => onDone()}><ArrowLeft size={16} aria-hidden="true" /> Services</button>
     <GlassCard className="auth-card pm-form sv-form">
       <h3>{item.id ? `Catégorie « ${item.title} »` : 'Nouvelle catégorie de services'}</h3>
-      <p className="field-hint">Une nouvelle section de la page Services, avec ses propres services. Elle apparaît sur le site dès qu’elle contient au moins un service affiché.</p>
+      <p className="field-hint">Une nouvelle section de la page Services, avec ses propres services (un nouveau pôle). Elle apparaît sur le site dès qu’elle contient au moins un service affiché.</p>
       <div className="field"><label htmlFor="cat-title">Nom de la catégorie</label>
         <div className="field-control"><input id="cat-title" value={draft.title} maxLength={80} placeholder="Ex. Création de sites internet" onChange={e => set('title', e.currentTarget.value)} /></div></div>
       <div className="fm-row2">
@@ -308,6 +308,8 @@ function CategoryForm({ item, taken, serviceCount, onDone }: { item: CategoryDoc
           <div className="field-control"><input id="cat-order" type="number" value={draft.order} onChange={e => set('order', Number(e.currentTarget.value) || 0)} /></div></div>
       </div>
       <label className="check fm-publish"><input type="checkbox" checked={draft.published} onChange={e => set('published', e.currentTarget.checked)} /><span>{draft.published ? 'Affichée sur le site' : 'Masquée'}</span></label>
+      <label className="check fm-publish"><input type="checkbox" checked={draft.home} onChange={e => set('home', e.currentTarget.checked)} /><span>Nouveau pôle : afficher aussi sur la page d’accueil (« Domaines d’expertise »)</span></label>
+      {draft.home && <p className="field-hint">La carte utilise la description ci-dessus et les 3 premiers services. Choisissez sa photo dans Gestion des images → Page d’accueil (sans photo, l’icône est affichée). Elle apparaît quand la catégorie contient au moins un service affiché.</p>}
       {state.kind === 'error' && <p className="form-error" role="alert">{state.text}</p>}
       <div className="gallery-admin-actions">
         <button type="button" className="button button-primary" onClick={() => void save()} disabled={state.kind === 'busy'}><Save size={18} aria-hidden="true" /> {item.id ? 'Enregistrer' : 'Créer et ajouter un service'}</button>

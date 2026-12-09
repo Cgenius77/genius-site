@@ -13,10 +13,12 @@ export type MediaFolder = typeof MEDIA_FOLDERS[number]
 export const folderLabels: Record<MediaFolder, string> = { homepage: 'Page d’accueil', services: 'Services', formations: 'Formations', media: 'Bibliothèque' }
 
 export const HOME_SLOTS = ['home-paiements', 'home-marketing', 'home-design', 'home-formations'] as const
-export type HomeSlot = typeof HOME_SLOTS[number]
+// Built-in cards above; a service category shown on the home page (admin) gets its own slot "home-{categoryId}".
+export type HomeSlot = `home-${string}`
+export type HomeDefault = { src: string; alt: string; position: string; label: string }
 
 // Built-in visuals of the home page cards (16:9 crop of square visuals already on the site).
-export const homeDefaults: Record<HomeSlot, { src: string; alt: string; position: string; label: string }> = {
+export const homeDefaults: Partial<Record<HomeSlot, HomeDefault>> = {
   'home-paiements': { src: '/visuels/hero/telephone.webp', alt: 'Téléphone affichant le logo Genius Agency', position: '50% 45%', label: 'Recharges, USDT et cartes cadeaux' },
   'home-marketing': { src: '/visuels/hero/post-orange.webp', alt: 'Publication Facebook aux couleurs de Genius Agency', position: '50% 40%', label: 'Boostage et marketing' },
   'home-design': { src: '/visuels/hero/casquette-bleu.webp', alt: 'Casquette personnalisée avec le logo Genius Agency', position: '50% 30%', label: 'Design et création digitale' },
@@ -36,7 +38,7 @@ function loadHomeImages() {
     const slots = await fs.getDocs(fs.collection(db, 'siteImages'))
     const entries = await Promise.all(slots.docs.map(async s => {
       const mediaId = String(s.data().mediaId ?? '')
-      if (!(HOME_SLOTS as readonly string[]).includes(s.id) || !mediaId) return null
+      if (!/^home-[a-z0-9-]{2,40}$/.test(s.id) || !mediaId) return null
       const [meta, data] = await Promise.all([fs.getDoc(fs.doc(db, 'media', mediaId)), fs.getDoc(fs.doc(db, 'mediaData', mediaId))])
       const src = String(data.data()?.src ?? '')
       if (!src.startsWith('data:image/')) return null
