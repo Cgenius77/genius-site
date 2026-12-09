@@ -36,6 +36,7 @@ const ex = makeExams({ db, FieldValue, now: () => t, newId: () => `attempt${++n}
 store.set('admins/admin', {})
 store.set('users/a', { fullName: 'Jean-Marc Pierre Louis' })
 store.set('users/b', { fullName: 'Marie Joseph' })
+store.set('settings/certificates', { delivery: 'auto' }) // automatic mode first; manual mode tested at the end
 store.set('formations/f1', { title: 'Design graphique', certificate: true, certRequireLessons: true, certExamId: 'e1' })
 store.set('formationContent/f1/lessons/l1', { title: 'L1' })
 store.set('formationContent/f1/lessons/l2', { title: 'L2' })
@@ -103,6 +104,27 @@ r = await ex.grade('a', { attemptId: a4, points: { t1: 4 } }); check('Étudiant 
 r = await ex.grade('admin', { attemptId: a4, points: { t1: 9 } }); check('Note au-delà du barème : refusée', r[0] === 400, r[0])
 r = await ex.grade('admin', { attemptId: a4, points: { t1: 2 } }); check('Correction manuelle : 3/5 = 60 %, réussi', r[0] === 200 && r[1].percent === 60 && r[1].passed, r[1].percent)
 check('maskName', maskName('Marie') === 'Marie' && maskName('') === '', '')
+
+// Manual delivery (default mode): name + WhatsApp request, then the admin issues with that name.
+store.set('settings/certificates', { delivery: 'manual' })
+store.set('users/c', { fullName: 'Compte C' })
+store.set('formations/f2', { title: 'Montage vidéo', certificate: true, certRequireLessons: true })
+store.set('formationContent/f2/lessons/m1', { title: 'M1' })
+store.set('enrollments/c_f2', { userId: 'c', formationId: 'f2' })
+store.set('progress/c_f2', { completed: [] })
+r = await ex.claim('c', { formationId: 'f2' }); check('Manuel : pas éligible → leçons manquantes', r[0] === 409 && r[1].error === 'not-eligible', r[1])
+store.set('progress/c_f2', { completed: ['m1'] })
+r = await ex.claim('c', { formationId: 'f2' }); check('Manuel : pas de délivrance automatique', r[0] === 409 && r[1].error === 'manual', r[1])
+r = await ex.request('c', { formationId: 'f2', fullName: 'Paul', whatsapp: '+509 3700 0000' }); check('Demande : nom complet obligatoire', r[0] === 400 && r[1].error === 'bad-name', r[1])
+r = await ex.request('c', { formationId: 'f2', fullName: 'Paul Saint-Fleur', whatsapp: '12' }); check('Demande : numéro WhatsApp invalide', r[0] === 400 && r[1].error === 'bad-whatsapp', r[1])
+r = await ex.request('b', { formationId: 'f2', fullName: 'Marie Joseph', whatsapp: '+509 3700 0000' }); check('Demande : non inscrit refusé', r[0] === 409, r[0])
+r = await ex.request('c', { formationId: 'f2', fullName: '  Paul   Saint-Fleur ', whatsapp: '+509 37-00 00 00' })
+const rq = store.get('certificateRequests/c_f2')
+check('Demande enregistrée (nom nettoyé, numéro chiffres)', r[0] === 200 && rq?.status === 'pending' && rq.fullName === 'Paul Saint-Fleur' && rq.whatsapp === '+50937000000', rq)
+r = await ex.adminIssue('admin', { userId: 'c', formationId: 'f2' }); const c2 = r[1].code
+check('Admin délivre : nom de la demande imprimé', r[0] === 200 && store.get(`certificates/${c2}`)?.studentName === 'Paul Saint-Fleur', store.get(`certificates/${c2}`)?.studentName)
+check('Demande marquée « délivrée » avec le numéro', store.get('certificateRequests/c_f2')?.status === 'issued' && store.get('certificateRequests/c_f2')?.code === c2, store.get('certificateRequests/c_f2'))
+r = await ex.request('c', { formationId: 'f2', fullName: 'Autre Nom', whatsapp: '+50937000001' }); check('Après délivrance : demande non modifiable', r[1].status === 'issued' && r[1].code === c2 && store.get('certificateRequests/c_f2').fullName === 'Paul Saint-Fleur', r[1])
 
 let fail = 0
 for (const [label, ok, got] of results) { if (!ok) fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${label.padEnd(56)} → ${typeof got === 'object' ? JSON.stringify(got) : got}`) }

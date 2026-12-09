@@ -71,17 +71,17 @@ export function makeNotifier({ db, FieldValue, now = () => Date.now() }) {
       const done = new Set(after.completed)
       if (!lessons.length || lessons.some(l => !done.has(l))) return false
       const t = await title(after.formationId)
-      return send(`termine_${after.userId}_${after.formationId}`, after.userId, 'termine', 'Formation terminée 🎉', `Bravo, vous avez terminé toutes les leçons de « ${t} » !`, course(after.formationId))
+      return send(`termine_${after.userId}_${after.formationId}`, after.userId, 'termine', 'Formation terminée', `Bravo, vous avez terminé toutes les leçons de « ${t} » !`, course(after.formationId))
     },
     async attemptWritten(id, before, after) {
       if (!after || after.preview || after.status !== 'graded' || before?.status === 'graded') return false
       const body = after.expired ? `Votre tentative à « ${after.examTitle} » est arrivée après la fin du temps (0 %).`
-        : `Résultat de « ${after.examTitle} » : ${after.percent ?? 0} % — ${after.passed ? 'réussi ✓' : 'non réussi'}.`
+        : `Résultat de « ${after.examTitle} » : ${after.percent ?? 0} % — ${after.passed ? 'réussi' : 'non réussi'}.`
       return send(`examen_${id}`, after.userId, 'examen', 'Résultat d’examen', body, `/examen/${encodeURIComponent(after.examId ?? '')}?formation=${encodeURIComponent(after.formationId ?? '')}`)
     },
     async certificateCreated(code, c) {
       if (!c?.userId || c.status !== 'valid') return false
-      return send(`certificat_${code}`, c.userId, 'certificat', 'Certificat disponible', `Votre certificat « ${c.formationTitle ?? ''} » est prêt. Téléchargez-le depuis votre compte.`, `/certificat/${encodeURIComponent(code)}`)
+      return send(`certificat_${code}`, c.userId, 'certificat', 'Certificat disponible', `Votre certificat « ${c.formationTitle ?? ''} » est prêt. Vous pouvez aussi le télécharger depuis votre compte.`, `/certificat/${encodeURIComponent(code)}`)
     },
     // Daily: students with an active enrollment, lessons not all finished and no activity for N days.
     // At most one reminder per formation every N days.

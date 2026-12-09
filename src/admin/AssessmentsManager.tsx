@@ -3,8 +3,8 @@ import { ArrowDown, ArrowLeft, ArrowUp, Award, Ban, ClipboardCheck, Eye, EyeOff,
 import { collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore'
 import { db } from '../lib/firebase'
 import { GlassCard } from '../components/ui'
-import { academyApi, codeOf, useSignatory } from '../lib/exams'
-import type { QuestionType } from '../lib/exams'
+import { academyApi, codeOf, DEFAULT_DESIGN, useSignatory } from '../lib/exams'
+import type { CertDesign, QuestionType } from '../lib/exams'
 import { dateFr, useAdminFormations, useStudents } from './academyAdmin'
 import type { Student } from './academyAdmin'
 import type { Formation } from '../lib/formations'
@@ -221,8 +221,11 @@ function Certificates({ exams, formations, adminUid }: { exams: ExamDoc[]; forma
     try { await academyApi('admin/revoke', { code: c.code, reason: why }); setMsg(`Certificat ${c.code} révoqué.`) } catch { setMsg('Révocation refusée ou connexion perdue.') }
   }
   return <>
+    <CertRequests certs={certs ?? []} adminUid={adminUid} />
+    <DeliverySettings adminUid={adminUid} />
     <Conditions exams={exams} formations={formations} />
     <ManualIssue students={students ?? []} formations={formations} />
+    <DesignSettings adminUid={adminUid} sampleTitle={formations[0]?.title ?? ''} />
     <SignatureSettings adminUid={adminUid} />
     <GlassCard className="auth-card">
       <h3><Award size={18} aria-hidden="true" /> Certificats délivrés</h3>
@@ -234,6 +237,118 @@ function Certificates({ exams, formations, adminUid }: { exams: ExamDoc[]; forma
             <td>{c.status === 'valid' && <button type="button" className="chip chip-danger" onClick={() => void revoke(c)}><Ban size={14} aria-hidden="true" /> Révoquer</button>}</td></tr>)}</tbody></table></div>}
     </GlassCard>
   </>
+}
+
+// ---------- Manual delivery: requests (full name + WhatsApp) ----------
+type CertReq = { id: string; userId: string; formationId: string; formationTitle: string; fullName: string; whatsapp: string; status: 'pending' | 'issued' | 'sent'; code: string; createdAt: number }
+const toReq = (id: string, d: Record<string, unknown>): CertReq => ({
+  id, userId: String(d.userId ?? ''), formationId: String(d.formationId ?? ''), formationTitle: String(d.formationTitle ?? ''), fullName: String(d.fullName ?? ''),
+  whatsapp: String(d.whatsapp ?? ''), status: d.status === 'sent' ? 'sent' : d.status === 'issued' ? 'issued' : 'pending', code: String(d.code ?? ''), createdAt: Number(d.createdAt ?? 0),
+})
+const REQ_LABEL = { pending: 'À délivrer', issued: 'À envoyer', sent: 'Envoyé' } as const
+const waLink = (r: CertReq) => `https://wa.me/${r.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(
+  `Bonjour ${r.fullName}, félicitations ! Voici votre certificat « ${r.formationTitle} » de Genius Agency Academy (N° ${r.code}). Vous pouvez le vérifier ici : https://geniusagency.net/certificat/${r.code}`)}`
+
+function CertRequests({ certs, adminUid }: { certs: Cert[]; adminUid: string }) {
+  const reqs = useLive(() => query(collection(fs(), 'certificateRequests'), limit(500)), toReq, [])
+  const settings = useSignatory()
+  const [filter, setFilter] = useState<'open' | 'sent' | 'all'>('open')
+  const [busy, setBusy] = useState(''), [msg, setMsg] = useState('')
+  const list = (reqs ?? []).filter(r => filter === 'all' || (filter === 'sent' ? r.status === 'sent' : r.status !== 'sent')).sort((a, b) => b.createdAt - a.createdAt)
+  const issue = async (r: CertReq) => {
+    if (!window.confirm(`Délivrer le certificat « ${r.formationTitle} » au nom de ${r.fullName} ?`)) return
+    setBusy(r.id); setMsg('')
+    try { const x = await academyApi<{ code: string }>('admin/issue', { userId: r.userId, formationId: r.formationId }); setMsg(`Certificat ${x.code} délivré. Téléchargez le PDF puis envoyez-le sur WhatsApp.`) }
+    catch { setMsg('Délivrance refusée ou connexion perdue.') }
+    setBusy('')
+  }
+  const pdf = async (r: CertReq) => {
+    const c = certs.find(x => x.code === r.code)
+    if (!c || !settings) { setMsg('Certificat introuvable : réessayez dans un instant.'); return }
+    setBusy(r.id)
+    try { const { certificatePdf } = await import('../lib/certificate-pdf'); await certificatePdf({ ...c, status: c.status === 'revoked' ? 'revoked' : 'valid' }, settings) }
+    catch { setMsg('Impossible de créer le PDF.') }
+    setBusy('')
+  }
+  const markSent = (r: CertReq) => updateDoc(doc(fs(), 'certificateRequests', r.id), { status: 'sent', sentAt: serverTimestamp(), sentBy: adminUid }).catch(() => setMsg('Action refusée.'))
+  const open = (reqs ?? []).filter(r => r.status !== 'sent').length
+  return <GlassCard className="auth-card">
+    <h3><Award size={18} aria-hidden="true" /> Demandes de certificat{open ? ` (${open})` : ''}</h3>
+    <p className="field-hint">L’élève qui a rempli les conditions laisse son nom complet et son numéro WhatsApp. 1. Délivrer · 2. Télécharger le PDF · 3. Ouvrir WhatsApp et joindre le PDF · 4. Marquer comme envoyé.</p>
+    <div className="academy-tools">{([['open', 'À traiter'], ['sent', 'Envoyés'], ['all', 'Tous']] as const).map(([k, l]) => <button key={k} type="button" className={`chip${filter === k ? ' chip-active' : ''}`} aria-pressed={filter === k} onClick={() => setFilter(k)}>{l}</button>)}</div>
+    {msg && <p className="field-hint" role="status">{msg}</p>}
+    {reqs === null ? <p className="optional">Chargement…</p> : list.length === 0 ? <p className="optional">Aucune demande.</p> :
+      <ul className="cert-req-list">{list.map(r => <li key={r.id}>
+        <div className="cert-req-info"><strong>{r.fullName}</strong><span>{r.formationTitle}</span><small>WhatsApp : {r.whatsapp} · {dateFr(r.createdAt)}{r.code ? ` · N° ${r.code}` : ''}</small></div>
+        <span className={`status ${r.status === 'sent' ? 'status-paid' : 'status-pending'}`}>{REQ_LABEL[r.status]}</span>
+        <div className="cert-req-actions">
+          {r.status === 'pending' && <button type="button" className="button button-primary" disabled={busy === r.id} onClick={() => void issue(r)}>Délivrer</button>}
+          {r.status !== 'pending' && <>
+            <button type="button" className="button button-ghost" disabled={busy === r.id} onClick={() => void pdf(r)}>Télécharger le PDF</button>
+            <a className="button button-primary" href={waLink(r)} target="_blank" rel="noopener noreferrer">Ouvrir WhatsApp</a>
+            {r.status === 'issued' && <button type="button" className="button button-ghost" onClick={() => void markSent(r)}>Marquer envoyé</button>}
+          </>}
+        </div>
+      </li>)}</ul>}
+  </GlassCard>
+}
+
+function DeliverySettings({ adminUid }: { adminUid: string }) {
+  const s = useSignatory()
+  const [msg, setMsg] = useState('')
+  const save = (delivery: 'manual' | 'auto') => setDoc(doc(fs(), 'settings', 'certificates'), { delivery, updatedAt: serverTimestamp(), updatedBy: adminUid }, { merge: true }).then(() => setMsg('Enregistré.')).catch(() => setMsg('Échec de l’enregistrement.'))
+  return <GlassCard className="auth-card">
+    <h3>Mode de délivrance</h3>
+    <p className="field-hint">Manuelle : l’élève demande son certificat avec son nom complet et son WhatsApp, vous l’envoyez. Automatique : le serveur le délivre dès que les conditions sont remplies, l’élève le télécharge dans son compte.</p>
+    {s === null ? <p className="optional">Chargement…</p> : <div className="academy-tools">
+      {([['manual', 'Manuelle (WhatsApp)'], ['auto', 'Automatique']] as const).map(([k, l]) => <button key={k} type="button" className={`chip${s.delivery === k ? ' chip-active' : ''}`} aria-pressed={s.delivery === k} onClick={() => s.delivery !== k && void save(k)}>{l}</button>)}
+    </div>}
+    {msg && <p className="field-hint" role="status">{msg}</p>}
+  </GlassCard>
+}
+
+// Certificate design: model, colours and texts, with a PDF preview before saving.
+function DesignSettings({ adminUid, sampleTitle }: { adminUid: string; sampleTitle: string }) {
+  const s = useSignatory()
+  const [d, setD] = useState<CertDesign>(DEFAULT_DESIGN)
+  const [msg, setMsg] = useState(''), [busy, setBusy] = useState(false)
+  useEffect(() => { if (s) setD(s.design) }, [s])
+  const set = <K extends keyof CertDesign>(k: K, v: CertDesign[K]) => setD(x => ({ ...x, [k]: v }))
+  const preview = async () => {
+    if (!s) return
+    const win = window.open('', '_blank') // opened now, before the wait, so the browser does not block it
+    setBusy(true)
+    try {
+      const { certificatePdf } = await import('../lib/certificate-pdf')
+      const url = await certificatePdf({ code: 'GA-2026-EXEMPLE', userId: '', formationId: '', studentName: 'Prénom Nom', formationTitle: sampleTitle || 'Nom de la formation', issuedAt: Date.now(), status: 'valid', revokedReason: '' }, { ...s, design: d }, 'url')
+      if (win) win.location.href = url; else window.location.assign(url)
+    } catch { win?.close(); setMsg('Impossible de créer l’aperçu.') }
+    setBusy(false)
+  }
+  const save = () => setDoc(doc(fs(), 'settings', 'certificates'), { design: { ...d, header: d.header.trim(), title: d.title.trim(), intro: d.intro.trim(), body: d.body.trim() }, updatedAt: serverTimestamp(), updatedBy: adminUid }, { merge: true })
+    .then(() => setMsg('Design enregistré : il s’applique à tous les certificats téléchargés à partir de maintenant.')).catch(() => setMsg('Échec de l’enregistrement.'))
+  const text = (k: 'header' | 'title' | 'intro' | 'body', label: string, max: number) => <div className="field"><label htmlFor={`cd-${k}`}>{label}</label><div className="field-control"><input id={`cd-${k}`} maxLength={max} value={d[k]} onChange={e => set(k, e.currentTarget.value)} /></div></div>
+  return <GlassCard className="auth-card">
+    <h3>Design des certificats</h3>
+    <p className="field-hint">Choisissez un modèle, les couleurs et les textes. « Aperçu » ouvre un certificat d’exemple sans rien enregistrer.</p>
+    <div className="academy-tools">{([['classique', 'Classique'], ['moderne', 'Moderne'], ['elegant', 'Élégant']] as const).map(([k, l]) => <button key={k} type="button" className={`chip${d.template === k ? ' chip-active' : ''}`} aria-pressed={d.template === k} onClick={() => set('template', k)}>{l}</button>)}</div>
+    <div className="cert-colors">
+      <label><input type="color" value={d.primary} onChange={e => set('primary', e.currentTarget.value)} /> Couleur principale</label>
+      <label><input type="color" value={d.accent} onChange={e => set('accent', e.currentTarget.value)} /> Couleur du texte</label>
+    </div>
+    <div className="fm-row2">{text('header', 'En-tête', 60)}{text('title', 'Titre', 60)}</div>
+    <div className="fm-row2">{text('intro', 'Phrase avant le nom', 120)}{text('body', 'Phrase avant la formation', 120)}</div>
+    <div className="academy-tools">
+      <label className="check"><input type="checkbox" checked={d.showLogo} onChange={e => set('showLogo', e.currentTarget.checked)} /><span>Logo</span></label>
+      <label className="check"><input type="checkbox" checked={d.showQr} onChange={e => set('showQr', e.currentTarget.checked)} /><span>QR code de vérification</span></label>
+    </div>
+    <div className="academy-tools">
+      <button type="button" className="button button-ghost" disabled={busy || !s} onClick={() => void preview()}><Eye size={16} aria-hidden="true" /> Aperçu</button>
+      <button type="button" className="button button-primary" disabled={!s} onClick={() => void save()}><Save size={16} aria-hidden="true" /> Enregistrer</button>
+      <button type="button" className="button button-ghost" onClick={() => setD(DEFAULT_DESIGN)}>Revenir au design d’origine</button>
+    </div>
+    {msg && <p className="field-hint" role="status">{msg}</p>}
+  </GlassCard>
 }
 
 // Conditions of each formation: certificate on/off, all lessons required, exam to pass.
@@ -248,7 +363,7 @@ function Conditions({ exams, formations }: { exams: ExamDoc[]; formations: Forma
   const save = (fid: string, data: Record<string, unknown>) => updateDoc(doc(fs(), 'formations', fid), data).then(() => setRaw(r => ({ ...r, [fid]: { req: data.certRequireLessons as boolean ?? r[fid]?.req ?? true, exam: (data.certExamId as string) ?? r[fid]?.exam ?? '' } }))).catch(() => window.alert('Échec de l’enregistrement.'))
   return <GlassCard className="auth-card">
     <h3>Conditions d’obtention</h3>
-    <p className="field-hint">Le certificat est délivré automatiquement par le serveur uniquement quand toutes les conditions cochées sont remplies.</p>
+    <p className="field-hint">Le certificat ne peut être demandé (ou délivré automatiquement) que lorsque toutes les conditions cochées sont remplies.</p>
     <div className="academy-table-wrap"><table className="academy-table"><thead><tr><th>Formation</th><th>Certificat</th><th>Toutes les leçons</th><th>Examen à réussir</th></tr></thead>
       <tbody>{formations.map(f => { const c = raw[f.id] ?? { req: true, exam: '' }; const own = exams.filter(e => e.formationId === f.id); return <tr key={f.id}>
         <td><strong>{f.title}</strong></td>
@@ -285,7 +400,7 @@ function SignatureSettings({ adminUid }: { adminUid: string }) {
   const current = useSignatory()
   const [d, setD] = useState({ signatoryName: '', signatoryTitle: '', signature: '' })
   const [msg, setMsg] = useState('')
-  useEffect(() => { if (current) setD(current) }, [current])
+  useEffect(() => { if (current) setD({ signatoryName: current.signatoryName, signatoryTitle: current.signatoryTitle, signature: current.signature }) }, [current])
   const pick = (file: File) => {
     const img = new Image(), url = URL.createObjectURL(file)
     img.onload = () => {
@@ -298,7 +413,7 @@ function SignatureSettings({ adminUid }: { adminUid: string }) {
     }
     img.src = url
   }
-  const save = () => setDoc(doc(fs(), 'settings', 'certificates'), { ...d, signatoryName: d.signatoryName.trim().slice(0, 80), signatoryTitle: d.signatoryTitle.trim().slice(0, 80), updatedAt: serverTimestamp(), updatedBy: adminUid }).then(() => setMsg('Enregistré.')).catch(() => setMsg('Échec de l’enregistrement.'))
+  const save = () => setDoc(doc(fs(), 'settings', 'certificates'), { ...d, signatoryName: d.signatoryName.trim().slice(0, 80), signatoryTitle: d.signatoryTitle.trim().slice(0, 80), updatedAt: serverTimestamp(), updatedBy: adminUid }, { merge: true }).then(() => setMsg('Enregistré.')).catch(() => setMsg('Échec de l’enregistrement.'))
   return <GlassCard className="auth-card">
     <h3>Signature des certificats</h3>
     <div className="fm-row2">

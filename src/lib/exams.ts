@@ -74,12 +74,48 @@ export function useCertificate(code: string, enabled: boolean) {
   }, [code, enabled])
   return c
 }
-export type Signatory = { signatoryName: string; signatoryTitle: string; signature: string }
+// Certificate design chosen in the admin (settings/certificates.design). Missing values = defaults.
+export type CertTemplate = 'classique' | 'moderne' | 'elegant'
+export type CertDesign = { template: CertTemplate; primary: string; accent: string; header: string; title: string; intro: string; body: string; showLogo: boolean; showQr: boolean }
+export const DEFAULT_DESIGN: CertDesign = { template: 'classique', primary: '#6c4cf1', accent: '#14142b', header: 'GENIUS AGENCY ACADEMY', title: 'CERTIFICAT DE RÉUSSITE', intro: 'Ce certificat est décerné à', body: 'pour avoir suivi et réussi la formation', showLogo: true, showQr: true }
+export const toDesign = (raw: unknown): CertDesign => {
+  const d = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  const hex = (v: unknown, def: string) => typeof v === 'string' && /^#[0-9a-fA-F]{6}$/.test(v) ? v : def
+  const txt = (v: unknown, def: string, max: number) => typeof v === 'string' && v.trim() ? v.slice(0, max) : def
+  return {
+    template: d.template === 'moderne' || d.template === 'elegant' ? d.template : 'classique',
+    primary: hex(d.primary, DEFAULT_DESIGN.primary), accent: hex(d.accent, DEFAULT_DESIGN.accent),
+    header: txt(d.header, DEFAULT_DESIGN.header, 60), title: txt(d.title, DEFAULT_DESIGN.title, 60),
+    intro: txt(d.intro, DEFAULT_DESIGN.intro, 120), body: txt(d.body, DEFAULT_DESIGN.body, 120),
+    showLogo: d.showLogo !== false, showQr: d.showQr !== false,
+  }
+}
+export type CertDelivery = 'manual' | 'auto'
+export type Signatory = { signatoryName: string; signatoryTitle: string; signature: string; delivery: CertDelivery; design: CertDesign }
+const emptySignatory: Signatory = { signatoryName: '', signatoryTitle: '', signature: '', delivery: 'manual', design: DEFAULT_DESIGN }
 export function useSignatory() {
   const [s, setS] = useState<Signatory | null>(null)
   useEffect(() => {
     if (!db) return
-    return onSnapshot(doc(db, 'settings', 'certificates'), d => setS({ signatoryName: String(d.get('signatoryName') ?? ''), signatoryTitle: String(d.get('signatoryTitle') ?? ''), signature: String(d.get('signature') ?? '') }), () => setS({ signatoryName: '', signatoryTitle: '', signature: '' }))
+    return onSnapshot(doc(db, 'settings', 'certificates'), d => setS({ signatoryName: String(d.get('signatoryName') ?? ''), signatoryTitle: String(d.get('signatoryTitle') ?? ''), signature: String(d.get('signature') ?? ''),
+      delivery: d.get('delivery') === 'auto' ? 'auto' : 'manual', design: toDesign(d.get('design')) }), () => setS(emptySignatory))
   }, [])
   return s
+}
+
+// Manual delivery: the student's request (full name + WhatsApp), written by the server.
+export type CertRequest = { status: 'pending' | 'issued' | 'sent'; fullName: string; whatsapp: string; code: string; createdAt: number }
+export const requestCertificate = (formationId: string, fullName: string, whatsapp: string) =>
+  academyApi<{ status: string; code?: string }>('certificate/request', { formationId, fullName, whatsapp })
+export function useMyCertRequest(uid: string | undefined, formationId: string) {
+  const [r, setR] = useState<CertRequest | null | undefined>(undefined)
+  useEffect(() => {
+    if (!db || !uid) { setR(null); return }
+    return onSnapshot(doc(db, 'certificateRequests', `${uid}_${formationId}`), d => {
+      if (!d.exists()) { setR(null); return }
+      const x = d.data()
+      setR({ status: x.status === 'sent' ? 'sent' : x.status === 'issued' ? 'issued' : 'pending', fullName: String(x.fullName ?? ''), whatsapp: String(x.whatsapp ?? ''), code: String(x.code ?? ''), createdAt: Number(x.createdAt ?? 0) })
+    }, () => setR(null))
+  }, [uid, formationId])
+  return r
 }

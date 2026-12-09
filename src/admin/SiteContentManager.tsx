@@ -104,14 +104,14 @@ export function ReviewsManager() {
     try { await deleteDoc(doc(fs(), 'testimonials', t.id)); setState({ kind: 'ok', text: 'Avis refusé.' }) }
     catch { setState({ kind: 'error', text: 'Échec de la suppression.' }) }
   }
-  const stars = (n: number) => n > 0 ? '★'.repeat(n) + '☆'.repeat(5 - n) : 'Sans note'
+  const stars = (n: number) => n > 0 ? [1, 2, 3, 4, 5].map(n => <Star key={n} size={16} aria-hidden="true" className={n <= n ? 'is-on' : ''} />) : 'Sans note'
   return <div className="gallery-admin">
     <p className="field-hint">Les clients connectés peuvent laisser un avis depuis leur compte. Il n’apparaît sur le site qu’après votre validation.</p>
     <Message state={state} />
     <h3>À valider <span className="optional">({pending.length})</span></h3>
     {items === null ? <p className="optional">Chargement…</p> : pending.length === 0 ? <GlassCard><p>Aucun avis en attente.</p></GlassCard> :
       <ul className="fm-list">{pending.map(t => <li key={t.id}><GlassCard className="review-card">
-        <div className="review-head"><strong>{t.name}{t.role ? ' · ' + t.role : ''}</strong><span className="review-stars" aria-label={t.rating + ' sur 5'}>{stars(t.rating)}</span></div>
+        <div className="review-head"><strong>{t.name}{t.role ? ' · ' + t.role : ''}</strong><span className="review-stars" role="img" aria-label={t.rating + ' sur 5'}>{stars(t.rating)}</span></div>
         <p className="review-text">{t.text}</p>
         {t.createdAt && <small className="optional">Reçu le {t.createdAt.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</small>}
         <div className="form-actions">

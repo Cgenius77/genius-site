@@ -54,6 +54,22 @@ r = await api(A.idToken, 'exam/submit', { attemptId, answers: { q1: ['a'], q2: [
 add('Correction serveur : 100 %, réussi', 'ALLOWED', r.ok && r.data.percent === 100 && r.data.passed ? 'ALLOWED' : `DENIED (${JSON.stringify(r.data)})`)
 add('Pas de certificat tant que les leçons ne sont pas terminées', 'ALLOWED', r.ok && !r.data.certificate ? 'ALLOWED' : 'DENIED (délivré trop tôt)')
 await ownerReq(`progress/${A.localId}_${F}`, 'PATCH', { fields: { userId: s(A.localId), formationId: s(F), completed: arr([s('l1')]), lastLessonId: s('l1'), notes: map({}) } })
+// Manual delivery (WhatsApp request): the current mode is read and restored at the end.
+const certSettings = await ownerReq('settings/certificates', 'GET').then(x => x.json())
+const prevDelivery = certSettings.fields?.delivery?.stringValue ?? null
+const setDelivery = v => ownerReq(`settings/certificates?updateMask.fieldPaths=delivery`, 'PATCH', v ? { fields: { delivery: s(v) } } : { fields: {} })
+await setDelivery('manual')
+r = await api(A.idToken, 'certificate/claim', { formationId: F }); add('Mode manuel : pas de certificat automatique', 'DENIED', r.ok ? 'ALLOWED' : `DENIED (${r.data?.error})`)
+r = await api(A.idToken, 'certificate/request', { formationId: F, fullName: 'Testeur Auto', whatsapp: '12' }); add('Demande : WhatsApp invalide', 'DENIED', r.ok ? 'ALLOWED' : `DENIED (${r.data?.error})`)
+r = await api(B.idToken, 'certificate/request', { formationId: F, fullName: 'Autre Eleve', whatsapp: '+50937000000' }); add('Demande : élève non inscrit', 'DENIED', r.ok ? 'ALLOWED' : `DENIED (${r.data?.error})`)
+r = await api(A.idToken, 'certificate/request', { formationId: F, fullName: 'Testeur Automatique', whatsapp: '+509 3700 0000' }); add('Demande : nom complet + WhatsApp', 'ALLOWED', r.ok && r.data.status === 'pending' ? 'ALLOWED' : `DENIED (${JSON.stringify(r.data)})`)
+const RQ = `certificateRequests/${A.localId}_${F}`
+add('Élève : lire sa demande', 'ALLOWED', await get(A.idToken, RQ))
+add('Autre élève : lire cette demande', 'DENIED', await get(B.idToken, RQ))
+add('Élève : marquer sa demande « envoyée »', 'DENIED', await commit(A.idToken, [{ update: { name: `${P}/${RQ}`, fields: { status: s('sent') } }, updateMask: { fieldPaths: ['status'] } }]))
+add('Élève : créer une demande sans le serveur', 'DENIED', await commit(B.idToken, [{ update: { name: `${P}/certificateRequests/${B.localId}_${F}`, fields: { userId: s(B.localId), formationId: s(F), status: s('pending') } } }]))
+add('Élève : changer le mode de délivrance', 'DENIED', await commit(A.idToken, [{ update: { name: `${P}/settings/certificates`, fields: { delivery: s('auto') } }, updateMask: { fieldPaths: ['delivery'] } }]))
+await setDelivery('auto')
 r = await api(A.idToken, 'certificate/claim', { formationId: F })
 const code = r.data?.code
 add('Conditions remplies : certificat délivré', 'ALLOWED', r.ok && /^GA-\d{4}-[A-Z2-9]{8}$/.test(code ?? '') ? 'ALLOWED' : `DENIED (${JSON.stringify(r.data)})`)
@@ -69,6 +85,8 @@ r = await api(A.idToken, 'admin/issue', { userId: B.localId, formationId: F }); 
 for (const [label, expected, got] of results) console.log(`${got.startsWith(expected) ? 'PASS' : 'FAIL'}  ${label.padEnd(56)} → ${got}`)
 
 // --- cleanup (the administration log keeps its lines: never erased)
+await setDelivery(prevDelivery)
+await ownerReq(`certificateRequests/${A.localId}_${F}`, 'DELETE')
 const q = await fetch(`${BASE}:runQuery`, { method: 'POST', headers: { Authorization: `Bearer ${owner}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'examAttempts' }], where: { fieldFilter: { field: { fieldPath: 'examId' }, op: 'EQUAL', value: s(E) } } } }) }).then(r => r.json())
 for (const row of q) if (row.document) await fetch(`https://firestore.googleapis.com/v1/${row.document.name}`, { method: 'DELETE', headers: { Authorization: `Bearer ${owner}` } })
 for (const p of [code && `certificates/${code}`, `exams/${E}`, `progress/${A.localId}_${F}`, `enrollments/${A.localId}_${F}`, `users/${A.localId}`, `formationContent/${F}/lessons/l1`, `formations/${F}`].filter(Boolean)) await ownerReq(p, 'DELETE')

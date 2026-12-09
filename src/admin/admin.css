@@ -72,9 +72,13 @@
 .pm-form{max-width:640px}
 .pm-logo-row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .pm-color{display:inline-flex;align-items:center;gap:6px;font-weight:800;font-size:.85rem;color:var(--muted)}.pm-color input{width:36px;height:28px;padding:0;border:0;background:none}
-/* Tabs: horizontal scroll on small screens (7 tabs) */
-.admin-main .tabs{max-width:100%;overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}.admin-main .tabs::-webkit-scrollbar{display:none}
-.admin-main .tab{flex:none;white-space:nowrap}
+/* Tabs: all visible, wrapping onto several lines (no hidden sideways scroll); each tab as wide as its text */
+.admin-main .tabs{max-width:100%;flex-wrap:wrap;overflow:visible}
+.admin-main .tab{flex:0 1 auto;white-space:nowrap}
+@media(max-width:700px){.admin-main .tabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));width:100%}.admin-main .tab{padding:8px 10px;white-space:normal;line-height:1.2;text-align:center}}
+/* Buttons and chips: never narrower than their text; long labels wrap inside instead of overflowing */
+.admin-main .button,.admin-main .chip{display:inline-flex;align-items:center;justify-content:center;gap:6px;flex-shrink:0;max-width:100%;min-width:max-content;height:auto;white-space:nowrap;text-align:center}
+@media(max-width:600px){.admin-main .button,.admin-main .chip{min-width:0;white-space:normal}}
 /* ---------- Financial overview ---------- */
 .overview{display:grid;gap:16px}
 .overview-filters{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
@@ -382,3 +386,14 @@
 .overview-bar span{display:block;height:100%;background:var(--accent,#7c5cff)}
 .overview-popular{margin:0;padding-left:22px;display:grid;gap:6px}
 .overview-popular li span{margin-left:8px;opacity:.75;font-size:.9rem}
+
+/* Certificate requests (manual delivery on WhatsApp) and design */
+.cert-req-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.cert-req-list li{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:12px 14px;border:1px solid var(--border);border-radius:12px}
+.cert-req-info{display:grid;gap:2px;flex:1 1 240px}.cert-req-info span{font-size:.92rem}.cert-req-info small{color:var(--muted)}
+.cert-req-actions{display:flex;flex-wrap:wrap;gap:8px}
+.cert-req-actions .button{min-height:42px;padding:8px 14px;font-size:.9rem}
+@media(max-width:600px){.cert-req-actions{width:100%}.cert-req-actions .button{flex:1 1 100%}}
+.cert-colors{display:flex;flex-wrap:wrap;gap:16px;margin:4px 0 10px}
+.cert-colors label{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem}
+.cert-colors input{width:44px;height:36px;padding:0;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer}

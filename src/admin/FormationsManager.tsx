@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { collection, deleteDoc, doc, getDocs, onSnapshot, query, setDoc, Timestamp, updateDoc, where, writeBatch } from 'firebase/firestore'
-import { Archive, ArchiveRestore, ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, ImagePlus, Images, ListVideo, Pencil, Percent, Plus, Save, Trash2, Video } from 'lucide-react'
+import { AlertTriangle, Archive, ArchiveRestore, ArrowDown, ArrowLeft, ArrowUp, Eye, EyeOff, ImagePlus, Images, ListVideo, Pencil, Percent, Plus, Save, Trash2, Video } from 'lucide-react'
 import { db } from '../lib/firebase'
 import { discountPercent, effectivePrice, formatPrice, isPromoActive, outlineOf, toEmbedUrl, toFormation } from '../lib/formations'
 import type { Formation, Lesson } from '../lib/formations'
@@ -348,7 +348,7 @@ export function LessonsEditor({ formationId, current }: { formationId: string; c
       <ol className="fm-lessons">{lessons.map((l, i) => <li key={l.id}>
         <span className="fm-lesson-num">{i + 1}</span>
         <div className="fm-info">{l.section && <small>{l.section}</small>}<strong>{l.title}</strong>
-          <small>{l.bunnyVideoId ? <><Video size={12} aria-hidden="true" /> Vidéo Bunny</> : l.videoUrl ? (toEmbedUrl(l.videoUrl) ? <><Video size={12} aria-hidden="true" /> Vidéo</> : '⚠️ Lien vidéo non reconnu') : 'Sans vidéo'}{l.resources?.length ? ` · ${l.resources.length} document${l.resources.length > 1 ? 's' : ''}` : ''}</small></div>
+          <small>{l.bunnyVideoId ? <><Video size={12} aria-hidden="true" /> Vidéo Bunny</> : l.videoUrl ? (toEmbedUrl(l.videoUrl) ? <><Video size={12} aria-hidden="true" /> Vidéo</> : <><AlertTriangle size={12} aria-hidden="true" /> Lien vidéo non reconnu</>) : 'Sans vidéo'}{l.resources?.length ? ` · ${l.resources.length} document${l.resources.length > 1 ? 's' : ''}` : ''}</small></div>
         <div className="gallery-admin-actions">
           <button type="button" className="chip" disabled={i === 0} onClick={() => swap(l, lessons[i - 1])} aria-label="Monter"><ArrowUp size={14} /></button>
           <button type="button" className="chip" disabled={i === lessons.length - 1} onClick={() => swap(l, lessons[i + 1])} aria-label="Descendre"><ArrowDown size={14} /></button>
@@ -411,7 +411,7 @@ function CertificateOptions({ formationId, certificate, requireLessons, examId, 
       <button type="button" role="radio" aria-checked={!certificate} aria-pressed={!certificate} onClick={() => onChange({ certificate: false })}>Non, sans certificat</button>
     </div>
     {!certificate ? <p className="field-hint">Aucun certificat ne sera délivré pour cette formation, et la mention « Certificat » n’apparaît pas sur sa fiche.</p> : <>
-      <p className="field-hint">Le certificat est délivré automatiquement uniquement quand toutes les conditions cochées sont remplies (vous pouvez aussi le délivrer à la main dans Academy → Examens / Certificats).</p>
+      <p className="field-hint">Le certificat ne peut être demandé (ou délivré automatiquement) que lorsque toutes les conditions cochées sont remplies (vous pouvez aussi le délivrer à la main dans Academy → Examens / Certificats).</p>
       <label className="check"><input type="checkbox" checked={requireLessons} onChange={e => onChange({ certRequireLessons: e.currentTarget.checked })} /><span>Avoir terminé toutes les leçons</span></label>
       <div className="field"><label htmlFor="fm-cert-exam">Examen à réussir</label>
         <div className="field-control"><select id="fm-cert-exam" className="fm-select" value={examId} onChange={e => onChange({ certExamId: e.currentTarget.value })}>

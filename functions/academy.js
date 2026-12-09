@@ -139,7 +139,7 @@ export function makeAcademyHandler({ db, FieldValue, verifyIdToken, exams = null
       verifyHits.set(ip, [...recent, t]); if (verifyHits.size > 5000) verifyHits.clear()
       try { const [code, data] = await exams.verify(body0); return res.status(code).json(data) } catch (e) { console.error('verify', e?.message); return res.status(500).json({ error: 'server' }) }
     }
-    const ex = path.match(/\/api\/academy\/(exam\/list|exam\/start|exam\/submit|certificate\/claim|admin\/grade|admin\/issue|admin\/revoke)\/?$/)
+    const ex = path.match(/\/api\/academy\/(exam\/list|exam\/start|exam\/submit|certificate\/claim|certificate\/request|admin\/grade|admin\/issue|admin\/revoke)\/?$/)
     const m = ex ? null : path.match(/\/api\/academy\/(session|ping|release|lessons)\/?$/)
     if (!m && !(ex && exams)) return res.status(404).json({ error: 'unknown-action' })
     let uid
@@ -150,7 +150,7 @@ export function makeAcademyHandler({ db, FieldValue, verifyIdToken, exams = null
     const body = req.body && typeof req.body === 'object' ? req.body : {}
     try {
       if (ex) {
-        const fn = { 'exam/list': exams.list, 'exam/start': exams.start, 'exam/submit': exams.submit, 'certificate/claim': exams.claim, 'admin/grade': exams.grade, 'admin/issue': exams.adminIssue, 'admin/revoke': exams.revoke }[ex[1]]
+        const fn = { 'exam/list': exams.list, 'exam/start': exams.start, 'exam/submit': exams.submit, 'certificate/claim': exams.claim, 'certificate/request': exams.request,'admin/grade': exams.grade, 'admin/issue': exams.adminIssue, 'admin/revoke': exams.revoke }[ex[1]]
         const [code, data] = await fn(uid, body)
         return res.status(code).json(data)
       }

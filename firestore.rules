@@ -517,10 +517,31 @@ service cloud.firestore {
     match /settings/certificates {
       allow read: if true;
       allow write: if isAdmin()
-        && request.resource.data.keys().hasOnly(['signatoryName', 'signatoryTitle', 'signature', 'updatedAt', 'updatedBy'])
-        && request.resource.data.signatoryName is string && request.resource.data.signatoryName.size() <= 80
-        && request.resource.data.signatoryTitle is string && request.resource.data.signatoryTitle.size() <= 80
-        && request.resource.data.signature is string && request.resource.data.signature.size() <= 300000;
+        && request.resource.data.keys().hasOnly(['signatoryName', 'signatoryTitle', 'signature', 'delivery', 'design', 'updatedAt', 'updatedBy'])
+        && request.resource.data.get('signatoryName', '') is string && request.resource.data.get('signatoryName', '').size() <= 80
+        && request.resource.data.get('signatoryTitle', '') is string && request.resource.data.get('signatoryTitle', '').size() <= 80
+        && request.resource.data.get('signature', '') is string && request.resource.data.get('signature', '').size() <= 300000
+        // Delivery: 'manual' (student request: full name + WhatsApp, the admin sends it) or 'auto'.
+        && request.resource.data.get('delivery', 'manual') in ['manual', 'auto']
+        // Certificate design (model, colours, texts), printed on the PDF.
+        && request.resource.data.get('design', {}) is map
+        && request.resource.data.get('design', {}).keys().hasOnly(['template', 'primary', 'accent', 'header', 'title', 'intro', 'body', 'showLogo', 'showQr'])
+        && request.resource.data.get('design', {}).get('template', 'classique') in ['classique', 'moderne', 'elegant']
+        && request.resource.data.get('design', {}).get('primary', '#6c4cf1').matches('#[0-9a-fA-F]{6}')
+        && request.resource.data.get('design', {}).get('accent', '#14142b').matches('#[0-9a-fA-F]{6}')
+        && request.resource.data.get('design', {}).get('header', '').size() <= 60
+        && request.resource.data.get('design', {}).get('title', '').size() <= 60
+        && request.resource.data.get('design', {}).get('intro', '').size() <= 120
+        && request.resource.data.get('design', {}).get('body', '').size() <= 120;
+    }
+    // Certificate requests (manual delivery): written by the server (eligibility checked there).
+    // The student reads their own; the admin reads all and marks them as sent on WhatsApp.
+    match /certificateRequests/{rid} {
+      allow get, list: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'sentAt', 'sentBy'])
+        && request.resource.data.status in ['issued', 'sent'];
+      allow create, delete: if false;
     }
 
     // Administration log: written ONLY by the server (Cloud Function triggers), read by the admin.

@@ -6,6 +6,8 @@ import '@fontsource-variable/plus-jakarta-sans/wght.css'
 import '@fontsource-variable/inter/wght.css'
 import './styles.css'
 import './design-system.css'
+import './polish.css'
+import { startReveal } from './lib/reveal'
 import { BottomNav, Footer, Navbar } from './components/layout'
 import { WhatsAppButton } from './components/ui'
 import { Home } from './pages/Home'
@@ -113,3 +115,4 @@ function App() {
 }
 
 createRoot(document.getElementById('root')!).render(<StrictMode><AuthProvider><App /></AuthProvider></StrictMode>)
+startReveal()

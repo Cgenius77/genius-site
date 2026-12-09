@@ -17,6 +17,10 @@ const shuffle = list => { const a = [...list]; for (let i = a.length - 1; i > 0;
 const ms = v => (v && typeof v.toMillis === 'function' ? v.toMillis() : typeof v === 'number' ? v : 0)
 export const newCode = year => `GA-${year}-${Array.from({ length: 8 }, () => ALPHABET[randomInt(ALPHABET.length)]).join('')}`
 // "Jean-Marc Pierre Louis" -> "Jean-Marc P. L." : enough to match a paper certificate, not a full identity.
+// Certificate request (manual delivery): full name printed on the certificate + WhatsApp number to send it.
+export const cleanName = v => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, 120)
+export const cleanWhatsapp = v => { const d = String(v ?? '').replace(/[^\d+]/g, ''); const digits = d.replace(/\D/g, ''); return digits.length >= 8 && digits.length <= 15 ? (d.startsWith('+') ? '+' : '') + digits : '' }
+
 export const maskName = name => {
   const parts = String(name ?? '').trim().split(/\s+/).filter(Boolean)
   if (!parts.length) return ''
@@ -70,6 +74,10 @@ export function makeExams({ db, FieldValue, now = () => Date.now(), newId = () =
   const counts = a => a.status !== 'in-progress' || (a.deadline && a.deadline + GRACE_MS < now())
 
   // ---------- eligibility + issuing ----------
+  // 'manual' (default): the student asks for the certificate (name + WhatsApp) and the admin issues and sends it.
+  // 'auto': the server issues it as soon as the conditions are met.
+  const deliveryMode = async () => { const c = await db.doc('settings/certificates').get(); return c.exists && c.get('delivery') === 'auto' ? 'auto' : 'manual' }
+
   async function eligibility(uid, fid) {
     const f = await db.doc(`formations/${fid}`).get()
     if (!f.exists || f.get('certificate') !== true) return { ok: false, missing: ['certificate-off'] }
@@ -92,8 +100,11 @@ export function makeExams({ db, FieldValue, now = () => Date.now(), newId = () =
   async function issue(uid, fid, { source, by = '', formation }) {
     const f = formation ?? await db.doc(`formations/${fid}`).get()
     const u = await db.doc(`users/${uid}`).get()
-    const studentName = String((u.exists && (u.get('fullName') || u.get('name'))) || '').trim().slice(0, 120)
-    return db.runTransaction(async tx => {
+    const reqRef = db.doc(`certificateRequests/${uid}_${fid}`)
+    const rq = await reqRef.get()
+    // The name the student typed in the request wins over the account name.
+    const studentName = cleanName((rq.exists && rq.get('fullName')) || (u.exists && (u.get('fullName') || u.get('name'))) || '')
+    const out = await db.runTransaction(async tx => {
       const existing = await tx.get(db.collection('certificates').where('userId', '==', uid).where('formationId', '==', fid).where('status', '==', 'valid').limit(1))
       if (!existing.empty) return { code: existing.docs[0].id, created: false }
       const t = now(), code = codeFor(new Date(t).getUTCFullYear())
@@ -103,8 +114,13 @@ export function makeExams({ db, FieldValue, now = () => Date.now(), newId = () =
       })
       return { code, created: true }
     })
+    if (rq.exists && rq.get('status') === 'pending') await reqRef.update({ status: 'issued', code: out.code, issuedAt: now() })
+    return out
   }
-  const tryAuto = async (uid, fid) => { const e = await eligibility(uid, fid); return e.ok ? issue(uid, fid, { source: 'auto', formation: e.formation }) : null }
+  const tryAuto = async (uid, fid) => {
+    if (await deliveryMode() === 'manual') return null
+    const e = await eligibility(uid, fid); return e.ok ? issue(uid, fid, { source: 'auto', formation: e.formation }) : null
+  }
 
   // ---------- student ----------
   async function list(uid, { formationId }) {
@@ -192,8 +208,26 @@ export function makeExams({ db, FieldValue, now = () => Date.now(), newId = () =
     if (!ID_RE.test(String(formationId ?? ''))) return [400, { error: 'bad-request' }]
     const e = await eligibility(uid, formationId)
     if (!e.ok) return [409, { error: 'not-eligible', missing: e.missing }]
+    if (await deliveryMode() === 'manual') return [409, { error: 'manual' }]
     const r = await issue(uid, formationId, { source: 'auto', formation: e.formation })
     return [200, { code: r.code }]
+  }
+
+  // Manual delivery: the eligible student leaves their full name and WhatsApp number; the admin issues and sends.
+  async function request(uid, { formationId, fullName, whatsapp }) {
+    if (!ID_RE.test(String(formationId ?? ''))) return [400, { error: 'bad-request' }]
+    const name = cleanName(fullName), phone = cleanWhatsapp(whatsapp)
+    if (name.length < 3 || !name.includes(' ')) return [400, { error: 'bad-name' }]
+    if (!phone) return [400, { error: 'bad-whatsapp' }]
+    const e = await eligibility(uid, formationId)
+    if (!e.ok) return [409, { error: 'not-eligible', missing: e.missing }]
+    const ref = db.doc(`certificateRequests/${uid}_${formationId}`)
+    const cur = await ref.get()
+    if (cur.exists && cur.get('status') !== 'pending') return [200, { status: cur.get('status'), code: cur.get('code') ?? '' }]
+    const t = now()
+    await ref.set({ userId: uid, formationId, formationTitle: String(e.formation.get('title') ?? '').slice(0, 200), fullName: name, whatsapp: phone,
+      status: 'pending', createdAt: cur.exists ? cur.get('createdAt') : t, updatedAt: t })
+    return [200, { status: 'pending' }]
   }
 
   // ---------- admin ----------
@@ -260,5 +294,5 @@ export function makeExams({ db, FieldValue, now = () => Date.now(), newId = () =
     return [200, { found: true, code: c0, status: c.get('status'), holder: maskName(c.get('studentName')), formationTitle: String(c.get('formationTitle') ?? ''), issuedAt: Number(c.get('issuedAtMs') ?? ms(c.get('issuedAt'))) }]
   }
 
-  return { list, start, submit, claim, grade, adminIssue, revoke, verify, eligibility }
+  return { list, start, submit, claim, request, grade, adminIssue, revoke, verify, eligibility, deliveryMode }
 }

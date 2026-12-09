@@ -986,6 +986,10 @@ html:has(.quote-dialog[open]){overflow:hidden}
 .assess-cert{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .assess-cert p{flex:1 1 200px;margin:0}
 .assess-missing{margin:0;padding-left:20px;color:#b45309}
+.cert-request{display:grid;gap:10px;margin-top:4px;padding:14px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.cert-request .field{margin:0}
+.cert-request-actions{display:flex;flex-wrap:wrap;gap:10px}
+@media(max-width:600px){.cert-request-actions .button{flex:1 1 100%}}
 .cert-verify{display:grid;gap:16px}
 .cert-verify h1{display:flex;align-items:center;gap:10px}
 .cert-search{display:flex;gap:8px;flex-wrap:wrap}
