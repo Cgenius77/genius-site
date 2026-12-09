@@ -397,3 +397,16 @@
 .cert-colors{display:flex;flex-wrap:wrap;gap:16px;margin:4px 0 10px}
 .cert-colors label{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:.9rem}
 .cert-colors input{width:44px;height:36px;padding:0;border:1px solid var(--border);border-radius:8px;background:none;cursor:pointer}
+/* Dashboard: revenue per activity and service payments recorded by hand */
+.overview-subtitle{margin:8px 0 -4px;font:700 1rem/1.3 var(--font-display);color:var(--text)}
+.chart-head .chip{margin-left:auto}
+.service-income-form{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));align-items:end}
+.service-income-form .field{display:grid;gap:4px;margin:0}
+.service-income-form input,.service-income-form select{width:100%;min-height:42px;padding:8px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit}
+.service-income-note{grid-column:1 / -1}
+.service-income-list{display:grid;gap:8px;list-style:none;margin:0;padding:0}
+.service-income-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.service-income-list li > div{display:grid;gap:2px;min-width:0}
+.service-income-list small{color:var(--muted)}
+/* Academy table on phones: the last column (Ouvrir…) keeps its button on one line */
+.academy-table td:last-child{width:1%;white-space:nowrap}

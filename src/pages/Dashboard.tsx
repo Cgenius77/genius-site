@@ -17,24 +17,8 @@ import { useMyWithdrawals, withdrawalLabel } from '../lib/withdrawals'
 import { href, routeParam } from '../router'
 import { useFormation } from '../lib/formations'
 import { useMyProgress } from '../lib/progress'
-import { markRead, saveNotifPref, useMyNotifications, useNotifPrefs, useNotifSettings, NOTIF_KINDS } from '../lib/notifications'
 import { useMyCertificates } from '../lib/exams'
 
-// Messages from the Genius Agency team. Opening one marks it as read.
-function NotificationsCard({ uid }: { uid: string }) {
-  const items = useMyNotifications(uid)
-  const [open, setOpen] = useState<string | null>(null)
-  if (items.length === 0) return null
-  const unread = items.filter(n => !n.read).length
-  return <DashCard title={unread ? `Notifications (${unread} nouvelle${unread > 1 ? 's' : ''})` : 'Notifications'} icon={<Bell size={18} aria-hidden="true" />} wide>
-    <ul className="notif-list">{items.slice(0, 10).map(n => <li key={n.id} className={n.read ? '' : 'is-unread'}>
-      <button type="button" aria-expanded={open === n.id} onClick={() => { setOpen(open === n.id ? null : n.id); if (!n.read) void markRead(n.id).catch(() => {}) }}>
-        <strong>{n.title}</strong><small>{new Date(n.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</small>
-      </button>
-      {open === n.id && <div className="notif-body">{n.body && <p>{n.body}</p>}{n.link && n.link.startsWith('/') && <a className="text-link" href={n.link}>Ouvrir <ArrowRight size={15} aria-hidden="true" /></a>}</div>}
-    </li>)}</ul>
-  </DashCard>
-}
 import type { Enrollment } from '../lib/store'
 
 // The student's formations with their real progress (lessons marked as finished / lessons of the formation).
@@ -42,21 +26,9 @@ import type { Enrollment } from '../lib/store'
 function MyCourses({ uid, enrollments }: { uid: string; enrollments: Enrollment[] }) {
   const progress = useMyProgress(uid)
   const sorted = [...enrollments].sort((a, b) => (progress[b.formationId]?.updatedAt ?? 0) - (progress[a.formationId]?.updatedAt ?? 0))
-  return <><ul className="my-courses">{sorted.map(e => <MyCourse key={e.id} enrollment={e} progress={progress[e.formationId]} />)}</ul><MyCertificates uid={uid} /><NotifPrefs uid={uid} /></>
+  return <><ul className="my-courses">{sorted.map(e => <MyCourse key={e.id} enrollment={e} progress={progress[e.formationId]} />)}</ul><MyCertificates uid={uid} /></>
 }
 
-// Optional automatic notifications the student can turn off (the others confirm actions on their account).
-function NotifPrefs({ uid }: { uid: string }) {
-  const settings = useNotifSettings()
-  const prefs = useNotifPrefs(uid)
-  const [err, setErr] = useState('')
-  const kinds = NOTIF_KINDS.filter(k => k.optional && settings?.[k.key] !== false)
-  if (!settings || kinds.length === 0) return null
-  return <div className="my-certs"><p className="outline-title">Notifications</p><ul>{kinds.map(k => { const key = k.key as 'lecon' | 'rappel' | 'termine'; return <li key={key}>
-    <Bell size={18} aria-hidden="true" /><div><strong>{k.label}</strong><small>{prefs[key] ? 'Activée' : 'Désactivée'}</small></div>
-    <button type="button" className={`chip${prefs[key] ? ' chip-active' : ''}`} aria-pressed={prefs[key]} onClick={() => { setErr(''); saveNotifPref(uid, key, !prefs[key]).catch(() => setErr('Impossible d’enregistrer, réessayez.')) }}>{prefs[key] ? 'Désactiver' : 'Activer'}</button>
-  </li> })}</ul>{err && <p className="form-error" role="status">{err}</p>}</div>
-}
 
 // Certificates issued by the server (phase 09). Each opens its public verification page, where the holder downloads the PDF.
 function MyCertificates({ uid }: { uid: string }) {
@@ -166,7 +138,6 @@ export function Dashboard() {
     </div>}
 
     <div className="dash-grid">
-      {tab === 'apercu' && <NotificationsCard uid={user.uid} />}
       {(tab === 'apercu' || tab === 'formations') && <DashCard title="Mes formations" icon={<GraduationCap size={18} aria-hidden="true" />} wide={tab === 'formations'}>
         {enrollments.length ? <MyCourses uid={user.uid} enrollments={enrollments} /> : <p className="dash-empty">Aucune formation active pour le moment.</p>}
         <a className="text-link" href={href('formations')}>Voir les formations <ArrowRight size={15} aria-hidden="true" /></a>

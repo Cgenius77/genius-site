@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { ComponentType } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowUpFromLine, AtSign, Check, Copy, CreditCard, DatabaseBackup, Download, ExternalLink, Film, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, MessageSquareQuote, Receipt, RefreshCw, School, Settings2, Share, ShieldCheck, Smartphone, Tag, Users, Wallet, X } from 'lucide-react'
+import { ArrowUpFromLine, AtSign, Check, Copy, CreditCard, DatabaseBackup, Download, ExternalLink, Film, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, Receipt, RefreshCw, School, Settings2, Share, ShieldCheck, Smartphone, Tag, Users, Wallet, X } from 'lucide-react'
 import { GlassCard, Logo, whatsapp } from '../components/ui'
 import { Field, PasswordField } from '../components/forms'
 import { authErrorMessage, signIn, signOutUser, useAuth } from '../lib/auth'
@@ -13,14 +13,13 @@ import { StatusBadge } from '../components/status'
 import { BUNNY_ENABLED } from '../lib/bunny'
 import { applyUpdate, isIos, isStandalone, promptInstall, usePwa } from './pwa'
 // Each section is downloaded only when it is opened (lighter admin start).
-type SectionProps = { adminUid: string }
+type SectionProps = { adminUid: string; pendingReviews?: number }
 const section = <K extends string>(load: () => Promise<Record<K, ComponentType<SectionProps>>>, name: K) => lazy(() => load().then(m => ({ default: m[name] })))
 const Overview = section(() => import('./Overview'), 'Overview')
 const DepositsManager = section(() => import('./DepositsManager'), 'DepositsManager')
 const ClientsManager = section(() => import('./ClientsManager'), 'ClientsManager')
 const FormationsManager = section(() => import('./FormationsManager'), 'FormationsManager')
 const ServicesManager = section(() => import('./ServicesManager'), 'ServicesManager')
-const ReviewsManager = section(() => import('./SiteContentManager'), 'ReviewsManager')
 const SiteContentManager = section(() => import('./SiteContentManager'), 'SiteContentManager')
 const ImagesManager = section(() => import('./ImagesManager'), 'ImagesManager')
 const PaymentMethodsManager = section(() => import('./PaymentMethodsManager'), 'PaymentMethodsManager')
@@ -45,15 +44,15 @@ const sections = [
   { id: 'academy', label: 'Academy (étudiants)', icon: School, badge: null },
   ...(BUNNY_ENABLED ? [{ id: 'videos', label: 'Vidéos (Bunny)', icon: Film, badge: null }] as const : []),
   { id: 'services', label: 'Services et prix', icon: Tag, badge: null },
-  { id: 'avis', label: 'Avis clients', icon: MessageSquareQuote, badge: 'reviews' },
-  { id: 'contenu', label: 'Contenu du site', icon: Settings2, badge: null },
+  { id: 'contenu', label: 'Contenu du site', icon: Settings2, badge: 'reviews' },
   { id: 'images', label: 'Gestion des images', icon: Images, badge: null },
   { id: 'paiements', label: 'Moyens de paiement', icon: CreditCard, badge: null },
   { id: 'sauvegarde', label: 'Sauvegarde', icon: DatabaseBackup, badge: null },
 ] as const
 type Tab = typeof sections[number]['id']
 type CountKey = 'orders' | 'deposits' | 'reviews' | 'meru' | 'withdrawals'
-const tabFromHash = (): Tab => sections.find(x => x.id === window.location.hash.slice(1))?.id ?? 'tableau-de-bord'
+// Avis clients now live inside « Contenu du site »: an old #avis link opens that section.
+const tabFromHash = (): Tab => { const h = window.location.hash.slice(1); return h === 'avis' ? 'contenu' : sections.find(x => x.id === h)?.id ?? 'tableau-de-bord' }
 
 // Items waiting for the admin, shown as badges in the menu.
 function usePendingCounts() {
@@ -147,8 +146,7 @@ export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen
             : tab === 'academy' ? <AcademyManager adminUid={adminUid} />
             : tab === 'videos' ? <VideosManager adminUid={adminUid} />
             : tab === 'services' ? <ServicesManager adminUid={adminUid} />
-            : tab === 'avis' ? <ReviewsManager adminUid={adminUid} />
-            : tab === 'contenu' ? <SiteContentManager adminUid={adminUid} />
+            : tab === 'contenu' ? <SiteContentManager adminUid={adminUid} pendingReviews={counts.reviews} />
             : tab === 'images' ? <ImagesManager adminUid={adminUid} />
             : tab === 'sauvegarde' ? <BackupManager adminUid={adminUid} />
             : <PaymentMethodsManager adminUid={adminUid} />}

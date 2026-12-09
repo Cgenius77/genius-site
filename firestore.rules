@@ -551,6 +551,23 @@ service cloud.firestore {
       allow read: if isAdmin();
     }
 
+    // Money received for services (boost, design, websites…): those orders go through WhatsApp, so the
+    // admin records each payment by hand. Admin only; an entry is never edited (delete + re-add if wrong).
+    match /serviceIncome/{entryId} {
+      allow read, delete: if isAdmin();
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['service', 'client', 'amount', 'currency', 'method', 'note', 'at', 'createdAt', 'createdBy'])
+        && shortText(request.resource.data['service'], 2, 100)
+        && shortText(request.resource.data.client, 0, 100)
+        && request.resource.data.amount is number && request.resource.data.amount > 0 && request.resource.data.amount <= 10000000
+        && request.resource.data.currency in ['HTG', 'USD']
+        && shortText(request.resource.data.method, 0, 40)
+        && shortText(request.resource.data.note, 0, 200)
+        && request.resource.data.at is timestamp
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == request.auth.uid;
+    }
+
     match /communityLinks/{linkId} {
       allow read: if true;
       allow create, update: if isAdmin()

@@ -16,13 +16,13 @@ import { db } from '../lib/firebase'
 import { NOTIF_KINDS, useNotifSettings } from '../lib/notifications'
 import type { NotifSettings } from '../lib/notifications'
 
-type Tab = 'etudiants' | 'inscriptions' | 'stats' | 'examens' | 'corrections' | 'certificats' | 'notifications' | 'securite' | 'journal'
+type Tab = 'etudiants' | 'inscriptions' | 'stats' | 'examens' | 'corrections' | 'certificats' | 'notifications' | 'securite'
 // Exams and certificates: loaded only when one of their tabs is opened.
 const AssessmentsView = lazy(() => import('./AssessmentsManager').then(m => ({ default: m.AssessmentsView })))
 const tabs: { id: Tab; label: string }[] = [
   { id: 'etudiants', label: 'Étudiants' }, { id: 'inscriptions', label: 'Inscriptions' }, { id: 'stats', label: 'Tableau de bord' },
   { id: 'examens', label: 'Examens' }, { id: 'corrections', label: 'Corrections' }, { id: 'certificats', label: 'Certificats' },
-  { id: 'notifications', label: 'Notifications' }, { id: 'securite', label: 'Sécurité' }, { id: 'journal', label: 'Journal' },
+  { id: 'notifications', label: 'Notifications' }, { id: 'securite', label: 'Sécurité' },
 ]
 type Period = 'all' | '7' | '30' | '90' | '365'
 const periods: { id: Period; label: string }[] = [{ id: 'all', label: 'Toute la période' }, { id: '7', label: '7 jours' }, { id: '30', label: '30 jours' }, { id: '90', label: '90 jours' }, { id: '365', label: '12 mois' }]
@@ -49,7 +49,7 @@ export function AcademyManager({ adminUid }: { adminUid: string }) {
   const [tab, setTab] = useState<Tab>('etudiants')
   const data = useRows()
   return <div className="gallery-admin academy">
-    <div className="gallery-admin-head"><div><h3>Genius Agency Academy</h3><p className="field-hint">Étudiants, accès, progression, examens, certificats et notifications. Chaque modification est enregistrée dans le journal par le serveur.</p></div></div>
+    <div className="gallery-admin-head"><div><h3>Genius Agency Academy</h3><p className="field-hint">Étudiants, accès, progression, examens, certificats et notifications.</p></div></div>
     <div className="tabs" role="tablist">{tabs.map(t => <button key={t.id} role="tab" aria-selected={tab === t.id} className="tab" onClick={() => setTab(t.id)}>{t.label}</button>)}</div>
     {tab === 'examens' || tab === 'corrections' || tab === 'certificats' ? <Suspense fallback={<p className="optional">Chargement…</p>}><AssessmentsView view={tab} adminUid={adminUid} /></Suspense>
       : data.rows === null ? <p className="optional">Chargement…</p>
@@ -57,8 +57,7 @@ export function AcademyManager({ adminUid }: { adminUid: string }) {
       : tab === 'inscriptions' ? <Enrollments rows={data.rows} formations={data.formations ?? []} adminUid={adminUid} />
       : tab === 'stats' ? <><AcademyOverview rows={data.rows} formations={data.formations ?? []} /><Stats rows={data.rows} formations={data.formations ?? []} /></>
       : tab === 'notifications' ? <Notifications rows={data.rows} students={data.students ?? []} formations={data.formations ?? []} adminUid={adminUid} />
-      : tab === 'securite' ? <Security students={data.students ?? []} adminUid={adminUid} />
-      : <Journal students={data.students ?? []} />}
+      : <Security students={data.students ?? []} adminUid={adminUid} />}
   </div>
 }
 
@@ -295,33 +294,6 @@ function Notifications({ rows, students, formations, adminUid }: { rows: Row[]; 
           <span className={`status ${n.read ? 'status-paid' : 'status-pending'}`}>{n.read ? 'Lue' : 'Non lue'}</span><small>{dateFr(n.createdAt)}</small></li>)}</ul>}
     </GlassCard>
   </div>
-}
-
-// ---------- Administration log ----------
-const collectionLabel: Record<string, string> = { enrollments: 'Inscription', orders: 'Commande', wallets: 'Solde', formations: 'Formation', userSessions: 'Sécurité (sessions)', bunnyVideos: 'Vidéo' }
-const actionLabel: Record<string, string> = { create: 'création', update: 'modification', delete: 'suppression', suspicious: 'activité suspecte' }
-function Journal({ students }: { students: Student[] }) {
-  const logs = useAdminLogs()
-  const [kind, setKind] = useState('all')
-  const name = (uid: string) => students.find(s => s.id === uid)?.fullName || uid.slice(0, 8)
-  const list = (logs ?? []).filter(l => kind === 'all' || l.collection === kind)
-  const show = (v: Record<string, unknown> | null) => v ? Object.entries(v).map(([k, x]) => `${k}: ${typeof x === 'object' ? JSON.stringify(x) : String(x)}`).join(' · ') : '—'
-  return <GlassCard className="auth-card">
-    <div className="academy-tools"><label className="academy-filter"><span>Type</span><select value={kind} onChange={e => setKind(e.currentTarget.value)}>
-      <option value="all">Tout</option>{Object.entries(collectionLabel).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label></div>
-    <p className="field-hint">Écrit uniquement par le serveur : impossible à modifier ou effacer depuis le site. 300 dernières entrées.</p>
-    {logs === null ? <p className="optional">Chargement…</p> : list.length === 0 ? <p className="optional">Aucune entrée pour le moment.</p> :
-      <div className="academy-table-wrap"><table className="academy-table">
-        <thead><tr><th>Date</th><th>Action</th><th>Par</th><th>Concerne</th><th>Changement</th></tr></thead>
-        <tbody>{list.map(l => <tr key={l.id}>
-          <td>{l.at ? new Date(l.at).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '…'}</td>
-          <td><strong>{collectionLabel[l.collection] ?? l.collection}</strong><small>{actionLabel[l.action] ?? l.action}</small></td>
-          <td>{l.actorRole === 'admin' ? 'Admin' : l.actorRole === 'utilisateur' ? `Client · ${name(l.actorId)}` : 'Serveur'}</td>
-          <td>{l.userId ? name(l.userId) : '—'}</td>
-          <td><small>{l.action === 'update' ? `${show(l.before)} → ${show(l.after)}` : show(l.after ?? l.before)}</small></td>
-        </tr>)}</tbody>
-      </table></div>}
-  </GlassCard>
 }
 
 // ---------- Security (phase 08) ----------

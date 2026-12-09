@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore'
-import { ArrowDown, ArrowLeft, ArrowUp, BarChart3, Check, Clock, HandCoins, Pencil, Plus, Save, Star, Trash2, Users, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, BarChart3, Check, Clock, HandCoins, Pencil, Plus, Save, Star, Trash2, Users, X, MessageSquareQuote } from 'lucide-react'
 import { kindOfUrl, useCommunityLinks } from '../lib/community'
 import type { CommunityLink } from '../lib/community'
 import { db } from '../lib/firebase'
@@ -10,9 +10,10 @@ import { emptyAffiliation, serviceKey, useAffiliationSettings, useDeliveryTimes,
 import type { AffiliationSettings, RateKey, Stat, Testimonial } from '../lib/site'
 
 const fs = () => { if (!db) throw new Error('firebase-not-configured'); return db }
-type Part = 'stats' | 'affiliation' | 'delivery' | 'community'
+type Part = 'stats' | 'avis' | 'affiliation' | 'delivery' | 'community'
 const parts: { id: Part; label: string; icon: typeof Star }[] = [
   { id: 'stats', label: 'Chiffres clés', icon: BarChart3 },
+  { id: 'avis', label: 'Avis clients', icon: MessageSquareQuote },
   { id: 'affiliation', label: 'Commissions', icon: HandCoins },
   { id: 'delivery', label: 'Délais de livraison', icon: Clock },
   { id: 'community', label: 'Communauté WhatsApp', icon: Users },
@@ -23,11 +24,12 @@ const Message = ({ state }: { state: Feedback }) => state.kind === 'error' ? <p 
   : state.kind === 'ok' ? <p className="form-success" role="status">{state.text}</p> : null
 
 // Admin: content shown on the public site. Nothing is pre-filled; an empty list is hidden on the site.
-export function SiteContentManager() {
-  const [part, setPart] = useState<Part>('stats')
+export function SiteContentManager({ pendingReviews = 0 }: { pendingReviews?: number }) {
+  // Opened from an old #avis link, or reviews waiting: start on the reviews.
+  const [part, setPart] = useState<Part>(() => window.location.hash === '#avis' ? 'avis' : 'stats')
   return <div className="gallery-admin">
-    <div className="chip-row filter-row">{parts.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={`chip ${part === id ? 'is-active' : ''}`} onClick={() => setPart(id)}><Icon size={14} aria-hidden="true" /> {label}</button>)}</div>
-    {part === 'stats' ? <StatsAdmin /> : part === 'affiliation' ? <AffiliationAdmin /> : part === 'community' ? <CommunityAdmin /> : <DeliveryAdmin />}
+    <div className="chip-row filter-row">{parts.map(({ id, label, icon: Icon }) => <button key={id} type="button" className={`chip ${part === id ? 'is-active' : ''}`} onClick={() => setPart(id)}><Icon size={14} aria-hidden="true" /> {label}{id === 'avis' && pendingReviews > 0 && <span className="chip-count">{pendingReviews}</span>}</button>)}</div>
+    {part === 'stats' ? <StatsAdmin /> : part === 'avis' ? <ReviewsManager /> : part === 'affiliation' ? <AffiliationAdmin /> : part === 'community' ? <CommunityAdmin /> : <DeliveryAdmin />}
   </div>
 }
 

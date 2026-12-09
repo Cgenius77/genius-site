@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore'
+import { addDoc, collection, deleteDoc, doc, limit, onSnapshot, orderBy, query, serverTimestamp, Timestamp as FsTimestamp } from 'firebase/firestore'
 import type { Timestamp } from 'firebase/firestore'
-import type { ReactNode } from 'react'
-import { ArrowDownToLine, Clock, GraduationCap, Users, Wallet } from 'lucide-react'
+import type { FormEvent, ReactNode } from 'react'
+import { ArrowDownToLine, Briefcase, Clock, GraduationCap, Plus, Smartphone, Trash2, Users, Wallet } from 'lucide-react'
 import { db } from '../lib/firebase'
 import { formatMoney } from '../lib/account'
 import type { Deposit } from '../lib/payments'
@@ -29,27 +29,36 @@ function useLive<T>(build: () => ReturnType<typeof query> | ReturnType<typeof co
   return items
 }
 
-export function Overview() {
+// Service payments recorded by hand (services are ordered through WhatsApp, not on the site).
+type ServiceIncome = { id: string; service: string; client: string; amount: number; currency: Currency; method: string; note: string; at: number }
+
+export function Overview({ adminUid }: { adminUid: string }) {
   const [period, setPeriod] = useState<Period>('30')
   const [currency, setCurrency] = useState<Currency>('HTG')
   const deposits = useLive(() => db && query(collection(db, 'deposits'), orderBy('createdAt', 'desc'), limit(2000)), (id, d) => ({ id, ...d }) as Deposit)
   const orders = useLive(() => db && query(collection(db, 'orders'), orderBy('createdAt', 'desc'), limit(2000)), (id, d) => ({ id, ...d }) as Order & { paidWith?: string })
   const wallets = useLive(() => db && collection(db, 'wallets'), (_id, d) => ({ htg: Number(d.htg ?? 0), usd: Number(d.usd ?? 0) }))
   const users = useLive(() => db && collection(db, 'users'), (id) => id)
+  const services = useLive(() => db && query(collection(db, 'serviceIncome'), orderBy('at', 'desc'), limit(2000)), (id, d) => ({ id, service: String(d.service ?? ''), client: String(d.client ?? ''), amount: Number(d.amount ?? 0), currency: (d.currency === 'USD' ? 'USD' : 'HTG') as Currency, method: String(d.method ?? ''), note: String(d.note ?? ''), at: ms(d.at as Timestamp | undefined) }) as ServiceIncome)
 
-  const loading = !deposits || !orders || !wallets || !users
+  const loading = !deposits || !orders || !wallets || !users || !services
   const since = period === 'all' ? 0 : Date.now() - Number(period) * DAY
 
   const entries: Entry[] = useMemo(() => [
     ...(deposits ?? []).filter(d => d.status === 'approved').map(d => ({ at: ms(d.reviewedAt) || ms(d.createdAt), amount: d.amount, currency: d.currency, source: d.methodName })),
     ...(orders ?? []).filter(o => o.status === 'paid' && o.paidWith !== 'wallet' && typeof o.amount === 'number')
       .map(o => ({ at: ms(o.validatedAt) || ms(o.createdAt), amount: o.amount as number, currency: (o.currency === 'USD' ? 'USD' : 'HTG') as Currency, source: o.method })),
-  ], [deposits, orders])
+    ...(services ?? []).map(x => ({ at: x.at, amount: x.amount, currency: x.currency, source: x.method || 'Services' })),
+  ], [deposits, orders, services])
 
   const inPeriod = entries.filter(e => e.at >= since && e.currency === currency)
   const totalIn = inPeriod.reduce((s, e) => s + e.amount, 0)
-  const sales = (orders ?? []).filter(o => o.status === 'paid' && (ms(o.validatedAt) || ms(o.createdAt)) >= since && (o.currency === 'USD' ? 'USD' : 'HTG') === currency)
-  const salesTotal = sales.reduce((s, o) => s + (o.amount ?? 0), 0)
+  // Money per activity over the period (orders paid with the balance included: it is what each activity brought in).
+  const paid = (orders ?? []).filter(o => o.status === 'paid' && (ms(o.validatedAt) || ms(o.createdAt)) >= since && (o.currency === 'USD' ? 'USD' : 'HTG') === currency)
+  const meru = paid.filter(o => o.kind === 'meru'), formations = paid.filter(o => o.kind !== 'meru')
+  const serviceList = (services ?? []).filter(x => x.at >= since && x.currency === currency)
+  const sum = (l: { amount?: number | null }[]) => l.reduce((s, o) => s + (o.amount ?? 0), 0)
+  const n = (c: number, w: string) => `${c} ${w}${c > 1 ? 's' : ''}`
   const pendingDeposits = (deposits ?? []).filter(d => d.status === 'pending')
   const pendingDepositsTotal = pendingDeposits.filter(d => d.currency === currency).reduce((s, d) => s + d.amount, 0)
   const pendingOrders = (orders ?? []).filter(o => o.status === 'pending').length
@@ -66,12 +75,19 @@ export function Overview() {
 
     {loading ? <p className="optional">Chargement des chiffres…</p> : <>
       <div className="kpi-grid">
-        <Kpi icon={<ArrowDownToLine size={18} />} label="Argent entré" value={formatMoney(totalIn, currency)} hint={`${inPeriod.length} opération${inPeriod.length > 1 ? 's' : ''} · dépôts crédités + paiements validés`} hero />
-        <Kpi icon={<GraduationCap size={18} />} label="Ventes de formations" value={formatMoney(salesTotal, currency)} hint={`${sales.length} vente${sales.length > 1 ? 's' : ''} (solde inclus)`} />
+        <Kpi icon={<ArrowDownToLine size={18} />} label="Argent entré" value={formatMoney(totalIn, currency)} hint={`${inPeriod.length} opération${inPeriod.length > 1 ? 's' : ''} · dépôts crédités, paiements validés et services`} hero />
         <Kpi icon={<Clock size={18} />} label="Dépôts à vérifier" value={formatMoney(pendingDepositsTotal, currency)} hint={`${pendingDeposits.length} dépôt${pendingDeposits.length > 1 ? 's' : ''} · ${pendingOrders} demande${pendingOrders > 1 ? 's' : ''} de formation`} />
         <Kpi icon={<Wallet size={18} />} label="Soldes des clients" value={formatMoney(balances, currency)} hint="Total disponible sur les comptes clients" />
         <Kpi icon={<Users size={18} />} label="Clients inscrits" value={String(users?.length ?? 0)} hint="Comptes clients" />
       </div>
+
+      <h3 className="overview-subtitle">Revenus par activité</h3>
+      <div className="kpi-grid">
+        <Kpi icon={<Smartphone size={18} />} label="Recharge Meru" value={formatMoney(sum(meru), currency)} hint={`${n(meru.length, 'recharge')} payée${meru.length > 1 ? 's' : ''}`} />
+        <Kpi icon={<GraduationCap size={18} />} label="Formations" value={formatMoney(sum(formations), currency)} hint={`${n(formations.length, 'vente')} validée${formations.length > 1 ? 's' : ''}`} />
+        <Kpi icon={<Briefcase size={18} />} label="Services" value={formatMoney(sum(serviceList), currency)} hint={`${n(serviceList.length, 'paiement')} enregistré${serviceList.length > 1 ? 's' : ''}`} />
+      </div>
+      <ServiceIncomeCard items={serviceList} currency={currency} adminUid={adminUid} />
 
       <GlassCard className="chart-card">
         <div className="chart-head"><h3>Argent entré par {period === 'all' ? 'mois' : 'jour'}</h3><span className="optional">{currency}</span></div>
@@ -89,6 +105,56 @@ export function Overview() {
       </GlassCard>
     </>}
   </div>
+}
+
+// Services are paid outside the site (WhatsApp): the admin records each payment here.
+const today = () => new Date().toISOString().slice(0, 10)
+function ServiceIncomeCard({ items, currency, adminUid }: { items: ServiceIncome[]; currency: Currency; adminUid: string }) {
+  const [open, setOpen] = useState(false)
+  const [draft, setDraft] = useState({ service: '', client: '', amount: '', currency, method: '', note: '', day: today() })
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const set = (k: keyof typeof draft) => (e: { currentTarget: { value: string } }) => setDraft({ ...draft, [k]: e.currentTarget.value })
+  const save = async (e: FormEvent) => {
+    e.preventDefault()
+    const amount = Number(draft.amount.replace(',', '.'))
+    if (draft.service.trim().length < 2) { setMsg({ ok: false, text: 'Indiquez le service.' }); return }
+    if (!(amount > 0)) { setMsg({ ok: false, text: 'Indiquez un montant valide.' }); return }
+    if (!db) return
+    setBusy(true); setMsg(null)
+    try {
+      await addDoc(collection(db, 'serviceIncome'), { service: draft.service.trim().slice(0, 100), client: draft.client.trim().slice(0, 100), amount, currency: draft.currency,
+        method: draft.method.trim().slice(0, 40), note: draft.note.trim().slice(0, 200), at: FsTimestamp.fromDate(new Date(draft.day + 'T12:00:00')), createdAt: serverTimestamp(), createdBy: adminUid })
+      setDraft({ ...draft, service: '', client: '', amount: '', note: '' }); setMsg({ ok: true, text: 'Paiement enregistré.' })
+    } catch { setMsg({ ok: false, text: 'Enregistrement refusé. Vérifiez votre connexion.' }) }
+    finally { setBusy(false) }
+  }
+  const remove = (x: ServiceIncome) => {
+    if (!db || !window.confirm(`Supprimer le paiement « ${x.service} » de ${formatMoney(x.amount, x.currency)} ?`)) return
+    deleteDoc(doc(db, 'serviceIncome', x.id)).catch(() => setMsg({ ok: false, text: 'Suppression refusée.' }))
+  }
+  return <GlassCard className="chart-card">
+    <div className="chart-head"><h3>Paiements de services</h3>
+      <button type="button" className="chip" aria-expanded={open} onClick={() => { setOpen(!open); setMsg(null) }}><Plus size={14} aria-hidden="true" /> Enregistrer un paiement</button></div>
+    <p className="field-hint">Les services (boost, design, sites…) se commandent sur WhatsApp : enregistrez ici chaque paiement reçu pour les compter à part.</p>
+    {open && <form className="service-income-form" onSubmit={save} noValidate>
+      <label className="field"><span className="field-label">Service</span><input value={draft.service} onChange={set('service')} maxLength={100} placeholder="Ex. Boostage Facebook 7 jours" required /></label>
+      <label className="field"><span className="field-label">Client (facultatif)</span><input value={draft.client} onChange={set('client')} maxLength={100} /></label>
+      <label className="field"><span className="field-label">Montant</span><input value={draft.amount} onChange={set('amount')} inputMode="decimal" required /></label>
+      <label className="field"><span className="field-label">Devise</span><select value={draft.currency} onChange={set('currency')}><option>HTG</option><option>USD</option></select></label>
+      <label className="field"><span className="field-label">Moyen de paiement</span><input value={draft.method} onChange={set('method')} maxLength={40} placeholder="MonCash, NatCash…" /></label>
+      <label className="field"><span className="field-label">Date</span><input type="date" value={draft.day} max={today()} onChange={set('day')} /></label>
+      <label className="field service-income-note"><span className="field-label">Note (facultatif)</span><input value={draft.note} onChange={set('note')} maxLength={200} /></label>
+      <button type="submit" className="button button-primary" disabled={busy}>{busy ? 'Enregistrement…' : 'Enregistrer'}</button>
+    </form>}
+    {msg && <p className={msg.ok ? 'form-success' : 'form-error'} role="status">{msg.text}</p>}
+    {items.length === 0 ? <p className="optional">Aucun paiement de service en {currency} sur cette période.</p> :
+      <ul className="service-income-list">{items.map(x => <li key={x.id}>
+        <div><strong>{x.service}</strong><small>{new Date(x.at).toLocaleDateString('fr-FR')}{x.client && ` · ${x.client}`}{x.method && ` · ${x.method}`}{x.note && ` · ${x.note}`}</small></div>
+        <span className="source-value">{formatMoney(x.amount, x.currency)}</span>
+        <button type="button" className="icon-button" aria-label={`Supprimer ${x.service}`} onClick={() => remove(x)}><Trash2 size={16} aria-hidden="true" /></button>
+      </li>)}</ul>}
+  </GlassCard>
 }
 
 export function Kpi({ icon, label, value, hint, hero }: { icon: ReactNode; label: string; value: string; hint: string; hero?: boolean }) {

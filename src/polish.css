@@ -31,6 +31,24 @@
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s var(--ease-out),transform .6s var(--ease-out);transition-delay:var(--reveal-delay,0ms)}
 .reveal.is-in{opacity:1;transform:none}
 @media(prefers-reduced-motion:reduce){.reveal{opacity:1;transform:none;transition:none}}
+/* Pictures: fade in with a slight zoom when they come on screen */
+.reveal-img{opacity:0;transform:scale(1.06);transition:opacity .7s var(--ease-out),transform .9s var(--ease-out);transition-delay:var(--reveal-delay,0ms)}
+.reveal-img.is-in{opacity:1;transform:none}
+/* Pictures in cards zoom a little on hover (computer) */
+@media(hover:hover){.fcard-visual img,.formation-card .formation-thumb,.domain-media img,.case-visual img,.popular-visual img{transition:transform .5s var(--ease-out)}
+  .fcard:hover .fcard-visual img,.formation-card:hover .formation-thumb,.domain-card:hover .domain-media img,.popular-card:hover .popular-visual img{transform:scale(1.05)}}
+/* Buttons: lift on hover, press on touch, soft light sweep on the main buttons */
+.button,.icon-button{transition:background-color .2s,border-color .2s,color .2s,box-shadow .25s var(--ease-out),transform .18s var(--ease-out)}
+@media(hover:hover){.button:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 10px 20px -12px rgb(0 40 120 / .45)}}
+.button:not(:disabled):active,.icon-button:not(:disabled):active{transform:scale(.96);box-shadow:none}
+.button-primary,.hero-account.button{position:relative;overflow:hidden;isolation:isolate}
+.button-primary::after,.hero-account.button::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(110deg,transparent 30%,rgb(255 255 255 / .28) 50%,transparent 70%);transform:translateX(-120%);transition:transform .7s var(--ease-out);pointer-events:none}
+.button-primary:hover::after,.hero-account.button:hover::after,.button-primary:focus-visible::after{transform:translateX(120%)}
+/* Words never break letter by letter in buttons, chips, tabs and tables (no vertical words) */
+.button,.chip,.tab,.icon-button,th{overflow-wrap:normal;word-break:normal}
+.academy-table td,.backup-table td,.admin-main td{overflow-wrap:break-word;word-break:normal}
+.academy-table .chip,.academy-table .button,.academy-table td:last-child .chip{white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.reveal-img{opacity:1;transform:none;transition:none}.button,.icon-button{transition:none}.button:hover,.button:active{transform:none}.button-primary::after,.hero-account.button::after{display:none}}
 
 /* ---------- 3. Compact mobile and installed app ---------- */
 @media(max-width:600px){
