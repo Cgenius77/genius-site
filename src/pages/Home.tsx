@@ -6,11 +6,14 @@ import { GlassCard, Section, whatsapp } from '../components/ui'
 import { FinalCta } from '../components/final-cta'
 import { HeroCards } from '../components/hero-cards'
 import { HeroCollage } from '../components/hero-collage'
+import { DomainCards, PopularVisual } from '../components/domain-cards'
+import { boostImageIds } from '../lib/service-images'
+import type { DomainCard } from '../components/domain-cards'
 import { href } from '../router'
 import { firebaseReady } from '../lib/firebase-config'
 import { formatHTG } from '../data/boost'
 import { boostFrom, useBoostPlatforms } from '../lib/boost'
-import { useServiceCategories } from '../lib/services'
+import { builtInCategoryIds, useServiceCategories } from '../lib/services'
 
 // Sections that need Firestore, loaded after first paint.
 const dynamic = () => import('./home-dynamic')
@@ -27,10 +30,16 @@ const advantages = [
 ]
 
 type Categories = ReturnType<typeof useServiceCategories>
-const domainIcons: Record<string, typeof Wallet> = { paiements: Wallet, marketing: Megaphone, design: Palette }
-const domainsOf = (categories: Categories) => [
-  ...categories.map(c => ({ key: c.id, icon: domainIcons[c.id] ?? Wallet, title: c.title, text: c.description, items: c.services.slice(0, 3).map(s => s.name), link: href('services', c.id), cta: 'Voir les services' })),
-  { key: 'formations', icon: GraduationCap, title: 'Formations', text: 'Des formations pratiques à suivre depuis votre compte, à votre rythme.', items: ['Cours vidéo et ressources', 'Paiement par solde ou mobile', 'Accès depuis votre espace'], link: href('formations'), cta: 'Voir les formations' },
+// Short texts for the home page cards (the Services page keeps the full descriptions).
+const domainTexts: Record<string, string> = {
+  paiements: 'Rechargez vos comptes, échangez de l’USDT, obtenez vos cartes cadeaux. Taux confirmés avant chaque opération.',
+  marketing: 'Touchez les bonnes personnes avec des campagnes aux objectifs clairs.',
+  design: 'Une identité reconnaissable, à l’écran comme sur vos supports imprimés.',
+}
+const domainsOf = (categories: Categories): DomainCard[] => [
+  // The 4 home cards stay fixed: categories created in the admin appear on the Services page only.
+  ...categories.filter(c => builtInCategoryIds.includes(c.id)).map(c => ({ key: c.id, slot: `home-${c.id}` as DomainCard['slot'], title: c.title, text: domainTexts[c.id] ?? c.description, items: c.services.slice(0, 3).map(s => s.name), link: href('services', c.id), cta: 'Voir les services' })),
+  { key: 'formations', slot: 'home-formations', title: 'Formations', text: 'Des formations pratiques à suivre depuis votre compte, à votre rythme.', items: ['Cours vidéo et ressources', 'Paiement par solde ou mobile', 'Accès depuis votre espace'], link: href('formations'), cta: 'Voir les formations' },
 ]
 
 // Popular services. Boost prices come from the boost grid and the other prices from the services
@@ -39,8 +48,8 @@ const order = (name: string) => whatsapp(`Bonjour Genius Agency, je souhaite com
 const popularOf = (categories: Categories, facebook: number | null, tiktok: number | null) => {
   const catalogue = new Map(categories.flatMap(c => c.services).map(s => [s.name, s]))
   const boosts = [
-    { icon: Megaphone, name: 'Boostage Facebook', text: 'Des plans de 24 heures, 7 jours ou 30 jours selon votre objectif.', price: facebook ? `Dès ${formatHTG(facebook)} / 24 h` : 'Prix sur demande', link: href('services', 'marketing'), cta: 'Voir les plans', custom: false },
-    { icon: Megaphone, name: 'Boostage TikTok', text: 'Choisissez le nombre de jours, le prix est calculé automatiquement.', price: tiktok ? `Dès ${formatHTG(tiktok)} / jour` : 'Prix sur demande', link: href('services', 'marketing'), cta: 'Voir les plans', custom: false },
+    { icon: Megaphone, imageId: boostImageIds.facebook, name: 'Boostage Facebook', text: 'Des plans de 24 heures, 7 jours ou 30 jours selon votre objectif.', price: facebook ? `Dès ${formatHTG(facebook)} / 24 h` : 'Prix sur demande', link: href('services', 'marketing'), cta: 'Voir les plans', custom: false },
+    { icon: Megaphone, imageId: boostImageIds.tiktok, name: 'Boostage TikTok', text: 'Choisissez le nombre de jours, le prix est calculé automatiquement.', price: tiktok ? `Dès ${formatHTG(tiktok)} / jour` : 'Prix sur demande', link: href('services', 'marketing'), cta: 'Voir les plans', custom: false },
   ]
   const named = [
     { icon: Smartphone, name: 'Recharge Meru', fallback: 'Taux confirmé sur WhatsApp', custom: false },
@@ -50,8 +59,8 @@ const popularOf = (categories: Categories, facebook: number | null, tiktok: numb
   ].flatMap(({ icon, name, fallback, custom }) => {
     const service = catalogue.get(name)
     // Meru has its own calculator page (rate and fees shown live).
-    if (service && name === 'Recharge Meru') return [{ icon, name, text: service.description, price: 'Calcul automatique en HTG', custom, link: href('recharge-meru'), cta: 'Recharger' }]
-    return service ? [{ icon, name, text: service.description, price: service.price || fallback, custom, link: custom ? href('devis') : order(name), cta: custom ? 'Obtenir un devis' : 'Commander' }] : []
+    if (service && name === 'Recharge Meru') return [{ icon, imageId: service.id ?? '', name, text: service.description, price: 'Calcul automatique en HTG', custom, link: href('recharge-meru'), cta: 'Recharger' }]
+    return service ? [{ icon, imageId: service.id ?? '', name, text: service.description, price: service.price || fallback, custom, link: custom ? href('devis') : order(name), cta: custom ? 'Obtenir un devis' : 'Commander' }] : []
   })
   return [...boosts, ...named]
 }
@@ -102,17 +111,12 @@ export function Home() {
     <Suspense fallback={null}><KeyFigures /></Suspense>
 
     <Section id="domaines" label="Domaines d’expertise" title="Tout pour lancer, faire connaître et développer votre activité" description="Quatre pôles complémentaires, une seule équipe pour vous accompagner.">
-      <div className="domain-grid">{domainsOf(categories).map(({ key, icon: Icon, title, text, items, link, cta }) => <GlassCard key={key} className="domain-card">
-        <span className="tile-icon"><Icon aria-hidden="true" /></span>
-        <h3>{title}</h3><p>{text}</p>
-        <ul className="domain-items">{items.map(i => <li key={i}>{i}</li>)}</ul>
-        <a className="text-link" href={link} aria-label={`${cta} : ${title}`}>{cta} <ArrowRight size={16} aria-hidden="true" /></a>
-      </GlassCard>)}</div>
+      <DomainCards cards={domainsOf(categories)} />
     </Section>
 
     <Section id="a-la-une" tone="alt" label="Services populaires" title="Commandez en quelques minutes" description="Les prix indiqués sont nos tarifs de départ ; le détail est confirmé avant chaque commande.">
-      <div className="popular-grid">{popularOf(categories, from.facebook, from.tiktok).map(({ icon: Icon, name, text, price, link, cta, custom }) => <GlassCard key={name} className="popular-card">
-        <span className="tile-icon"><Icon aria-hidden="true" /></span>
+      <div className="popular-grid">{popularOf(categories, from.facebook, from.tiktok).map(({ icon, imageId, name, text, price, link, cta, custom }) => <GlassCard key={name} className="popular-card">
+        <PopularVisual id={imageId} icon={icon} />
         <h3>{name}</h3><p>{text}</p>
         <div className="popular-foot"><strong>{price}</strong><a className={`button ${custom ? 'button-glass' : 'button-primary'}`} href={link} aria-label={`${cta} : ${name}`}>{cta}</a></div>
       </GlassCard>)}</div>

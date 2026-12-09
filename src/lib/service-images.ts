@@ -33,6 +33,24 @@ export function useServiceThumbs() {
   return thumbs
 }
 
+// Boostage Facebook / TikTok are not in the services collection (they have their own price grid):
+// their image uses these fixed ids in serviceImages.
+export const boostImageIds = { facebook: 'boost-facebook', tiktok: 'boost-tiktok' } as const
+export const boostImageNames: Record<string, string> = { 'boost-facebook': 'Boostage Facebook', 'boost-tiktok': 'Boostage TikTok' }
+
+// One thumbnail, without listening to all of them (home page: only the few popular services).
+const single = new Map<string, Promise<string>>()
+export function loadServiceThumb(id: string): Promise<string> {
+  if (cache[id]) return Promise.resolve(cache[id])
+  if (!single.has(id)) single.set(id, (async () => {
+    const [{ db }, fs] = await Promise.all([import('./firebase'), import('firebase/firestore')])
+    if (!db) return ''
+    const thumb = String((await fs.getDoc(fs.doc(db, 'serviceImages', id))).data()?.thumb ?? '')
+    return thumb.startsWith('data:image/') ? thumb : ''
+  })().catch(() => ''))
+  return single.get(id)!
+}
+
 export async function loadServiceImage(id: string): Promise<string | null> {
   const [{ db }, fs] = await Promise.all([import('./firebase'), import('firebase/firestore')])
   if (!db) return null

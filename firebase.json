@@ -47,6 +47,20 @@
       ],
       "rewrites": [
         {
+          "source": "/api/academy/**",
+          "function": {
+            "functionId": "academy",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/bunny/**",
+          "function": {
+            "functionId": "bunny",
+            "region": "us-central1"
+          }
+        },
+        {
           "source": "/api/moncash/**",
           "function": {
             "functionId": "moncash",
@@ -72,6 +86,20 @@
         "sitemap.xml"
       ],
       "rewrites": [
+        {
+          "source": "/api/academy/**",
+          "function": {
+            "functionId": "academy",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/bunny/**",
+          "function": {
+            "functionId": "bunny",
+            "region": "us-central1"
+          }
+        },
         {
           "source": "**",
           "destination": "/admin.html"

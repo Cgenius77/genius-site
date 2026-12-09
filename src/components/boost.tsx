@@ -1,25 +1,30 @@
 import { useState } from 'react'
-import { ArrowUpRight, CalendarDays, Clock, Eye, Minus, Plus } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, Clock, Eye, Megaphone, Minus, Plus } from 'lucide-react'
 import { formatHTG, MAX_BOOST_DAYS } from '../data/boost'
 import { useBoostPlatforms } from '../lib/boost'
 import type { BoostOption, BoostPlan, BoostPlatform } from '../data/boost'
 import { GlassCard, whatsapp } from './ui'
+import { boostImageIds, useServiceThumbs } from '../lib/service-images'
+import { ServiceVisual } from './service-visual'
 
 export function BoostPlans() {
   const boostPlatforms = useBoostPlatforms()
   const [active, setActive] = useState<BoostPlatform['id']>('facebook')
   const platform = boostPlatforms.find(p => p.id === active) ?? boostPlatforms[0]
+  const thumbs = useServiceThumbs()
+  const imageId = boostImageIds[platform.id]
   return <div className="boost">
     <div className="boost-head">
       <h3>Plans de boostage</h3>
       <div className="boost-tabs" role="tablist" aria-label="Plateforme">
         {boostPlatforms.map(p => <button key={p.id} type="button" role="tab" id={`tab-${p.id}`} aria-controls="boost-panel" aria-selected={p.id === active} className="boost-tab" onClick={() => setActive(p.id)}>
-          <span className={`boost-dot is-${p.id}`} aria-hidden="true" />{p.id === 'facebook' ? 'Facebook' : 'TikTok'}
+          {thumbs[boostImageIds[p.id]] ? <img className="boost-tab-img" src={thumbs[boostImageIds[p.id]]} alt="" width={22} height={22} /> : <span className={`boost-dot is-${p.id}`} aria-hidden="true" />}{p.id === 'facebook' ? 'Facebook' : 'TikTok'}
         </button>)}
       </div>
     </div>
 
     <div id="boost-panel" role="tabpanel" aria-labelledby={`tab-${platform.id}`}>
+      {thumbs[imageId] && <div className="boost-visual"><ServiceVisual service={{ id: imageId, name: platform.name, description: '', icon: Megaphone }} thumb={thumbs[imageId]} /><strong>{platform.name}</strong></div>}
       {platform.mode === 'plans'
         ? <FixedPlans name={platform.name} plans={platform.plans} />
         : <DailyPlan name={platform.name} options={platform.daily} />}

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useServiceCategories } from '../lib/services'
-import { Section, ServiceCard } from '../components/ui'
+import { Section } from '../components/ui'
 import { BoostPlans } from '../components/boost'
 import { DesignAccordion } from '../components/design'
 import { href, routeParam, scrollToId } from '../router'
@@ -20,9 +20,7 @@ export function Services() {
       {(category.id === 'design' || category.id === 'marketing') && <p className="custom-note"><span>Projet sur mesure ? Recevez une proposition adaptée à vos objectifs et à votre budget.</span><a className="button button-glass" href={href('devis')} aria-label={`Demander un devis : ${category.title}`}>Demander un devis</a></p>}
       {category.id === 'design'
         ? <DesignAccordion services={category.services} />
-        : category.id === 'paiements' || category.id === 'marketing'
-        ? <CompactServices services={category.services} category={category.short} />
-        : <div className="service-grid">{category.services.map(service => <ServiceCard key={service.name} service={service} category={category.short} />)}</div>}
+        : <CompactServices services={category.services} category={category.short} />}
       {category.id === 'marketing' && <BoostPlans />}
     </Section>)}</div>
     <FinalCta id="services-cta" title="Vous ne trouvez pas votre service ?" text="Décrivez votre besoin : nous vous indiquons ce que nous pouvons faire, le prix et le délai." message="Bonjour Genius Agency, je cherche un service qui n’est pas dans la liste." />

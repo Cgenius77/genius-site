@@ -7,6 +7,10 @@ import { db } from './firebase'
 // formationCovers/{id}       { image } large "fiche" image, loaded on the detail page only
 // formationContent/{id}/lessons/{lessonId}   course content, readable only by enrolled users and admins
 export type Currency = 'HTG' | 'USD'
+export type Instructor = { name: string; title: string; bio: string }
+export type FaqItem = { q: string; a: string }
+export type Review = { name: string; text: string; rating: number }
+export type SyllabusModule = { title: string; lessons: string[] }
 export type Formation = {
   id: string
   title: string
@@ -20,7 +24,9 @@ export type Formation = {
   currency: Currency
   thumb: string            // small JPEG data URL for cards ('' = none)
   hasCover: boolean        // a large fiche exists in formationCovers/{id}
+  coverMediaId: string     // library image (media/{id}) the fiche comes from ('' = uploaded directly)
   published: boolean
+  archived: boolean        // archived: hidden from the catalogue and the admin's active list; students keep their access
   order: number
   // Special price (discount). Active when promoPrice is set and promoEnds is empty or in the future.
   promoPrice: number | null
@@ -29,8 +35,26 @@ export type Formation = {
   // Access conditions set per formation in the admin (shown only when true / non-empty).
   lifetimeAccess: boolean  // accès à vie
   certificate: boolean     // certificat délivré
+  certRequireLessons: boolean // certificate condition: every lesson finished (default yes)
+  certExamId: string       // certificate condition: exam to pass ('' = none)
   mentoring: boolean       // suivi personnalisé
   perks: string[]          // avantages supplémentaires
+  // Catalogue (Academy). All optional, added without migration: missing = empty.
+  category: string         // e.g. "Design", free text chosen in the admin
+  studentsCount: number | null // number of students shown on the card, entered by the admin (null = hidden)
+  lessonCount: number      // kept in sync by the admin lessons editor (the lessons themselves stay private)
+  moduleCount: number      // number of distinct sections
+  // Presentation page (Academy). Optional: an empty field hides its section.
+  previewVideoUrl: string  // FREE public presentation video (YouTube/Vimeo), never a lesson video
+  skills: string[]
+  audience: string
+  prerequisites: string
+  instructor: Instructor
+  resources: string[]      // resources included (descriptions only, the files stay in the lessons)
+  certificateInfo: string
+  faq: FaqItem[]
+  reviews: Review[]        // entered by the admin (real reviews received from students)
+  syllabus: SyllabusModule[] // public outline: module and lesson TITLES only, copied by the admin lessons editor
 }
 
 // The price actually charged right now (promo if active). firestore.rules applies the same logic.
@@ -42,7 +66,8 @@ export const discountPercent = (f: Formation) => isPromoActive(f) && f.price ? M
 
 // resources: downloadable documents / useful links attached to a lesson (PDF, Google Drive, site…).
 export type LessonResource = { label: string; url: string }
-export type Lesson = { id: string; section: string; title: string; videoUrl: string; text: string; order: number; resources?: LessonResource[] }
+// bunnyVideoId: video hosted on Bunny Stream (phase 7); when set it replaces videoUrl, which stays as a fallback.
+export type Lesson = { id: string; section: string; title: string; videoUrl: string; text: string; order: number; resources?: LessonResource[]; bunnyVideoId?: string }
 
 export const formatPrice = (price: number | null, currency: Currency = 'HTG') => price === null
   ? 'Prix à confirmer'
@@ -52,11 +77,22 @@ export const toFormation = (id: string, d: Partial<Formation>): Formation => ({
   id, title: d.title ?? '', short: d.short ?? '', description: d.description ?? '', learn: d.learn ?? [],
   duration: d.duration ?? '', level: d.level ?? '', format: d.format ?? '',
   price: typeof d.price === 'number' ? d.price : null, currency: d.currency === 'USD' ? 'USD' : 'HTG',
-  thumb: d.thumb ?? '', hasCover: Boolean(d.hasCover), published: Boolean(d.published), order: Number(d.order ?? 0),
+  thumb: d.thumb ?? '', hasCover: Boolean(d.hasCover), coverMediaId: typeof d.coverMediaId === 'string' ? d.coverMediaId : '', published: Boolean(d.published), archived: Boolean((d as { archived?: unknown }).archived), order: Number(d.order ?? 0),
   promoPrice: typeof d.promoPrice === 'number' ? d.promoPrice : null, promoLabel: d.promoLabel ?? '',
   promoEnds: toMillis((d as { promoEnds?: unknown }).promoEnds),
   lifetimeAccess: Boolean(d.lifetimeAccess), certificate: Boolean(d.certificate), mentoring: Boolean(d.mentoring),
+  certRequireLessons: (d as { certRequireLessons?: unknown }).certRequireLessons !== false, certExamId: str((d as { certExamId?: unknown }).certExamId),
   perks: Array.isArray(d.perks) ? d.perks.filter((p): p is string => typeof p === 'string') : [],
+  category: typeof d.category === 'string' ? d.category.trim() : '',
+  studentsCount: typeof d.studentsCount === 'number' && d.studentsCount >= 0 ? Math.floor(d.studentsCount) : null,
+  lessonCount: typeof d.lessonCount === 'number' ? d.lessonCount : 0,
+  moduleCount: typeof d.moduleCount === 'number' ? d.moduleCount : 0,
+  previewVideoUrl: str(d.previewVideoUrl), skills: strList(d.skills), audience: str(d.audience), prerequisites: str(d.prerequisites),
+  instructor: { name: str(d.instructor?.name), title: str(d.instructor?.title), bio: str(d.instructor?.bio) },
+  resources: strList(d.resources), certificateInfo: str(d.certificateInfo),
+  faq: Array.isArray(d.faq) ? d.faq.map(x => ({ q: str(x?.q), a: str(x?.a) })).filter(x => x.q && x.a) : [],
+  reviews: Array.isArray(d.reviews) ? d.reviews.map(x => ({ name: str(x?.name), text: str(x?.text), rating: Math.min(5, Math.max(1, Math.round(Number(x?.rating) || 5))) })).filter(x => x.name && x.text) : [],
+  syllabus: Array.isArray(d.syllabus) ? d.syllabus.map(m => ({ title: str(m?.title), lessons: strList(m?.lessons) })).filter(m => m.lessons.length) : [],
 })
 
 function toMillis(v: unknown): number | null {
@@ -100,13 +136,21 @@ export function useCover(id: string, enabled: boolean) {
 }
 
 // ---------- Enrollment & content ----------
-export function useEnrollment(uid: string | undefined, formationId: string) {
-  const [enrolled, setEnrolled] = useState<boolean | null>(null)
+// 'none' = no enrollment; 'suspended' = access suspended by the admin (older enrollments have no status = active).
+export type EnrollmentStatus = 'active' | 'suspended' | 'none'
+export function useEnrollmentStatus(uid: string | undefined, formationId: string) {
+  const [status, setStatus] = useState<EnrollmentStatus | null>(null)
   useEffect(() => {
-    if (!db || !uid || !formationId) { setEnrolled(false); return }
-    return onSnapshot(doc(db, 'enrollments', `${uid}_${formationId}`), s => setEnrolled(s.exists()), () => setEnrolled(false))
+    if (!db || !uid || !formationId) { setStatus('none'); return }
+    return onSnapshot(doc(db, 'enrollments', `${uid}_${formationId}`),
+      s => setStatus(!s.exists() ? 'none' : s.data().status === 'suspended' ? 'suspended' : 'active'), () => setStatus('none'))
   }, [uid, formationId])
-  return enrolled
+  return status
+}
+// true only for a valid (not suspended) access.
+export function useEnrollment(uid: string | undefined, formationId: string) {
+  const status = useEnrollmentStatus(uid, formationId)
+  return status === null ? null : status === 'active'
 }
 
 export function useLessons(formationId: string, enabled: boolean) {
@@ -131,7 +175,16 @@ export function toEmbedUrl(url: string) {
       if (u.pathname.startsWith('/shorts/')) return `https://www.youtube-nocookie.com/embed/${u.pathname.split('/')[2]}`
       const v = u.searchParams.get('v'); if (v) return `https://www.youtube-nocookie.com/embed/${v}`
     }
-    if (host === 'vimeo.com') { const idPart = u.pathname.split('/').filter(Boolean)[0]; if (idPart) return `https://player.vimeo.com/video/${idPart}` }
+    if (host === 'vimeo.com') {
+      // vimeo.com/123456789, vimeo.com/123456789/abcdef1234 (unlisted: the 2nd part is the privacy hash),
+      // vimeo.com/channels/x/123456789 … The hash must be kept (?h=) or an unlisted video won't play.
+      const parts = u.pathname.split('/').filter(Boolean)
+      const i = parts.findIndex(p => /^\d+$/.test(p))
+      if (i >= 0) {
+        const hash = /^[0-9a-f]{6,}$/i.test(parts[i + 1] ?? '') ? parts[i + 1] : u.searchParams.get('h')
+        return `https://player.vimeo.com/video/${parts[i]}${hash ? `?h=${hash}` : ''}`
+      }
+    }
     if (host === 'player.vimeo.com') return u.toString()
     if (host === 'drive.google.com') { const m = u.pathname.match(/\/file\/d\/([^/]+)/); if (m) return `https://drive.google.com/file/d/${m[1]}/preview` }
   } catch { /* not a URL */ }
@@ -166,4 +219,20 @@ export async function payWithWallet(params: { uid: string; email: string; name: 
     tx.set(enrollRef, { userId: uid, formationId: formation.id, formationName: formation.title, orderId: orderRef.id, createdAt: serverTimestamp() })
   })
   return orderRef.id
+}
+
+function str(v: unknown) { return typeof v === 'string' ? v.trim() : '' }
+function strList(v: unknown) { return Array.isArray(v) ? v.map(str).filter(Boolean) : [] }
+
+// Public outline of a formation, built from its (private) lessons: titles only, no video or text.
+export function outlineOf(lessons: { section?: string; title?: string; order?: number }[]) {
+  const sorted = [...lessons].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+  const syllabus: SyllabusModule[] = []
+  for (const l of sorted) {
+    const title = str(l.section) || 'Contenu de la formation'
+    const last = syllabus[syllabus.length - 1]
+    if (last && last.title === title) last.lessons.push(str(l.title) || 'Leçon')
+    else syllabus.push({ title, lessons: [str(l.title) || 'Leçon'] })
+  }
+  return { syllabus, lessonCount: sorted.length, moduleCount: new Set(sorted.map(l => str(l.section)).filter(Boolean)).size }
 }

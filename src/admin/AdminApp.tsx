@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { ComponentType } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowUpFromLine, AtSign, Check, Copy, CreditCard, Download, ExternalLink, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, MessageSquareQuote, Receipt, RefreshCw, Settings2, Share, ShieldCheck, Smartphone, Tag, Users, Wallet, X } from 'lucide-react'
+import { ArrowUpFromLine, AtSign, Check, Copy, CreditCard, DatabaseBackup, Download, ExternalLink, Film, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, MessageSquareQuote, Receipt, RefreshCw, School, Settings2, Share, ShieldCheck, Smartphone, Tag, Users, Wallet, X } from 'lucide-react'
 import { GlassCard, Logo, whatsapp } from '../components/ui'
 import { Field, PasswordField } from '../components/forms'
 import { authErrorMessage, signIn, signOutUser, useAuth } from '../lib/auth'
@@ -10,6 +10,7 @@ import { collection, doc, getDoc, onSnapshot, query, where } from 'firebase/fire
 import { formatAmount, rejectOrder, useAllOrders, validateOrder } from '../lib/store'
 import type { Order, OrderStatus } from '../lib/store'
 import { StatusBadge } from '../components/status'
+import { BUNNY_ENABLED } from '../lib/bunny'
 import { applyUpdate, isIos, isStandalone, promptInstall, usePwa } from './pwa'
 // Each section is downloaded only when it is opened (lighter admin start).
 type SectionProps = { adminUid: string }
@@ -21,8 +22,11 @@ const FormationsManager = section(() => import('./FormationsManager'), 'Formatio
 const ServicesManager = section(() => import('./ServicesManager'), 'ServicesManager')
 const ReviewsManager = section(() => import('./SiteContentManager'), 'ReviewsManager')
 const SiteContentManager = section(() => import('./SiteContentManager'), 'SiteContentManager')
-const HeroImagesManager = section(() => import('./HeroImagesManager'), 'HeroImagesManager')
+const ImagesManager = section(() => import('./ImagesManager'), 'ImagesManager')
 const PaymentMethodsManager = section(() => import('./PaymentMethodsManager'), 'PaymentMethodsManager')
+const BackupManager = section(() => import('./BackupManager'), 'BackupManager')
+const AcademyManager = section(() => import('./AcademyManager'), 'AcademyManager')
+const VideosManager = section(() => import('./VideoManager'), 'VideosManager')
 const MeruManager = section(() => import('./MeruManager'), 'MeruManager')
 const WithdrawalsManager = section(() => import('./WithdrawalsManager'), 'WithdrawalsManager')
 
@@ -38,11 +42,14 @@ const sections = [
   { id: 'depots', label: 'Dépôts', icon: Wallet, badge: 'deposits' },
   { id: 'clients', label: 'Clients et soldes', icon: Users, badge: null },
   { id: 'formations', label: 'Formations', icon: GraduationCap, badge: null },
+  { id: 'academy', label: 'Academy (étudiants)', icon: School, badge: null },
+  ...(BUNNY_ENABLED ? [{ id: 'videos', label: 'Vidéos (Bunny)', icon: Film, badge: null }] as const : []),
   { id: 'services', label: 'Services et prix', icon: Tag, badge: null },
   { id: 'avis', label: 'Avis clients', icon: MessageSquareQuote, badge: 'reviews' },
   { id: 'contenu', label: 'Contenu du site', icon: Settings2, badge: null },
-  { id: 'images', label: 'Images de l’accueil', icon: Images, badge: null },
+  { id: 'images', label: 'Gestion des images', icon: Images, badge: null },
   { id: 'paiements', label: 'Moyens de paiement', icon: CreditCard, badge: null },
+  { id: 'sauvegarde', label: 'Sauvegarde', icon: DatabaseBackup, badge: null },
 ] as const
 type Tab = typeof sections[number]['id']
 type CountKey = 'orders' | 'deposits' | 'reviews' | 'meru' | 'withdrawals'
@@ -137,10 +144,13 @@ export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen
             : tab === 'depots' ? <DepositsManager adminUid={adminUid} />
             : tab === 'clients' ? <ClientsManager adminUid={adminUid} />
             : tab === 'formations' ? <FormationsManager adminUid={adminUid} />
+            : tab === 'academy' ? <AcademyManager adminUid={adminUid} />
+            : tab === 'videos' ? <VideosManager adminUid={adminUid} />
             : tab === 'services' ? <ServicesManager adminUid={adminUid} />
             : tab === 'avis' ? <ReviewsManager adminUid={adminUid} />
             : tab === 'contenu' ? <SiteContentManager adminUid={adminUid} />
-            : tab === 'images' ? <HeroImagesManager adminUid={adminUid} />
+            : tab === 'images' ? <ImagesManager adminUid={adminUid} />
+            : tab === 'sauvegarde' ? <BackupManager adminUid={adminUid} />
             : <PaymentMethodsManager adminUid={adminUid} />}
         </Suspense>
       </main>

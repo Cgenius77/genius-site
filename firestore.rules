@@ -228,8 +228,10 @@ service cloud.firestore {
     match /services/{serviceId} {
       allow read: if resource.data.published == true || isAdmin();
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['category', 'name', 'description', 'icon', 'price', 'bullets', 'group', 'order', 'published'])
-        && request.resource.data.category in ['paiements', 'marketing', 'design']
+        && request.resource.data.keys().hasOnly(['category', 'name', 'description', 'icon', 'price', 'bullets', 'group', 'order', 'published', 'gallery'])
+        && request.resource.data.get('gallery', []) is list && request.resource.data.get('gallery', []).size() <= 12
+        && (request.resource.data.category in ['paiements', 'marketing', 'design']
+            || exists(/databases/$(database)/documents/serviceCategories/$(request.resource.data.category)))
         && shortText(request.resource.data.name, 2, 80)
         && shortText(request.resource.data.description, 5, 240)
         && shortText(request.resource.data.icon, 1, 30)
@@ -241,12 +243,31 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // Categories created in the admin, shown on the Services page after the built-in ones.
+    // The id is the category address (/services/{id}); built-in ids cannot be reused.
+    match /serviceCategories/{catId} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow create, update: if isAdmin()
+        && catId.matches('[a-z0-9-]{2,40}')
+        && !(catId in ['paiements', 'marketing', 'design', 'formations'])
+        && request.resource.data.keys().hasOnly(['title', 'short', 'description', 'icon', 'order', 'published'])
+        && shortText(request.resource.data.title, 3, 80)
+        && shortText(request.resource.data.short, 2, 40)
+        && shortText(request.resource.data.description, 0, 240)
+        && shortText(request.resource.data.icon, 1, 30)
+        && request.resource.data.order is number
+        && request.resource.data.published is bool;
+      allow delete: if isAdmin();
+    }
+
     // Description image of a service (same id as services/{id}): a small thumbnail read with the
     // Services page, and the large version read only when the customer opens it.
     match /serviceImages/{serviceId} {
       allow read: if true;
       allow create, update: if isAdmin()
-        && request.resource.data.keys().hasOnly(['thumb'])
+        && request.resource.data.keys().hasOnly(['thumb', 'mediaId'])
+        && request.resource.data.get('mediaId', '') is string
+        && request.resource.data.get('mediaId', '').size() <= 40
         && request.resource.data.thumb is string
         && request.resource.data.thumb.matches('data:image/(webp|jpeg);base64,.*')
         && request.resource.data.thumb.size() < 60000;
@@ -259,6 +280,51 @@ service cloud.firestore {
         && request.resource.data.image is string
         && request.resource.data.image.matches('data:image/(webp|jpeg);base64,.*')
         && request.resource.data.image.size() < 900000;
+      allow delete: if isAdmin();
+    }
+
+    // ---------- Image library (admin "Gestion des images") ----------
+    // media/{id}     = description + small preview (listed by the admin, read by the site for the ALT text)
+    // mediaData/{id} = the image itself: compressed WebP/JPEG data URL, under ~200 KB
+    // siteImages/{slot} = which library image is shown in a fixed place of the site (home page cards)
+    // Only admins write; everybody can read (these images are public on the site).
+    function mediaFolder(f) { return f in ['homepage', 'services', 'formations', 'media']; }
+    match /media/{mediaId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'alt', 'folder', 'thumb', 'width', 'height', 'bytes', 'source', 'sourceUrl', 'createdAt', 'updatedAt', 'updatedBy'])
+        && shortText(request.resource.data.name, 1, 80)
+        && shortText(request.resource.data.alt, 0, 160)
+        && mediaFolder(request.resource.data.folder)
+        && request.resource.data.thumb is string
+        && request.resource.data.thumb.matches('data:image/(webp|jpeg);base64,.*')
+        && request.resource.data.thumb.size() < 60000
+        && request.resource.data.width is int && request.resource.data.width > 0 && request.resource.data.width <= 4000
+        && request.resource.data.height is int && request.resource.data.height > 0 && request.resource.data.height <= 4000
+        && request.resource.data.bytes is int && request.resource.data.bytes > 0 && request.resource.data.bytes < 300000
+        && request.resource.data.source in ['upload', 'url']
+        && shortText(request.resource.data.sourceUrl, 0, 500)
+        && (request.resource.data.sourceUrl == '' || request.resource.data.sourceUrl.matches('https://[^\\s]+'))
+        && request.resource.data.updatedBy == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+    match /mediaData/{mediaId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['src'])
+        && request.resource.data.src is string
+        && request.resource.data.src.matches('data:image/(webp|jpeg);base64,.*')
+        && request.resource.data.src.size() < 280000;
+      allow delete: if isAdmin();
+    }
+    match /siteImages/{slot} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && slot in ['home-paiements', 'home-marketing', 'home-design', 'home-formations']
+        && request.resource.data.keys().hasOnly(['mediaId', 'updatedAt', 'updatedBy'])
+        && request.resource.data.mediaId is string
+        && exists(/databases/$(database)/documents/media/$(request.resource.data.mediaId))
+        && request.resource.data.updatedBy == request.auth.uid;
       allow delete: if isAdmin();
     }
 
@@ -372,6 +438,108 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
+    // WhatsApp community (Contact page, tab "Communauté"): groups and channels added one by one in
+    // the admin. Real WhatsApp invitation / channel links only.
+    // In-app notifications sent by the admin to a student. The student reads their own and can only
+    // mark them as read.
+    match /notifications/{nid} {
+      allow get: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['userId', 'title', 'body', 'link', 'kind', 'read', 'createdAt', 'createdBy'])
+        && request.resource.data.userId is string
+        && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 120
+        && request.resource.data.body is string && request.resource.data.body.size() <= 1000
+        && request.resource.data.read == false
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if signedIn() && resource.data.userId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read'])
+        && request.resource.data.read == true;
+      allow delete: if isAdmin();
+    }
+
+    // Academy security settings (phase 08): number of devices allowed at the same time (0 = no limit).
+    // Automatic notifications (phase 10): one switch per kind + reminder delay. Read by signed-in users
+    // (the account shows which kinds exist); written by the admin. The server sends the notifications.
+    match /settings/notifications {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['inscription', 'paiement', 'lecon', 'rappel', 'termine', 'examen', 'certificat', 'reminderDays', 'updatedAt', 'updatedBy'])
+        && request.resource.data.get('inscription', true) is bool && request.resource.data.get('paiement', true) is bool
+        && request.resource.data.get('lecon', true) is bool && request.resource.data.get('rappel', true) is bool
+        && request.resource.data.get('termine', true) is bool && request.resource.data.get('examen', true) is bool
+        && request.resource.data.get('certificat', true) is bool
+        && request.resource.data.get('reminderDays', 7) is int
+        && request.resource.data.get('reminderDays', 7) >= 3 && request.resource.data.get('reminderDays', 7) <= 30;
+    }
+    // Student opt-outs for the optional kinds (new lessons, reminders, formation finished).
+    match /notificationPrefs/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['lecon', 'rappel', 'termine', 'updatedAt'])
+        && request.resource.data.get('lecon', true) is bool
+        && request.resource.data.get('rappel', true) is bool
+        && request.resource.data.get('termine', true) is bool;
+      allow delete: if false;
+    }
+
+    match /settings/academy {
+      allow read: if signedIn();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['maxSessions', 'updatedAt', 'updatedBy'])
+        && request.resource.data.maxSessions is int && request.resource.data.maxSessions >= 0 && request.resource.data.maxSessions <= 5;
+    }
+
+    // Allowed sessions of one account: written ONLY by the server ("academy" function). The student reads
+    // their own (to know when another device took over); the admin can read or reset them.
+    match /userSessions/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    // ---------- Quizzes, exams and certificates (phase 09) ----------
+    // Exams hold the questions AND the correct answers: admin only. Students receive the questions
+    // (without answers) from the server (/api/academy/exam/start).
+    match /exams/{examId} {
+      allow read, write: if isAdmin();
+    }
+    // Attempts and certificates are written only by the server (grading, conditions checked there).
+    match /examAttempts/{attemptId} {
+      allow get: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+    match /certificates/{code} {
+      allow get: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+    // Signature printed on the certificates (name, title, optional signature image). Public read: the
+    // certificate PDF is drawn in the student's browser.
+    match /settings/certificates {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['signatoryName', 'signatoryTitle', 'signature', 'updatedAt', 'updatedBy'])
+        && request.resource.data.signatoryName is string && request.resource.data.signatoryName.size() <= 80
+        && request.resource.data.signatoryTitle is string && request.resource.data.signatoryTitle.size() <= 80
+        && request.resource.data.signature is string && request.resource.data.signature.size() <= 300000;
+    }
+
+    // Administration log: written ONLY by the server (Cloud Function triggers), read by the admin.
+    match /adminLogs/{logId} {
+      allow read: if isAdmin();
+    }
+
+    match /communityLinks/{linkId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['kind', 'title', 'description', 'url', 'order'])
+        && request.resource.data.kind in ['group', 'channel']
+        && shortText(request.resource.data.title, 1, 60)
+        && shortText(request.resource.data.description, 0, 160)
+        && request.resource.data.url is string && request.resource.data.url.size() <= 200
+        && request.resource.data.url.matches('https://(chat[.]whatsapp[.]com/[A-Za-z0-9]+|(www[.])?whatsapp[.]com/channel/[A-Za-z0-9]+)/?')
+        && request.resource.data.order is number;
+      allow delete: if isAdmin();
+    }
     match /settings/delivery {
       allow read: if true;
       allow write: if isAdmin()
@@ -390,6 +558,11 @@ service cloud.firestore {
       return request.resource.data.keys().hasOnly(['userId', 'userName', 'userPhone', 'userEmail', 'referredBy', 'kind', 'itemId', 'itemName', 'amount', 'currency', 'method', 'reference', 'status', 'paidWith', 'createdAt'])
         && request.resource.data.kind == 'formation'
         && formationExists(request.resource.data.itemId)
+        // Only a published formation with a real price can be bought (no order on a draft or "prix à confirmer").
+        && formationDoc(request.resource.data.itemId).published == true
+        && request.resource.data.amount is number && request.resource.data.amount > 0
+        // No second purchase of a formation the student already has.
+        && !exists(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + request.resource.data.itemId))
         && request.resource.data.amount == chargedPrice(formationDoc(request.resource.data.itemId))
         && request.resource.data.currency == formationDoc(request.resource.data.itemId).currency
         && (request.resource.data.status == 'pending' || paidFromWallet(orderId));
@@ -460,11 +633,15 @@ service cloud.firestore {
         ? f.promoPrice : f.price;
     }
     function formationExists(id) { return id is string && exists(/databases/$(database)/documents/formations/$(id)); }
-    function isEnrolled(fid) { return signedIn() && exists(/databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + fid)); }
+    // Valid access = an enrollment that the admin has not suspended (no status = active, older enrollments).
+    function enrollmentPath(fid) { return /databases/$(database)/documents/enrollments/$(request.auth.uid + '_' + fid); }
+    function isEnrolled(fid) { return signedIn() && exists(enrollmentPath(fid)) && get(enrollmentPath(fid)).data.get('status', 'active') == 'active'; }
 
     // Visitors see published formations only; the admin manages everything.
     match /formations/{fid} {
-      allow read: if resource.data.published == true || isAdmin();
+      // A student keeps access to a formation they bought even after it is hidden from the catalogue.
+      allow get: if resource.data.published == true || isAdmin() || isEnrolled(fid);
+      allow list: if resource.data.published == true || isAdmin();
       allow write: if isAdmin();
     }
     // Large "fiche" image of a formation.
@@ -474,14 +651,36 @@ service cloud.firestore {
     }
     // Course content: only enrolled students (and the admin) can read lessons and videos.
     match /formationContent/{fid}/lessons/{lessonId} {
-      allow read: if isAdmin() || isEnrolled(fid);
+      // Phase 08: students get the lessons ONLY through the server (/api/academy/lessons: enrollment,
+      // suspension and device session checked). Direct reads: admin only (closed 9 Dec. 2026 at the final publish).
+      allow read: if isAdmin();
       allow write: if isAdmin();
+    }
+
+    // Learning progress of one student in one formation: lessons marked as finished, last lesson
+    // opened, personal notes. Only the student (enrolled in that formation) writes it; the admin reads it.
+    match /progress/{pid} {
+      allow get: if signedIn() && (pid.matches(request.auth.uid + '_.*') || isAdmin());
+      allow list: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create, update: if signedIn()
+        && request.resource.data.keys().hasOnly(['userId', 'formationId', 'completed', 'lastLessonId', 'notes', 'updatedAt'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.formationId is string
+        && pid == request.auth.uid + '_' + request.resource.data.formationId
+        && isEnrolled(request.resource.data.formationId)
+        && request.resource.data.completed is list && request.resource.data.completed.size() <= 500
+        && request.resource.data.lastLessonId is string && request.resource.data.lastLessonId.size() <= 100
+        && request.resource.data.notes is map && request.resource.data.notes.size() <= 300
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
     }
 
     // Access to a formation: granted by the admin when a manual payment is validated,
     // or created by the student in the same transaction as a balance payment.
     match /enrollments/{enrollmentId} {
-      allow read: if signedIn() && (enrollmentId.matches(request.auth.uid + '_.*') || isAdmin());
+      allow get: if signedIn() && (enrollmentId.matches(request.auth.uid + '_.*') || isAdmin());
+      // List of the student's own enrollments ("Mes formations"): the query must filter on userId.
+      allow list: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if isAdmin()
         || (signedIn()
             && request.resource.data.keys().hasOnly(['userId', 'formationId', 'formationName', 'orderId', 'createdAt'])

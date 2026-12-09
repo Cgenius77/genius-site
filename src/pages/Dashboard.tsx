@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowDownToLine, ArrowRight, ArrowUpFromLine, BadgeCheck, CalendarDays, CheckCircle2, Copy, GraduationCap, History, KeyRound, ShoppingBag, Smartphone, LayoutDashboard, Lock, LogOut, Mail, MailWarning, MessageSquareQuote, Pencil, Phone, PlayCircle, PlusCircle, Receipt, Send, ShieldCheck, Star, UserRound, X } from 'lucide-react'
+import { ArrowDownToLine, ArrowRight, Bell, ArrowUpFromLine, BadgeCheck, CalendarDays, CheckCircle2, Copy, GraduationCap, History, KeyRound, ShoppingBag, Smartphone, LayoutDashboard, Lock, LogOut, Mail, MailWarning, MessageSquareQuote, Pencil, Phone, PlayCircle, PlusCircle, Receipt, Send, ShieldCheck, Star, UserRound, X } from 'lucide-react'
 import { AuthLayout, Field, PasswordField, StrengthMeter } from '../components/forms'
 import { StatusBadge } from '../components/status'
 import { WalletCard } from '../components/wallet-card'
@@ -15,6 +15,76 @@ import { submitReview, useMyReview } from '../lib/site'
 import { formatUsd, fulfillmentLabel } from '../lib/meru'
 import { useMyWithdrawals, withdrawalLabel } from '../lib/withdrawals'
 import { href, routeParam } from '../router'
+import { useFormation } from '../lib/formations'
+import { useMyProgress } from '../lib/progress'
+import { markRead, saveNotifPref, useMyNotifications, useNotifPrefs, useNotifSettings, NOTIF_KINDS } from '../lib/notifications'
+import { useMyCertificates } from '../lib/exams'
+
+// Messages from the Genius Agency team. Opening one marks it as read.
+function NotificationsCard({ uid }: { uid: string }) {
+  const items = useMyNotifications(uid)
+  const [open, setOpen] = useState<string | null>(null)
+  if (items.length === 0) return null
+  const unread = items.filter(n => !n.read).length
+  return <DashCard title={unread ? `Notifications (${unread} nouvelle${unread > 1 ? 's' : ''})` : 'Notifications'} icon={<Bell size={18} aria-hidden="true" />} wide>
+    <ul className="notif-list">{items.slice(0, 10).map(n => <li key={n.id} className={n.read ? '' : 'is-unread'}>
+      <button type="button" aria-expanded={open === n.id} onClick={() => { setOpen(open === n.id ? null : n.id); if (!n.read) void markRead(n.id).catch(() => {}) }}>
+        <strong>{n.title}</strong><small>{new Date(n.createdAt).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}</small>
+      </button>
+      {open === n.id && <div className="notif-body">{n.body && <p>{n.body}</p>}{n.link && n.link.startsWith('/') && <a className="text-link" href={n.link}>Ouvrir <ArrowRight size={15} aria-hidden="true" /></a>}</div>}
+    </li>)}</ul>
+  </DashCard>
+}
+import type { Enrollment } from '../lib/store'
+
+// The student's formations with their real progress (lessons marked as finished / lessons of the formation).
+// Each formation is read by id, so a formation hidden from the catalogue still shows for its students.
+function MyCourses({ uid, enrollments }: { uid: string; enrollments: Enrollment[] }) {
+  const progress = useMyProgress(uid)
+  const sorted = [...enrollments].sort((a, b) => (progress[b.formationId]?.updatedAt ?? 0) - (progress[a.formationId]?.updatedAt ?? 0))
+  return <><ul className="my-courses">{sorted.map(e => <MyCourse key={e.id} enrollment={e} progress={progress[e.formationId]} />)}</ul><MyCertificates uid={uid} /><NotifPrefs uid={uid} /></>
+}
+
+// Optional automatic notifications the student can turn off (the others confirm actions on their account).
+function NotifPrefs({ uid }: { uid: string }) {
+  const settings = useNotifSettings()
+  const prefs = useNotifPrefs(uid)
+  const [err, setErr] = useState('')
+  const kinds = NOTIF_KINDS.filter(k => k.optional && settings?.[k.key] !== false)
+  if (!settings || kinds.length === 0) return null
+  return <div className="my-certs"><p className="outline-title">Notifications</p><ul>{kinds.map(k => { const key = k.key as 'lecon' | 'rappel' | 'termine'; return <li key={key}>
+    <Bell size={18} aria-hidden="true" /><div><strong>{k.label}</strong><small>{prefs[key] ? 'Activée' : 'Désactivée'}</small></div>
+    <button type="button" className={`chip${prefs[key] ? ' chip-active' : ''}`} aria-pressed={prefs[key]} onClick={() => { setErr(''); saveNotifPref(uid, key, !prefs[key]).catch(() => setErr('Impossible d’enregistrer, réessayez.')) }}>{prefs[key] ? 'Désactiver' : 'Activer'}</button>
+  </li> })}</ul>{err && <p className="form-error" role="status">{err}</p>}</div>
+}
+
+// Certificates issued by the server (phase 09). Each opens its public verification page, where the holder downloads the PDF.
+function MyCertificates({ uid }: { uid: string }) {
+  const certs = useMyCertificates(uid)
+  if (!certs || certs.length === 0) return null
+  return <div className="my-certs"><p className="outline-title">Mes certificats</p><ul>{certs.map(c => <li key={c.code}>
+    <BadgeCheck size={18} aria-hidden="true" /><div><strong>{c.formationTitle}</strong><small>{c.status === 'revoked' ? 'Révoqué' : `N° ${c.code} · ${new Date(c.issuedAt).toLocaleDateString('fr-FR')}`}</small></div>
+    {c.status === 'valid' && <a className="text-link" href={`/certificat/${c.code}`}>Voir / télécharger <ArrowRight size={15} aria-hidden="true" /></a>}
+  </li>)}</ul></div>
+}
+
+function MyCourse({ enrollment: e, progress: p }: { enrollment: Enrollment; progress?: { completed: string[]; lastLessonId: string } }) {
+  const suspended = e.status === 'suspended'
+  const { formation: f } = useFormation(e.formationId)
+  const total = f?.lessonCount ?? 0
+  const done = p ? Math.min(p.completed.length, total) : 0
+  const percent = total ? Math.round(done / total * 100) : 0
+  return <li>
+    <a className="my-course" href={`/cours/${e.formationId}`}>
+      {f?.thumb ? <img src={f.thumb} alt="" loading="lazy" /> : <span className="my-course-ph"><GraduationCap size={22} aria-hidden="true" /></span>}
+      <span className="my-course-info"><strong>{f?.title || e.formationName}</strong>
+        {total > 0 ? <><span className="my-course-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent} aria-label={`Progression : ${percent} %`}><span style={{ width: `${percent}%` }} /></span>
+          <small>{percent === 100 ? 'Terminée' : `${percent} % · ${done}/${total} leçons`}</small></> : <small>Leçons bientôt disponibles</small>}
+      </span>
+      {suspended ? <span className="chip chip-danger">Accès suspendu</span> : <span className="chip"><PlayCircle size={14} aria-hidden="true" /> {p?.lastLessonId ? 'Continuer' : 'Commencer'}</span>}
+    </a>
+  </li>
+}
 
 const roleLabel = { client: 'Client', agent: 'Agent affilié' }
 
@@ -96,10 +166,9 @@ export function Dashboard() {
     </div>}
 
     <div className="dash-grid">
+      {tab === 'apercu' && <NotificationsCard uid={user.uid} />}
       {(tab === 'apercu' || tab === 'formations') && <DashCard title="Mes formations" icon={<GraduationCap size={18} aria-hidden="true" />} wide={tab === 'formations'}>
-        {enrollments.length
-          ? <ul className="course-links">{enrollments.map(e => <li key={e.id}><a href={`/cours/${e.formationId}`}><PlayCircle size={18} aria-hidden="true" /><span>{e.formationName}</span><small>Accéder</small></a></li>)}</ul>
-          : <p className="dash-empty">Aucune formation active pour le moment.</p>}
+        {enrollments.length ? <MyCourses uid={user.uid} enrollments={enrollments} /> : <p className="dash-empty">Aucune formation active pour le moment.</p>}
         <a className="text-link" href={href('formations')}>Voir les formations <ArrowRight size={15} aria-hidden="true" /></a>
       </DashCard>}
 

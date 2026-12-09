@@ -4,6 +4,7 @@
 import { createRequire } from 'node:module'
 import { join } from 'node:path'
 import { readFileSync as readEnvFile } from 'node:fs'
+import { deleteAutoNotifications } from './_notif-cleanup.mjs'
 const tooling = process.env.FIREBASE_TOOLING ?? join(process.cwd(), '.tooling/node-v22.16.0-win-x64')
 const KEY = readEnvFile('.env.local', 'utf8').match(/VITE_FIREBASE_API_KEY=(.+)/)?.[1]?.trim()
 if (!KEY) { console.error('VITE_FIREBASE_API_KEY introuvable dans .env.local'); process.exit(1) }
@@ -71,6 +72,7 @@ for (const r of orders) if (r.document) await fetch(`https://firestore.googleapi
 for (const p of [`wallets/${UID}`, `users/${UID}`]) await ownerReq(p, 'DELETE')
 if (previous) await ownerReq('settings/meru', 'PATCH', { fields: previous })
 else await ownerReq('settings/meru', 'DELETE')
+await deleteAutoNotifications(owner, [UID])
 await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:delete?key=${KEY}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ idToken: TOKEN }) })
 const left = await ownerReq(`wallets/${UID}`, 'GET')
 console.log(left.ok ? 'LEFTOVER wallet' : 'cleanup done')

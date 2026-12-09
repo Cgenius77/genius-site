@@ -31,3 +31,77 @@ export const moncash = onRequest(
     return handler(req, res)
   },
 )
+
+// ---------- Administration log (phase 06) ----------
+// One trigger per sensitive collection; each change is written to adminLogs by the server.
+import { onDocumentWrittenWithAuthContext } from 'firebase-functions/v2/firestore'
+import { AUDITED, logEntry } from './audit.js'
+
+const auditOptions = { region: 'us-central1', memory: '256MiB', timeoutSeconds: 30, maxInstances: 3, retry: false }
+const audit = collection => onDocumentWrittenWithAuthContext({ ...auditOptions, document: `${collection}/{docId}` }, async event => {
+  const before = event.data?.before?.exists ? event.data.before.data() : null
+  const after = event.data?.after?.exists ? event.data.after.data() : null
+  const entry = logEntry({ collection, docId: event.params.docId, before, after, authType: event.authType, authId: event.authId })
+  if (!entry) return
+  const db = getFirestore()
+  // Who: an admin (listed in admins/), another signed-in user, or the server / system.
+  let actorRole = entry.actorType === 'service_account' || entry.actorType === 'system' ? 'serveur' : 'inconnu'
+  if (entry.actorId && entry.actorType !== 'service_account') {
+    actorRole = (await db.doc(`admins/${entry.actorId}`).get()).exists ? 'admin' : 'utilisateur'
+  }
+  await db.collection('adminLogs').add({ ...entry, actorRole, at: FieldValue.serverTimestamp() })
+})
+export const auditEnrollments = audit('enrollments')
+export const auditOrders = audit('orders')
+export const auditWallets = audit('wallets')
+export const auditFormations = audit('formations')
+if (AUDITED.length !== 4) console.warn('audit: collections list changed, declare the matching triggers')
+
+
+// ---------- Bunny Stream videos (phase 07, NOT active yet) ----------
+// Ready in bunny-function.js. Activate only after the 3 BUNNY_* secrets exist in Secret Manager
+// (otherwise every functions deploy would fail), by uncommenting:
+// export { bunny } from './bunny-function.js'
+
+// ---------- Lessons through the server + device sessions (phase 08) ----------
+// Reached through Firebase Hosting: https://geniusagency.net/api/academy/{session|lessons}
+import { makeAcademyHandler } from './academy.js'
+import { makeExams } from './exams.js'
+let academyHandler = null
+export const academy = onRequest(
+  { region: 'us-central1', invoker: 'public', memory: '256MiB', timeoutSeconds: 20, maxInstances: 5 },
+  (req, res) => {
+    if (!academyHandler) {
+      const db = getFirestore()
+      academyHandler = makeAcademyHandler({ db, FieldValue, verifyIdToken: token => getAuth().verifyIdToken(token, true), exams: makeExams({ db, FieldValue }) })
+    }
+    return academyHandler(req, res)
+  },
+)
+
+// ---------- Automatic notifications (phase 10) ----------
+// In-app notifications (notifications/{id}), one fixed id per event so nothing is sent twice.
+// Switches in settings/notifications (admin), opt-outs in notificationPrefs/{uid} (student).
+import { onDocumentCreated, onDocumentWritten } from 'firebase-functions/v2/firestore'
+import { onSchedule } from 'firebase-functions/v2/scheduler'
+import { makeNotifier } from './notify.js'
+const notifyOptions = { region: 'us-central1', memory: '256MiB', timeoutSeconds: 60, maxInstances: 3, retry: false }
+let notifier = null
+const notify = () => (notifier ??= makeNotifier({ db: getFirestore(), FieldValue }))
+const data = snap => (snap?.exists ? snap.data() : null)
+
+export const notifyEnrollment = onDocumentCreated({ ...notifyOptions, document: 'enrollments/{id}' },
+  e => notify().enrollmentCreated(e.params.id, data(e.data)))
+export const notifyOrder = onDocumentWritten({ ...notifyOptions, document: 'orders/{id}' },
+  e => notify().orderWritten(e.params.id, data(e.data?.before), data(e.data?.after)))
+export const notifyLesson = onDocumentCreated({ ...notifyOptions, timeoutSeconds: 300, document: 'formationContent/{fid}/lessons/{lid}' },
+  e => notify().lessonCreated(e.params.fid))
+export const notifyProgress = onDocumentWritten({ ...notifyOptions, document: 'progress/{id}' },
+  e => notify().progressWritten(data(e.data?.after), data(e.data?.before)))
+export const notifyExam = onDocumentWritten({ ...notifyOptions, document: 'examAttempts/{id}' },
+  e => notify().attemptWritten(e.params.id, data(e.data?.before), data(e.data?.after)))
+export const notifyCertificate = onDocumentCreated({ ...notifyOptions, document: 'certificates/{code}' },
+  e => notify().certificateCreated(e.params.code, data(e.data)))
+// Learning reminders, once a day at 10:00 (Haiti). One Cloud Scheduler job (3 free per account).
+export const notifyReminders = onSchedule({ region: 'us-central1', schedule: 'every day 10:00', timeZone: 'America/Port-au-Prince', memory: '256MiB', timeoutSeconds: 540, retryCount: 0 },
+  () => notify().reminders().then(n => console.log(`reminders sent: ${n}`)))

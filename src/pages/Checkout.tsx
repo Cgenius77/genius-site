@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, CheckCircle2, Copy, Hash, LogIn, MessageCircle, Phone, PlayCircle, ShieldCheck, UserPlus, UserRound, Wallet } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Copy, Hash, Info, LogIn, MessageCircle, Phone, PlayCircle, ShieldCheck, UserPlus, UserRound, Wallet } from 'lucide-react'
 import { Field, Stepper } from '../components/forms'
 import { AgentCodeRow } from '../components/agent-code'
 import { MethodGuide } from '../components/method-guide'
@@ -8,10 +8,9 @@ import { GlassCard, whatsapp } from '../components/ui'
 import { rememberReturn, useAuth } from '../lib/auth'
 import { firebaseReady } from '../lib/firebase'
 import { formatMoney, useWallet } from '../lib/account'
-import { effectivePrice, formatPrice, isPromoActive, payWithWallet, useEnrollment, useFormation } from '../lib/formations'
-import { PriceDisplay } from '../components/price'
+import { discountPercent, effectivePrice, formatPrice, isPromoActive, payWithWallet, useEnrollmentStatus, useFormation } from '../lib/formations'
 import type { Formation } from '../lib/formations'
-import { createOrder } from '../lib/store'
+import { createOrder, useMyOrders } from '../lib/store'
 import { usePaymentMethods } from '../lib/payments'
 import { MethodLogo } from '../components/method-logo'
 import { href, navigate, routeParam } from '../router'
@@ -29,18 +28,39 @@ export function Checkout() {
   return <CheckoutFlow key={formation.id} formation={formation} />
 }
 
-const payError = (e: unknown) => {
+// Clear messages for every known failure. "permission-denied" = the security rules refused the
+// operation, most often because the price or the promotion changed while the page was open.
+const payError = (e: unknown, wallet: boolean) => {
   const m = (e as Error)?.message
-  if (m === 'insufficient-funds') return 'Solde insuffisant pour cette formation.'
-  if (m === 'already-enrolled') return 'Vous êtes déjà inscrit à cette formation.'
-  if (m === 'no-price') return 'Le prix de cette formation n’est pas encore fixé.'
-  return 'Le paiement n’a pas pu être effectué. Vérifiez votre connexion et réessayez.'
+  const code = (e as { code?: string })?.code
+  if (m === 'insufficient-funds') return 'Solde insuffisant pour cette formation. Rechargez votre solde ou choisissez un autre moyen de paiement.'
+  if (m === 'already-enrolled') return 'Vous êtes déjà inscrit à cette formation : aucun paiement n’a été effectué.'
+  if (m === 'no-price') return 'Le prix de cette formation n’est pas encore fixé : elle ne peut pas encore être achetée.'
+  if (code === 'permission-denied') return 'Le prix de cette formation vient de changer ou l’offre est terminée. Rechargez la page pour voir le prix à jour, puis réessayez. Aucun montant n’a été débité.'
+  if (code === 'unavailable' || code === 'deadline-exceeded') return 'Connexion Internet instable. Vérifiez votre connexion et réessayez : aucun montant n’a été débité.'
+  return wallet ? 'Le paiement n’a pas pu être effectué. Aucun montant n’a été débité. Réessayez dans un instant.' : 'Impossible d’enregistrer votre demande. Vérifiez votre connexion et réessayez.'
+}
+
+// Initial price, discount and final amount, always in the formation's currency.
+function PriceBreakdown({ formation }: { formation: Formation }) {
+  const final = effectivePrice(formation)
+  const promo = isPromoActive(formation)
+  return <div className="price-breakdown">
+    {promo && formation.price !== null && <>
+      <div className="pay-box-row"><span>Prix initial</span><strong>{formatPrice(formation.price, formation.currency)}</strong></div>
+      <div className="pay-box-row is-discount"><span>Réduction{formation.promoLabel ? ` · ${formation.promoLabel}` : ''} (−{discountPercent(formation)} %)</span><strong>− {formatPrice(formation.price - (final ?? 0), formation.currency)}</strong></div>
+    </>}
+    <div className="pay-box-row total"><span>Montant à payer</span><strong>{formatPrice(final, formation.currency)}</strong></div>
+    <p className="field-hint">Devise : {formation.currency === 'HTG' ? 'gourdes (HTG)' : 'dollars (USD)'}</p>
+  </div>
 }
 
 function CheckoutFlow({ formation }: { formation: Formation }) {
   const { user, profile } = useAuth()
   const wallet = useWallet(user?.uid)
-  const enrolled = useEnrollment(user?.uid, formation.id)
+  const status = useEnrollmentStatus(user?.uid, formation.id)
+  const enrolled = status === 'active'
+  const { orders } = useMyOrders(user?.uid)
   const { methods } = usePaymentMethods()
   const charged = effectivePrice(formation)
   const price = formatPrice(charged, formation.currency)
@@ -87,7 +107,7 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
           setResult({ orderId, paid: false })
         }
       } catch (e) {
-        setErrors({ form: isWallet ? payError(e) : 'Impossible d’enregistrer votre demande. Vérifiez votre connexion et réessayez.' }); setBusy(false); return
+        setErrors({ form: payError(e, isWallet) }); setBusy(false); return
       }
       setBusy(false)
     }
@@ -100,6 +120,33 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
   }
   const goAuth = (target: 'connexion' | 'inscription') => { rememberReturn(window.location.pathname); navigate(href(target)) }
   const notifyMessage = `Bonjour Genius Agency, je viens de payer une formation.\nFormation : ${formation.title}\nMontant : ${price}\nMoyen : ${method?.name ?? ''}\nRéférence : ${reference.trim() || 'à venir'}${result ? `\nN° de demande : ${result.orderId.slice(0, 8).toUpperCase()}` : ''}\nNom : ${fullName}`
+
+  // A request already waiting for validation: no second payment for the same formation.
+  const pending = orders?.find(o => o.kind === 'formation' && o.itemId === formation.id && o.status === 'pending')
+
+  if (status === 'suspended' && !result) return <section className="shell section checkout">
+    <GlassCard className="checkout-card done-box"><Info size={40} className="lock-icon" aria-hidden="true" />
+      <h1 className="checkout-title">Accès suspendu</h1>
+      <p className="auth-subtitle">Vous avez déjà acheté « {formation.title} », mais votre accès est suspendu pour le moment. Inutile de payer à nouveau : contactez notre équipe.</p>
+      <a className="button button-primary" href={whatsapp(`Bonjour Genius Agency, mon accès à la formation « ${formation.title} » est suspendu. Pouvez-vous m’aider ?`)}><MessageCircle size={18} aria-hidden="true" /> Écrire sur WhatsApp</a></GlassCard>
+  </section>
+
+  if (!payable) return <section className="shell section checkout">
+    <GlassCard className="checkout-card done-box"><Info size={40} className="lock-icon" aria-hidden="true" />
+      <h1 className="checkout-title">{charged === 0 ? 'Formation gratuite' : 'Prix pas encore fixé'}</h1>
+      <p className="auth-subtitle">{charged === 0 ? `L’accès à « ${formation.title} » est accordé par notre équipe. Écrivez-nous pour le demander.` : `« ${formation.title} » ne peut pas encore être achetée en ligne. Écrivez-nous pour être informé dès son ouverture.`}</p>
+      <a className="button button-primary" href={whatsapp(`Bonjour Genius Agency, je suis intéressé par la formation « ${formation.title} ».`)}><MessageCircle size={18} aria-hidden="true" /> Écrire sur WhatsApp</a>
+      <a className="button button-ghost" href={`/formation/${formation.id}`}><ArrowLeft size={16} aria-hidden="true" /> Retour à la formation</a></GlassCard>
+  </section>
+
+  if (pending && !result && !enrolled) return <section className="shell section checkout">
+    <GlassCard className="checkout-card done-box"><Clock size={40} className="lock-icon" aria-hidden="true" />
+      <h1 className="checkout-title">Demande déjà en cours</h1>
+      <p className="order-number">N° {pending.id.slice(0, 8).toUpperCase()}</p>
+      <p className="auth-subtitle">Votre paiement pour « {formation.title} » ({pending.method}) est en cours de vérification. Inutile de payer une deuxième fois : l’accès sera activé dès la validation.</p>
+      <a className="button button-primary" href={href('compte')}>Suivre ma demande</a>
+      <a className="button button-ghost" href={whatsapp(`Bonjour Genius Agency, je voudrais des nouvelles de ma demande N° ${pending.id.slice(0, 8).toUpperCase()} pour la formation « ${formation.title} ».`)}><MessageCircle size={18} aria-hidden="true" /> Écrire sur WhatsApp</a></GlassCard>
+  </section>
 
   if (enrolled && !result) return <section className="shell section checkout">
     <GlassCard className="checkout-card done-box"><CheckCircle2 size={44} className="done-icon" aria-hidden="true" />
@@ -118,6 +165,7 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
           {step === 0 && <>
             <h2 className="checkout-step-title">Votre formation</h2>
             <div className="course-line">{formation.thumb ? <img className="course-line-img" src={formation.thumb} alt="" /> : null}<div><strong>{formation.title}</strong><p>{formation.short}</p></div></div>
+            <PriceBreakdown formation={formation} />
             {formation.learn.length > 0 && <ul className="check-list">{formation.learn.slice(0, 4).map(item => <li key={item}><CheckCircle2 size={17} aria-hidden="true" /> {item}</li>)}</ul>}
             <ul className="check-list">
               <li><CheckCircle2 size={17} aria-hidden="true" /> Accès immédiat en cas de paiement avec votre solde</li>
@@ -174,7 +222,7 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
               </div>}
               <AgentCodeRow code={method.agentCode} />
               {method.holder && <div className="pay-box-row"><span>{method.agentCode ? 'Nom' : 'Titulaire'}</span><strong>{method.holder}</strong></div>}
-              <p className="field-hint">{method.instruction}{charged === null && ' Le montant exact vous sera confirmé sur WhatsApp.'}{method.currency !== formation.currency && charged !== null && ` Le prix est en ${formation.currency} : l’équivalent en ${method.currency} vous sera confirmé sur WhatsApp.`}</p>
+              <p className="field-hint">{method.instruction}{method.currency !== formation.currency && charged !== null && ` Le prix est en ${formation.currency} : l’équivalent en ${method.currency} vous sera confirmé sur WhatsApp.`}</p>
             </div>
             <Field label="Nom complet" name="name" icon={UserRound} autoComplete="name" value={name || profile?.fullName || ''} onChange={e => setName(e.currentTarget.value)} error={errors.name} />
             <Field label="Téléphone WhatsApp" name="phone" icon={Phone} type="tel" inputMode="tel" autoComplete="tel" value={phone || profile?.phone || ''} onChange={e => setPhone(e.currentTarget.value)} error={errors.phone} />
@@ -192,8 +240,13 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
             </> : <>
               <h2 className="checkout-step-title">Demande enregistrée</h2>
               <p className="order-number">N° {result.orderId.slice(0, 8).toUpperCase()}</p>
-              <p className="auth-subtitle">Notre équipe vérifie votre paiement. La formation apparaîtra dans votre compte dès la validation.</p>
-              <a className="button button-primary button-block" href={href('compte')}>Suivre ma demande</a>
+              {enrolled ? <>
+                <p className="auth-subtitle">Votre paiement a été validé : votre accès à « {formation.title} » est activé.</p>
+                <a className="button button-primary button-block" href={`/cours/${formation.id}`}><PlayCircle size={18} aria-hidden="true" /> Accéder à la formation</a>
+              </> : <>
+                <p className="auth-subtitle">Notre équipe vérifie votre paiement. Cette page se met à jour toute seule : le bouton d’accès apparaîtra ici et dans votre compte dès la validation.</p>
+                <a className="button button-primary button-block" href={href('compte')}>Suivre ma demande</a>
+              </>}
               <a className="button button-ghost button-block" href={whatsapp(notifyMessage)}><MessageCircle size={18} aria-hidden="true" /> Prévenir l’équipe sur WhatsApp</a>
             </>}
           </div>}
@@ -212,7 +265,7 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
         <p className="eyebrow">RÉCAPITULATIF</p>
         <div className="pay-box-row"><span>Formation</span><strong>{formation.title}</strong></div>
         {methodId && <div className="pay-box-row"><span>Paiement</span><strong>{isWallet ? 'Mon solde' : method?.name}</strong></div>}
-        <div className="pay-box-row total"><span>Total</span><PriceDisplay formation={formation} /></div>
+        <PriceBreakdown formation={formation} />
         {isPromoActive(formation) && <p className="field-hint">Prix spécial appliqué automatiquement.</p>}
         <p className="secure-note"><ShieldCheck size={15} aria-hidden="true" /> {isWallet ? 'Accès immédiat après paiement.' : 'Accès activé après vérification du paiement.'}</p>
       </aside>

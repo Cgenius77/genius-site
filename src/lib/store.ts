@@ -71,7 +71,7 @@ export async function rejectOrder(order: Order, reason: string, adminUid: string
 }
 
 // ---------- Enrollments ----------
-export type Enrollment = { id: string; formationId: string; formationName: string }
+export type Enrollment = { id: string; formationId: string; formationName: string; status?: 'active' | 'suspended' }
 
 export function useMyEnrollments(uid: string | undefined) {
   const [items, setItems] = useState<Enrollment[]>([])
