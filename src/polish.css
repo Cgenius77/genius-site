@@ -68,6 +68,46 @@
   .domain-items{display:none}
   .domain-card .text-link{margin-top:6px;font-size:.84rem}
   .domain-icon svg{width:32px;height:32px}
+  /* Formations (Formations page and home page): same compact rows as the pôles —
+     picture on the left; title, 2 lines of text, price and button on the right */
+  .formation-grid{gap:10px}
+  .formation-grid .formation-skeleton{height:150px}
+  .fcard{flex-direction:row;align-items:stretch;min-height:150px}
+  .fcard:hover{transform:none}
+  .fcard-visual{flex:0 0 118px;aspect-ratio:auto}
+  .fcard-img{position:absolute;inset:0}
+  .fcard-placeholder{padding:8px}.fcard-placeholder span{display:none}
+  .fcard-cat{display:none}
+  .fcard-badge{top:6px;right:6px;padding:2px 7px;font-size:.72rem}
+  .fcard-body{gap:4px;padding:12px 14px}
+  .fcard-body h3{font-size:.98rem}
+  .fcard-body > p:not(.fcard-students){font-size:.84rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .fcard-meta,.fcard-students{display:none!important}
+  .fcard-foot{gap:6px;padding-top:4px}
+  .fcard-foot .button,.formation-card .button{min-height:38px;padding:6px 12px;font-size:.84rem}
+  .service-grid:has(.formation-card){gap:10px}
+  .formation-card{display:grid;grid-template-columns:118px minmax(0,1fr);grid-template-rows:auto auto auto 1fr;column-gap:14px;row-gap:4px;align-items:start;padding:12px}
+  .formation-card > .formation-thumb,.formation-card > .tile-icon{grid-row:1 / -1;width:118px;height:100%;min-height:126px;margin:0;aspect-ratio:auto;object-fit:cover;border-radius:10px}
+  .formation-card > .tile-icon{display:grid;place-items:center}
+  .formation-card h3{margin:0;font-size:.98rem}
+  .formation-card p{margin:0;font-size:.84rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .formation-card .button{margin-top:6px;align-self:end;justify-self:stretch}
+  .fcard .price-now,.formation-card .price-now{font-size:1rem}
+  /* The struck-through old price already shows the discount: badge and label stay on the formation page */
+  .fcard .price-badge,.fcard .price-label,.formation-card .price-badge,.formation-card .price-label{display:none}
+  /* Home "Services populaires": same compact rows — image (or icon) on the left; title, 2 lines, price and button on the right */
+  .popular-grid{gap:10px}
+  .popular-card{display:grid;grid-template-columns:96px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:14px;row-gap:4px;align-items:start;padding:12px}
+  .popular-card > .tile-icon,.popular-card > .popular-visual{grid-row:1 / -1;align-self:stretch;width:96px;height:auto;min-height:96px;margin:0;padding:0;border-radius:10px}
+  .popular-card > .tile-icon{display:grid;place-items:center}
+  .popular-card > .popular-visual.has-image{width:96px;height:auto}
+  .popular-card h3{margin:0;font-size:.98rem}
+  .popular-card p{margin:0;font-size:.84rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .popular-card > .popular-visual.has-image img{object-fit:contain;background:#fff}
+  .popular-foot{flex-wrap:nowrap;gap:8px;padding-top:6px;align-self:end}
+  .popular-foot strong{flex:1 1 auto;min-width:0;font-size:.84rem;line-height:1.3}
+  .popular-foot .button{flex:0 0 auto}
+  .popular-foot .button{min-height:38px;padding:6px 12px;font-size:.84rem}
 }
 /* Very small phones */
 @media(max-width:360px){
