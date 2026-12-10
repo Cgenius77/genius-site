@@ -6,7 +6,7 @@ import { GlassCard, whatsapp } from '../components/ui'
 import { db } from '../lib/firebase'
 import { formatHtg, formatUsd, fulfillmentLabel, meruQuote, saveMeruSettings, setFulfillment, useMeruSettings } from '../lib/meru'
 import type { Fulfillment } from '../lib/meru'
-import { deleteRecharge, formatUnit, rechargeIdOf, rechargeQuote, saveRecharge, useRecharges } from '../lib/recharges'
+import { catalogNames, deleteRecharge, ensureCatalogService, syncRechargeCatalog, formatUnit, rechargeIdOf, rechargeMatches, rechargeQuote, saveRecharge, useRecharges } from '../lib/recharges'
 import type { Recharge, RechargeInput } from '../lib/recharges'
 
 // « Recharges »: Meru (settings/meru, unchanged) and the other recharge services added here (Wise, USDT…),
@@ -20,6 +20,15 @@ export function MeruManager({ adminUid }: { adminUid: string }) {
   const recharges = useRecharges(true)
   const [open, setOpen] = useState<string | null>(null)
   const toggle = (id: string) => setOpen(open === id ? null : id)
+  // Names of the catalogue services (Services et prix), to spot a recharge that is not there yet.
+  const [catalog, setCatalog] = useState<string[] | null>(null)
+  const [version, setVersion] = useState(0)
+  useEffect(() => {
+    // Missing catalogue services are created first, then the list is read again.
+    syncRechargeCatalog().catch(() => 0).then(() => catalogNames()).then(l => setCatalog(l.map(x => x.name))).catch(() => setCatalog(null))
+  }, [version, recharges])
+  const refresh = () => setVersion(v => v + 1)
+  const missing = (r: Recharge) => catalog !== null && !catalog.some(n => rechargeMatches(n, r.name))
   return <>
     <h2 className="admin-subtitle">Services de recharge</h2>
     <p className="optional">Chaque service ouvert a sa page de calcul sur le site (paiement avec le solde ou sur WhatsApp) et apparaît dans « Recharges et paiements ».</p>
@@ -28,16 +37,32 @@ export function MeruManager({ adminUid }: { adminUid: string }) {
         <MeruSettingsForm adminUid={adminUid} />
       </ServiceCard>
       {recharges === undefined ? <p className="optional">Chargement…</p> : recharges.map(r =>
-        <ServiceCard key={r.id} title={r.name} subtitle={`${r.unit} · 1 ${r.unit} = ${r.rate.toLocaleString('fr-FR')} HTG · frais ${r.feePercent.toLocaleString('fr-FR')} %`} enabled={r.enabled}
+        <ServiceCard key={r.id} title={r.name} subtitle={`${r.unit} · 1 ${r.unit} = ${r.rate.toLocaleString('fr-FR')} HTG · frais ${r.feePercent.toLocaleString('fr-FR')} %${missing(r) ? ' · pas encore dans Services et prix' : ''}`} enabled={r.enabled}
           open={open === r.id} onToggle={() => toggle(r.id)} link={`/recharge/${r.id}`}>
+          {missing(r) && <CatalogLink recharge={r} onDone={refresh} />}
           <RechargeForm adminUid={adminUid} recharge={r} taken={recharges.map(x => x.id)} onDone={() => setOpen(null)} />
         </ServiceCard>)}
       <ServiceCard title="Ajouter un service de recharge" subtitle="Wise, USDT, PayPal…" open={open === 'new'} onToggle={() => toggle('new')} add>
-        <RechargeForm adminUid={adminUid} taken={(recharges ?? []).map(x => x.id)} onDone={() => setOpen(null)} />
+        <RechargeForm adminUid={adminUid} taken={(recharges ?? []).map(x => x.id)} onDone={() => { setOpen(null); refresh() }} />
       </ServiceCard>
     </div>
     <RechargeOrders adminUid={adminUid} />
   </>
+}
+
+// A recharge created before the automatic link (or whose service was removed from the catalogue).
+function CatalogLink({ recharge, onDone }: { recharge: Recharge; onDone: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const add = async () => {
+    setBusy(true); setErr('')
+    try { await ensureCatalogService(recharge); onDone() } catch { setErr('Ajout refusé. Vérifiez votre connexion.') } finally { setBusy(false) }
+  }
+  return <div className="recharge-catalog-note">
+    <p>Ce service n’est pas encore dans <strong>Services et prix</strong> : ajoutez-le pour lui mettre une image, modifier son texte et son ordre, comme Meru.</p>
+    <button type="button" className="button button-primary" disabled={busy} onClick={add}><Plus size={16} aria-hidden="true" /> {busy ? 'Ajout…' : 'Ajouter dans Services et prix'}</button>
+    {err && <p className="form-error" role="alert">{err}</p>}
+  </div>
 }
 
 function ServiceCard({ title, subtitle, enabled, open, onToggle, link, add, children }: { title: string; subtitle: string; enabled?: boolean; open: boolean; onToggle: () => void; link?: string; add?: boolean; children: React.ReactNode }) {
@@ -131,7 +156,12 @@ function RechargeForm({ adminUid, recharge, taken, onDone }: { adminUid: string;
     event.preventDefault()
     if (problem) { setStatus({ ok: false, text: problem }); return }
     setBusy(true); setStatus(null)
-    try { await saveRecharge(id, parsed, adminUid); setStatus({ ok: true, text: 'Enregistré. Le site est à jour.' }); if (!recharge) onDone() }
+    try {
+      await saveRecharge(id, parsed, adminUid)
+      // A new recharge also appears in Services et prix (« Recharges et paiements »), for its image and text.
+      if (!recharge) { await ensureCatalogService({ ...parsed, id }).catch(() => false); onDone() }
+      else setStatus({ ok: true, text: 'Enregistré. Le site est à jour.' })
+    }
     catch (e) { setStatus({ ok: false, text: (e as { code?: string }).code === 'permission-denied' ? 'Enregistrement refusé par les règles de sécurité (valeurs invalides).' : 'Enregistrement impossible. Vérifiez votre connexion.' }) }
     finally { setBusy(false) }
   }

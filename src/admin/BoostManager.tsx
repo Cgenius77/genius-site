@@ -5,6 +5,8 @@ import { db } from '../lib/firebase'
 import { GlassCard } from '../components/ui'
 import { defaultBoostSettings, toBoostSettings } from '../lib/boost'
 import type { BoostSettings } from '../lib/boost'
+import { boostImageIds } from '../lib/service-images'
+import { ServiceImageField } from './ServicesManager'
 
 const fs = () => { if (!db) throw new Error('firebase-not-configured'); return db }
 type Row = { views: string; price: string }
@@ -71,6 +73,7 @@ export function BoostManager() {
 
     <GlassCard className="auth-card pm-form">
       <h3>Boostage Facebook</h3>
+      <BoostImage id={boostImageIds.facebook} name="Boostage Facebook" />
       {draft.plans.map((plan, pi) => <fieldset key={pi} className="delivery-group">
         <legend>{plan.title || `Plan ${pi + 1}`}</legend>
         <div className="fm-row2">
@@ -85,6 +88,7 @@ export function BoostManager() {
 
     <GlassCard className="auth-card pm-form">
       <h3>Boostage TikTok – plan journalier</h3>
+      <BoostImage id={boostImageIds.tiktok} name="Boostage TikTok" />
       <p className="field-hint">Prix pour 24 heures. Sur le site, le client choisit le nombre de jours et le prix est multiplié.</p>
       {rowsEditor(draft.daily, rows => update(d => { d.daily = rows; return d }), 'tt', 'Prix par jour (HTG)')}
     </GlassCard>
@@ -92,5 +96,14 @@ export function BoostManager() {
     {state.kind === 'error' && <p className="form-error" role="alert">{state.text}</p>}
     {state.kind === 'ok' && <p className="form-success" role="status">{state.text}</p>}
     <div className="gallery-admin-actions"><button type="button" className="button button-primary" onClick={save} disabled={state.kind === 'busy'}><Save size={18} aria-hidden="true" /> {state.kind === 'busy' ? 'Enregistrement…' : 'Enregistrer les tarifs'}</button></div>
+  </div>
+}
+
+// Image of the Facebook / TikTok boost (home page « Services populaires », boost tabs on the Services page).
+// Saved right away, like the image of a service in « Services et prix ».
+function BoostImage({ id, name }: { id: string; name: string }) {
+  return <div className="boost-image-field">
+    <span className="sv-image-label">Image du service <span className="optional">(accueil et page Services)</span></span>
+    <ServiceImageField serviceId={id} name={name} pendingMediaId="" setPendingMediaId={() => {}} />
   </div>
 }

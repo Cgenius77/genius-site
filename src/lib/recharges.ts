@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
-import { collection, deleteDoc, doc, onSnapshot, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDocs, onSnapshot, runTransaction, serverTimestamp, setDoc } from 'firebase/firestore'
 import { db } from './firebase'
+import { serviceKey } from './site'
 
 // Other recharge services (Wise, USDT…) that work like the Meru top-up: the customer pays in gourdes
 // (HTG) with their balance and receives an amount in another currency on their account.
@@ -65,6 +66,55 @@ export function useRecharge(id: string) {
 }
 
 export const rechargeIdOf = (name: string) => name.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 30)
+
+// A catalogue service (Services et prix) belongs to a recharge when its name contains the recharge name as a
+// whole word: « Recharge Wise » ↔ Wise, « Achat et vente d’USDT » ↔ USDT. Used by the site and the admin.
+const words = (v: string) => ` ${v.split('-').join(' ')} `
+export const rechargeMatches = (serviceName: string, rechargeName: string) => words(serviceKey(serviceName)).includes(words(rechargeIdOf(rechargeName)))
+
+// Admin: the catalogue services (all categories, also hidden ones) that belong to no recharge yet are listed
+// here; ensureCatalogService adds « Recharge {name} » to « Recharges et paiements » so it gets its image,
+// text and order in Services et prix like Meru. Does nothing if a matching service already exists.
+export async function catalogNames() {
+  if (!db) throw new Error('firebase-not-configured')
+  const snap = await getDocs(collection(db, 'services'))
+  return snap.docs.map(d => ({ name: String(d.get('name') ?? ''), category: String(d.get('category') ?? ''), order: Number(d.get('order') ?? 0) }))
+}
+// Fixed id services/recharge-{id}, created in a transaction: two admin screens (or devices) running at the
+// same moment cannot create the same service twice (the second one sees the document and stops).
+export async function ensureCatalogService(r: Pick<Recharge, 'id' | 'name' | 'description'>) {
+  if (!db) throw new Error('firebase-not-configured')
+  const firestore = db
+  const all = await catalogNames()
+  if (all.some(x => rechargeMatches(x.name, r.name))) return false
+  const order = Math.max(0, ...all.filter(x => x.category === 'paiements').map(x => x.order)) + 1
+  const description = (r.description.trim() || `Rechargez votre compte ${r.name} en gourdes.`).slice(0, 240)
+  const ref = doc(firestore, 'services', `recharge-${r.id}`)
+  return runTransaction(firestore, async tx => {
+    if ((await tx.get(ref)).exists()) return false
+    tx.set(ref, { category: 'paiements', name: `Recharge ${r.name}`.slice(0, 80), description: description.length >= 5 ? description : `Recharge ${r.name} en gourdes.`,
+      icon: 'wallet', price: '', bullets: [], group: '', order, published: true, gallery: [] })
+    return true
+  })
+}
+
+// Every recharge without its catalogue service gets one (admin only; run when Services et prix or Recharges opens).
+// One run at a time, so two screens opened together cannot create the same service twice.
+let syncing: Promise<number> | null = null
+export function syncRechargeCatalog(): Promise<number> {
+  if (!db) return Promise.resolve(0)
+  const firestore = db
+  syncing ??= (async () => {
+    const snap = await getDocs(collection(firestore, 'recharges'))
+    let added = 0
+    for (const d of snap.docs) {
+      const r = toRecharge(d.id, d.data())
+      if (r && await ensureCatalogService(r)) added++
+    }
+    return added
+  })().finally(() => { syncing = null })
+  return syncing
+}
 
 export async function saveRecharge(id: string, r: RechargeInput, adminUid: string) {
   if (!db) throw new Error('firebase-not-configured')

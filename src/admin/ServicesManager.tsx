@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { collection, deleteDoc, doc, onSnapshot, setDoc, writeBatch } from 'firebase/firestore'
 import { ArrowLeft, ChevronLeft, ChevronRight, Download, FolderPlus, ImagePlus, Images, X, Megaphone, Pencil, Plus, Save, Tag, Trash2 } from 'lucide-react'
 import { BoostManager } from './BoostManager'
+import { syncRechargeCatalog } from '../lib/recharges'
 import { db } from '../lib/firebase'
 import { GlassCard } from '../components/ui'
 import { categories as staticCategories } from '../data/services'
@@ -35,6 +36,8 @@ function ServicesList() {
   const [editing, setEditing] = useState<ServiceDoc | null>(null)
   const [custom, setCustom] = useState<CategoryDoc[]>([])
   const [editingCategory, setEditingCategory] = useState<CategoryDoc | null>(null)
+  // Recharges (Wise, USDT…) always have their service here: created if missing.
+  useEffect(() => { void syncRechargeCatalog().catch(() => 0) }, [])
   useEffect(() => onSnapshot(collection(fs(), 'serviceCategories'), snap => setCustom(snap.docs.map(d => toCategoryDoc(d.id, d.data())).sort((a, b) => a.order - b.order)), () => setCustom([])), [])
   const [state, setState] = useState<Feedback>({ kind: 'idle' })
   const thumbs = useServiceThumbs()
@@ -193,7 +196,7 @@ function ServiceForm({ item, categories, onDone }: { item: ServiceDoc; categorie
 
 // Service image. Existing service: saved right away. New service: chosen now (library or import),
 // published when the service is created.
-function ServiceImageField({ serviceId, name, pendingMediaId, setPendingMediaId }: { serviceId: string; name: string; pendingMediaId: string; setPendingMediaId: (id: string) => void }) {
+export function ServiceImageField({ serviceId, name, pendingMediaId, setPendingMediaId }: { serviceId: string; name: string; pendingMediaId: string; setPendingMediaId: (id: string) => void }) {
   const thumbs = useServiceThumbs()
   const media = useMediaList()
   const current = serviceId ? thumbs[serviceId] : media?.find(m => m.id === pendingMediaId)?.thumb

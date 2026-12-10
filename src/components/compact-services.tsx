@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { ArrowRight, ArrowUpRight, ChevronDown, Wallet } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, ChevronDown } from 'lucide-react'
 import { ServiceMeta } from './delivery'
 import { serviceKey, useDeliveryTimes } from '../lib/site'
 import type { Service } from '../data/services'
@@ -8,21 +8,18 @@ import { whatsapp } from './ui'
 import { href } from '../router'
 import { useServiceThumbs } from '../lib/service-images'
 import { ServiceVisual } from './service-visual'
-import { rechargeIdOf, useRecharges } from '../lib/recharges'
+import { rechargeMatches, useRecharges } from '../lib/recharges'
 import type { Recharge } from '../lib/recharges'
 
 // Compact rows (icon, name, short description, WhatsApp order button) instead of large cards.
 // A service with `bullets` gets a "Détails" toggle that expands its list.
 // withRecharges (category « Recharges et paiements »): a service whose name matches an open recharge (Wise, USDT…)
-// opens its calculator; open recharges that are not in the catalogue are added at the end.
-export function CompactServices({ services: base, category, withRecharges = false }: { services: Service[]; category: string; withRecharges?: boolean }) {
+// opens its calculator. Each recharge has its own service in Services et prix (created automatically by the admin),
+// so showing or hiding it is decided there, like any other service.
+export function CompactServices({ services, category, withRecharges = false }: { services: Service[]; category: string; withRecharges?: boolean }) {
   const open = useRecharges()
   const recharges = withRecharges ? open ?? [] : []
-  const words = (v: string) => ` ${v.split('-').join(' ')} `
-  const match = (name: string) => recharges.find(r => words(serviceKey(name)).includes(words(rechargeIdOf(r.name))))
-  const extra: Service[] = recharges.filter(r => !base.some(sv => match(sv.name)?.id === r.id))
-    .map(r => ({ name: `Recharge ${r.name}`, description: r.description || `Rechargez votre compte ${r.name} en gourdes.`, icon: Wallet }))
-  const services = [...base, ...extra]
+  const match = (name: string) => recharges.find(r => rechargeMatches(name, r.name))
   const delivery = useDeliveryTimes()
   const thumbs = useServiceThumbs()
   return <ul className={`acc-services compact-services ${services.length === 1 ? 'is-single' : ''}`}>
