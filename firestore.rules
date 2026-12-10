@@ -188,6 +188,17 @@ service cloud.firestore {
             || (request.resource.data.logo is string && request.resource.data.logo.size() < 120000));
     }
 
+    // QR code of a payment method (shown to the customer on the deposit / payment page). Public read, admin write.
+    match /paymentQr/{methodId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['image'])
+        && request.resource.data.image is string
+        && request.resource.data.image.matches('data:image/(jpeg|png|webp);base64,.*')
+        && request.resource.data.image.size() < 500000;
+      allow delete: if isAdmin();
+    }
+
     // Deposit requests: a signed-in user declares a pending deposit (with optional proof);
     // only the admin can approve (and credit the wallet) or refuse.
     match /deposits/{depositId} {

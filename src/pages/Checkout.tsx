@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Copy, Hash, Info, LogIn, MessageCircle, Phone, PlayCircle, ShieldCheck, UserPlus, UserRound, Wallet } from 'lucide-react'
 import { Field, Stepper } from '../components/forms'
 import { AgentCodeRow } from '../components/agent-code'
-import { MethodGuide } from '../components/method-guide'
+import { MethodGuide, MethodQr } from '../components/method-guide'
 import { GlassCard, whatsapp } from '../components/ui'
 import { rememberReturn, useAuth } from '../lib/auth'
 import { firebaseReady } from '../lib/firebase'
@@ -212,6 +212,7 @@ function CheckoutFlow({ formation }: { formation: Formation }) {
           {step === 2 && !needsAccount && method && <>
             <h2 className="checkout-step-title">Effectuez le paiement</h2>
             <MethodGuide method={method} />
+          <MethodQr method={method} />
             <div className="pay-box">
               <div className="pay-box-row"><span>Montant</span><strong>{price}</strong></div>
               <div className="pay-box-row"><span>Moyen</span><strong>{method.name}</strong></div>

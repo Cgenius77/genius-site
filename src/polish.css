@@ -32,6 +32,17 @@
 .recharge-switch .chip{text-decoration:none}
 .recharge-switch .chip[aria-current="page"]{background:var(--blue);border-color:var(--blue);color:#fff}
 
+/* Payment method QR code (deposit and formation payment pages) */
+.method-qr{display:grid;gap:10px;margin:0 0 14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.method-qr-title{display:flex;align-items:center;gap:8px;margin:0;font-weight:700}
+.method-qr-body{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.method-qr-img{display:block;width:200px;max-width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:12px;background:#fff;border:1px solid var(--border)}
+.method-qr-img.is-loading{background:var(--surface-2)}
+.method-qr-text{display:grid;gap:10px;flex:1 1 180px;min-width:0}
+.method-qr-text p{margin:0;color:var(--muted);font-size:.92rem;white-space:pre-line}
+.method-qr-dl{justify-self:start}
+@media(max-width:600px){.method-qr-body{flex-direction:column;align-items:stretch}.method-qr-img{margin:0 auto;width:220px}.method-qr-dl{justify-self:stretch}}
+
 /* ---------- 2. Scroll animation ---------- */
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s var(--ease-out),transform .6s var(--ease-out);transition-delay:var(--reveal-delay,0ms)}
 .reveal.is-in{opacity:1;transform:none}

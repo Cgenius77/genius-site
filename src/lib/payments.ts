@@ -8,18 +8,35 @@ import { compressLarge } from './image'
 // paymentMethods/{id} : name, account (number or address), holder, currency, instruction,
 // logo (small image data URL, optional), color (badge colour when no logo), enabled, order,
 // agentCode (optional, 6 digits: agent account where the customer makes a cash-out, e.g. NatCash agent),
-// subtitle (short line under the name), videoUrl (YouTube tutorial), steps (numbered how-to lines).
+// subtitle (short line under the name), videoUrl (YouTube tutorial), steps (numbered how-to lines),
+// qr (true when a QR code image exists in paymentQr/{id}), qrText (explanation shown under the QR code).
+// paymentQr/{id} = { image } : QR code image (JPEG data URL), read only when the customer picks this method.
 export type PaymentMethod = {
   id: string; name: string; account: string; holder: string; currency: 'HTG' | 'USD'
   instruction: string; logo: string; color: string; enabled: boolean; order: number; agentCode: string
-  subtitle: string; videoUrl: string; steps: string[]
+  subtitle: string; videoUrl: string; steps: string[]; qr: boolean; qrText: string
 }
 
 export const toMethod = (id: string, d: Partial<PaymentMethod>): PaymentMethod => ({
   id, name: d.name ?? '', account: d.account ?? '', holder: d.holder ?? '', currency: d.currency === 'USD' ? 'USD' : 'HTG',
   instruction: d.instruction ?? '', logo: d.logo ?? '', color: d.color ?? '#0a7cff', enabled: d.enabled !== false, order: Number(d.order ?? 0), agentCode: d.agentCode ?? '',
   subtitle: d.subtitle ?? '', videoUrl: d.videoUrl ?? '', steps: Array.isArray(d.steps) ? d.steps.filter(s => typeof s === 'string').slice(0, 8) : [],
+  qr: d.qr === true, qrText: typeof d.qrText === 'string' ? d.qrText : '',
 })
+
+// QR code image of a payment method (undefined = loading, '' = none).
+export function usePaymentQr(methodId: string, enabled: boolean) {
+  const [image, setImage] = useState<string | undefined>(enabled ? undefined : '')
+  useEffect(() => {
+    if (!db || !enabled || !methodId) { setImage(''); return }
+    setImage(undefined)
+    return onSnapshot(doc(db, 'paymentQr', methodId), snap => {
+      const v = snap.data()?.image
+      setImage(typeof v === 'string' && v.startsWith('data:image/') ? v : '')
+    }, () => setImage(''))
+  }, [methodId, enabled])
+  return image
+}
 
 export function usePaymentMethods() {
   const [state, setState] = useState<{ methods: PaymentMethod[]; loading: boolean }>({ methods: [], loading: true })

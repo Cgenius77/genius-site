@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import { BookOpen, PlayCircle, X } from 'lucide-react'
+import { BookOpen, Download, PlayCircle, QrCode, X } from 'lucide-react'
 import type { PaymentMethod } from '../lib/payments'
+import { usePaymentQr } from '../lib/payments'
 
 // YouTube link (watch, youtu.be, shorts, embed, live) -> video id, or '' if not a YouTube video.
 export function youtubeId(url: string) {
@@ -61,6 +62,24 @@ function fill(step: string, m: PaymentMethod): ReactNode[] {
     const key = /^\{(code|numero|nom)\}$/.exec(part)?.[1]
     return key ? <strong key={i}>{values[key] || '—'}</strong> : part
   })
+}
+
+// QR code of the method (scan it with the payment app), with the admin's explanation. On a phone the
+// customer can download it and open it from the gallery in the MonCash / NatCash / Binance app.
+export function MethodQr({ method }: { method: PaymentMethod }) {
+  const image = usePaymentQr(method.id, method.qr)
+  if (!method.qr || image === '') return null
+  return <div className="method-qr">
+    <p className="method-qr-title"><QrCode size={16} aria-hidden="true" /> Payer avec le QR code</p>
+    <div className="method-qr-body">
+      {image === undefined ? <div className="method-qr-img is-loading" aria-label="Chargement du QR code" />
+        : <img className="method-qr-img" src={image} alt={`QR code de paiement ${method.name}`} width={220} height={220} />}
+      <div className="method-qr-text">
+        {method.qrText && <p>{method.qrText}</p>}
+        {image && <a className="button button-ghost method-qr-dl" href={image} download={`qr-${method.id}.jpg`}><Download size={16} aria-hidden="true" /> Télécharger le QR</a>}
+      </div>
+    </div>
+  </div>
 }
 
 // "How to pay" box: tutorial video + numbered steps written by the admin.
