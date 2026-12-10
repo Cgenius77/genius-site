@@ -36,7 +36,7 @@ const PUBLIC_SITE_URL = import.meta.env.DEV ? 'http://localhost:5173/' : 'https:
 const sections = [
   { id: 'tableau-de-bord', label: 'Tableau de bord', icon: LayoutDashboard, badge: null },
   { id: 'demandes', label: 'Demandes', icon: Receipt, badge: 'orders' },
-  { id: 'meru', label: 'Recharge Meru', icon: Smartphone, badge: 'meru' },
+  { id: 'recharges', label: 'Recharges', icon: Smartphone, badge: 'meru' },
   { id: 'retraits', label: 'Gestion des retraits', icon: ArrowUpFromLine, badge: 'withdrawals' },
   { id: 'depots', label: 'Dépôts', icon: Wallet, badge: 'deposits' },
   { id: 'clients', label: 'Clients et soldes', icon: Users, badge: null },
@@ -51,8 +51,8 @@ const sections = [
 ] as const
 type Tab = typeof sections[number]['id']
 type CountKey = 'orders' | 'deposits' | 'reviews' | 'meru' | 'withdrawals'
-// Avis clients now live inside « Contenu du site »: an old #avis link opens that section.
-const tabFromHash = (): Tab => { const h = window.location.hash.slice(1); return h === 'avis' ? 'contenu' : sections.find(x => x.id === h)?.id ?? 'tableau-de-bord' }
+// Avis clients now live inside « Contenu du site », Meru inside « Recharges »: old #avis / #meru links still work.
+const tabFromHash = (): Tab => { const h = window.location.hash.slice(1); return h === 'avis' ? 'contenu' : h === 'meru' ? 'recharges' : sections.find(x => x.id === h)?.id ?? 'tableau-de-bord' }
 
 // Items waiting for the admin, shown as badges in the menu.
 function usePendingCounts() {
@@ -138,7 +138,7 @@ export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen
         <Suspense fallback={<p className="optional">Chargement…</p>}>
           {tab === 'tableau-de-bord' ? <Overview adminUid={adminUid} />
             : tab === 'demandes' ? <Orders adminUid={adminUid} />
-            : tab === 'meru' ? <MeruManager adminUid={adminUid} />
+            : tab === 'recharges' ? <MeruManager adminUid={adminUid} />
             : tab === 'retraits' ? <WithdrawalsManager adminUid={adminUid} />
             : tab === 'depots' ? <DepositsManager adminUid={adminUid} />
             : tab === 'clients' ? <ClientsManager adminUid={adminUid} />
@@ -224,8 +224,8 @@ function AdminLogin({ denied }: { denied: boolean }) {
 
 function Orders({ adminUid }: { adminUid: string }) {
   const { orders: all, error } = useAllOrders(true)
-  // Meru top-ups have their own section (they are paid already and only need to be sent).
-  const orders = useMemo(() => all?.filter(o => o.kind !== 'meru') ?? null, [all])
+  // Recharges (Meru, Wise…) have their own section (they are paid already and only need to be sent).
+  const orders = useMemo(() => all?.filter(o => o.kind !== 'meru' && o.kind !== 'recharge') ?? null, [all])
   const [filter, setFilter] = useState<OrderStatus | 'all'>('pending')
   const [busyId, setBusyId] = useState('')
   const [actionError, setActionError] = useState('')

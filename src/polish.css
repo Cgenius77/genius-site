@@ -27,6 +27,11 @@
 .domain-icon svg{width:44px;height:44px;stroke-width:1.6}
 .slot-preview .domain-icon{aspect-ratio:16/9}
 
+/* Recharge page: switch between the open recharge services (Meru, Wise, USDT…) */
+.recharge-switch{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.recharge-switch .chip{text-decoration:none}
+.recharge-switch .chip[aria-current="page"]{background:var(--blue);border-color:var(--blue);color:#fff}
+
 /* ---------- 2. Scroll animation ---------- */
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s var(--ease-out),transform .6s var(--ease-out);transition-delay:var(--reveal-delay,0ms)}
 .reveal.is-in{opacity:1;transform:none}

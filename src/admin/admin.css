@@ -410,3 +410,15 @@
 .service-income-list small{color:var(--muted)}
 /* Academy table on phones: the last column (Ouvrir…) keeps its button on one line */
 .academy-table td:last-child{width:1%;white-space:nowrap}
+/* Recharges: one folding card per service (Meru, Wise, USDT…) */
+.recharge-admin-list{display:grid;gap:10px;margin-bottom:22px}
+.recharge-admin-card{padding:0;overflow:hidden}
+.recharge-admin-head{display:flex;align-items:center;gap:12px;width:100%;padding:14px 16px;border:0;background:transparent;color:var(--text);text-align:left;cursor:pointer;font:inherit}
+.recharge-admin-head > span:first-of-type{display:grid;gap:2px;flex:1;min-width:0}
+.recharge-admin-head small{color:var(--muted);font-size:.82rem}
+.recharge-admin-chevron{flex:none;transition:transform .25s var(--ease-out,ease)}
+.recharge-admin-card.is-open .recharge-admin-chevron{transform:rotate(180deg)}
+.recharge-admin-body{display:grid;gap:12px;padding:0 16px 16px;border-top:1px solid var(--border);padding-top:14px}
+.recharge-form textarea{min-height:64px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-size:16px;width:100%;box-sizing:border-box}
+.recharge-form-wide,.recharge-form .meru-admin-example,.recharge-form .form-actions,.recharge-form .form-success,.recharge-form .form-error{grid-column:1 / -1}
+.recharge-form input:disabled{opacity:.7}

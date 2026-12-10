@@ -161,7 +161,7 @@ function StudentDetail({ student, rows, formations, adminUid, onBack }: { studen
     <GlassCard className="auth-card">
       <h3>Historique des paiements</h3>
       {payments.length === 0 ? <p className="optional">Aucun paiement parmi les 200 dernières demandes.</p> : <ul className="academy-list">{payments.map(o => <li key={o.id}>
-        <strong>{o.kind === 'meru' ? 'Recharge Meru' : o.itemName}</strong><span>{formatAmount(o.amount, o.currency)} · {o.method}</span>
+        <strong>{o.kind === 'meru' ? 'Recharge Meru' : o.kind === 'recharge' ? `Recharge ${o.itemName}` : o.itemName}</strong><span>{formatAmount(o.amount, o.currency)} · {o.method}</span>
         <span className={`status ${o.status === 'paid' ? 'status-paid' : o.status === 'rejected' ? 'status-rejected' : 'status-pending'}`}>{o.status === 'paid' ? 'Validé' : o.status === 'rejected' ? 'Refusé' : 'En attente'}</span>
         <small>{dateFr(o.createdAt?.toMillis() ?? 0)}</small>
       </li>)}</ul>}

@@ -38,10 +38,11 @@ const Legal = page(() => import('./pages/Legal'), 'Legal')
 const QuotePage = page(() => import('./pages/Quote'), 'QuotePage')
 const ContactPage = page(() => import('./pages/Contact'), 'ContactPage')
 const MeruPage = page(() => import('./pages/Meru'), 'MeruPage')
+const RechargePage = page(() => import('./pages/Meru'), 'RechargePage')
 import { migrateHashUrl, scrollToId, useRoute } from './router'
 import type { CurrentRoute } from './router'
 
-const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', devis: 'Demande de devis', 'recharge-meru': 'Recharge Meru en gourdes', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', examen: 'Examen', certificat: 'Vérification de certificat', verification: 'Vérification de l’e-mail', depot: 'Déposer de l’argent', moncash: 'Paiement MonCash', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales', introuvable: 'Page introuvable' }
+const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', devis: 'Demande de devis', 'recharge-meru': 'Recharge Meru en gourdes', recharge: 'Recharge en gourdes', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', examen: 'Examen', certificat: 'Vérification de certificat', verification: 'Vérification de l’e-mail', depot: 'Déposer de l’argent', moncash: 'Paiement MonCash', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales', introuvable: 'Page introuvable' }
 
 // Per-page description (search results, link previews).
 const descriptions: Partial<Record<CurrentRoute, string>> = {
@@ -94,6 +95,7 @@ function App() {
       {route === 'contact' && <ContactPage />}
       {route === 'devis' && <QuotePage />}
       {route === 'recharge-meru' && <MeruPage />}
+      {route === 'recharge' && <RechargePage />}
       {route === 'introuvable' && <NotFound />}
       {route === 'inscription' && <SignUp />}
       {route === 'connexion' && <SignIn />}

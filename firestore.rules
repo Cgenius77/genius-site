@@ -414,6 +414,28 @@ service cloud.firestore {
         && request.resource.data.enabled is bool;
     }
 
+    // Other recharge services (Wise, USDT…), same principle as Meru: rate (HTG for 1 unit), fee in percent,
+    // min/max in HTG. Public read, admin write. The id 'meru' is reserved (Meru keeps settings/meru).
+    match /recharges/{rid} {
+      allow read: if true;
+      allow delete: if isAdmin();
+      allow create, update: if isAdmin()
+        && rid.matches('[a-z0-9-]{2,30}') && rid != 'meru'
+        && request.resource.data.keys().hasOnly(['name', 'unit', 'rate', 'feePercent', 'min', 'max', 'enabled', 'order', 'accountLabel', 'accountPlaceholder', 'nameLabel', 'description', 'updatedAt', 'updatedBy'])
+        && shortText(request.resource.data.name, 2, 40)
+        && shortText(request.resource.data.unit, 1, 10)
+        && request.resource.data.rate is number && request.resource.data.rate > 0 && request.resource.data.rate <= 100000
+        && request.resource.data.feePercent is number && request.resource.data.feePercent >= 0 && request.resource.data.feePercent <= 50
+        && request.resource.data.min is int && request.resource.data.min >= 1
+        && request.resource.data.max is int && request.resource.data.max >= request.resource.data.min
+        && request.resource.data.enabled is bool
+        && request.resource.data.order is int
+        && shortText(request.resource.data.accountLabel, 2, 80)
+        && shortText(request.resource.data.accountPlaceholder, 0, 80)
+        && shortText(request.resource.data.nameLabel, 2, 80)
+        && shortText(request.resource.data.description, 0, 300);
+    }
+
     // Withdrawals on/off (limits and fees are set per withdrawal method). Public read, admin write.
     match /settings/withdrawals {
       allow read: if true;
@@ -626,6 +648,24 @@ service cloud.firestore {
         && d.fulfillment == 'pending'
         && paidFromWallet(orderId);
     }
+    // Other recharge (Wise, USDT…) paid with the HTG balance: same checks as Meru, against recharges/{itemId}.
+    function rechargeOrder(orderId) {
+      let d = request.resource.data;
+      let path = /databases/$(database)/documents/recharges/$(d.itemId);
+      return d.keys().hasOnly(['userId', 'userName', 'userPhone', 'userEmail', 'referredBy', 'kind', 'itemId', 'itemName', 'amount', 'currency', 'method', 'reference', 'status', 'paidWith', 'createdAt', 'rechargeAccount', 'rechargeName', 'rechargeOut', 'rechargeUnit', 'rechargeRate', 'rechargeFee', 'fulfillment'])
+        && d.kind == 'recharge' && d.itemId is string && d.itemId != 'meru'
+        && exists(path)
+        && get(path).data.enabled == true
+        && d.itemName == get(path).data.name
+        && d.currency == 'HTG'
+        && d.amount is int && d.amount >= get(path).data.min && d.amount <= get(path).data.max
+        && d.rechargeRate == get(path).data.rate && d.rechargeFee == get(path).data.feePercent && d.rechargeUnit == get(path).data.unit
+        && d.rechargeOut is number
+        && d.rechargeOut == float(math.round(float(d.amount) / float(get(path).data.rate) * (100.0 - float(get(path).data.feePercent)))) / 100.0
+        && shortText(d.rechargeAccount, 3, 120) && shortText(d.rechargeName, 2, 100)
+        && d.fulfillment == 'pending'
+        && paidFromWallet(orderId);
+    }
 
     // Orders: a signed-in user creates their own pending order; only the admin validates/refuses.
     // referredBy is copied from the user's profile so it cannot be forged (used for commissions in phase 3).
@@ -633,7 +673,7 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
-        && (formationOrder(orderId) || meruOrder(orderId))
+        && (formationOrder(orderId) || meruOrder(orderId) || rechargeOrder(orderId))
         && request.resource.data.createdAt == request.time
         && request.resource.data.referredBy == userDoc(request.auth.uid).data.referredBy
         && request.resource.data.reference is string && request.resource.data.reference.size() <= 80

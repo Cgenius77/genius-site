@@ -55,7 +55,7 @@ export function Overview({ adminUid }: { adminUid: string }) {
   const totalIn = inPeriod.reduce((s, e) => s + e.amount, 0)
   // Money per activity over the period (orders paid with the balance included: it is what each activity brought in).
   const paid = (orders ?? []).filter(o => o.status === 'paid' && (ms(o.validatedAt) || ms(o.createdAt)) >= since && (o.currency === 'USD' ? 'USD' : 'HTG') === currency)
-  const meru = paid.filter(o => o.kind === 'meru'), formations = paid.filter(o => o.kind !== 'meru')
+  const meru = paid.filter(o => o.kind === 'meru' || o.kind === 'recharge'), formations = paid.filter(o => o.kind === 'formation')
   const serviceList = (services ?? []).filter(x => x.at >= since && x.currency === currency)
   const sum = (l: { amount?: number | null }[]) => l.reduce((s, o) => s + (o.amount ?? 0), 0)
   const n = (c: number, w: string) => `${c} ${w}${c > 1 ? 's' : ''}`
@@ -83,7 +83,7 @@ export function Overview({ adminUid }: { adminUid: string }) {
 
       <h3 className="overview-subtitle">Revenus par activité</h3>
       <div className="kpi-grid">
-        <Kpi icon={<Smartphone size={18} />} label="Recharge Meru" value={formatMoney(sum(meru), currency)} hint={`${n(meru.length, 'recharge')} payée${meru.length > 1 ? 's' : ''}`} />
+        <Kpi icon={<Smartphone size={18} />} label="Recharges (Meru, etc.)" value={formatMoney(sum(meru), currency)} hint={`${n(meru.length, 'recharge')} payée${meru.length > 1 ? 's' : ''}`} />
         <Kpi icon={<GraduationCap size={18} />} label="Formations" value={formatMoney(sum(formations), currency)} hint={`${n(formations.length, 'vente')} validée${formations.length > 1 ? 's' : ''}`} />
         <Kpi icon={<Briefcase size={18} />} label="Services" value={formatMoney(sum(serviceList), currency)} hint={`${n(serviceList.length, 'paiement')} enregistré${serviceList.length > 1 ? 's' : ''}`} />
       </div>

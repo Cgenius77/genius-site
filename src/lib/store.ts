@@ -13,9 +13,11 @@ export type Order = {
   id: string
   userId: string; userName: string; userPhone: string; userEmail: string
   referredBy: string | null
-  kind: 'formation' | 'meru'; itemId: string; itemName: string
+  kind: 'formation' | 'meru' | 'recharge'; itemId: string; itemName: string
   // Meru top-up only (see lib/meru.ts).
   meruTag?: string; meruName?: string; meruUsd?: number; fulfillment?: 'pending' | 'done' | 'issue'; fulfillmentNote?: string
+  // Other recharges (Wise, USDT…, see lib/recharges.ts). fulfillment is shared with Meru.
+  rechargeAccount?: string; rechargeName?: string; rechargeOut?: number; rechargeUnit?: string
   amount: number | null; currency: string
   method: string; reference: string
   status: OrderStatus; rejectReason?: string; paidWith?: string

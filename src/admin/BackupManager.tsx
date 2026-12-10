@@ -7,7 +7,7 @@ import { db } from '../lib/firebase'
 // Nothing is written or deleted. Timestamps are kept as ISO dates.
 const DATA = ['users', 'wallets', 'orders', 'enrollments', 'deposits', 'withdrawals', 'withdrawalMethods', 'paymentMethods',
   'moncashPayments', 'referralCodes', 'formations', 'services', 'serviceCategories', 'testimonials', 'stats',
-  'communityLinks', 'media', 'siteImages', 'serviceImages', 'gallery']
+  'communityLinks', 'media', 'siteImages', 'serviceImages', 'gallery', 'recharges', 'serviceIncome']
 // Large images (several MB in total), only when asked.
 const IMAGES = ['formationCovers', 'mediaData', 'serviceImagesFull', 'galleryFull', 'heroImages', 'depositProofs', 'withdrawalQr']
 const SETTINGS = ['affiliation', 'boost', 'meru', 'withdrawals', 'moncash', 'delivery']

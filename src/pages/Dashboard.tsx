@@ -13,6 +13,7 @@ import type { Order } from '../lib/store'
 import { useMyDeposits } from '../lib/payments'
 import { submitReview, useMyReview } from '../lib/site'
 import { formatUsd, fulfillmentLabel } from '../lib/meru'
+import { formatUnit } from '../lib/recharges'
 import { useMyWithdrawals, withdrawalLabel } from '../lib/withdrawals'
 import { href, routeParam } from '../router'
 import { useFormation } from '../lib/formations'
@@ -149,11 +150,12 @@ export function Dashboard() {
         action={tab === 'apercu' && (orders?.length ?? 0) > 3 ? <a className="chip" href="/compte/demandes">Tout voir</a> : undefined}>
         {orders === null ? <p className="dash-empty">Chargement…</p> : orders.length === 0 ? <p className="dash-empty">Aucune demande pour le moment.</p> :
           <ul className="order-list">{(tab === 'apercu' ? orders.slice(0, 3) : orders).map(order => <li key={order.id}>
-            <div><strong>{order.itemName}</strong><small>N° {order.id.slice(0, 8).toUpperCase()} · {formatAmount(order.amount, order.currency)} · {order.method}{order.createdAt ? ` · ${order.createdAt.toDate().toLocaleDateString('fr-FR')}` : ''}</small>
+            <div><strong>{order.kind === 'recharge' ? `Recharge ${order.itemName}` : order.itemName}</strong><small>N° {order.id.slice(0, 8).toUpperCase()} · {formatAmount(order.amount, order.currency)} · {order.method}{order.createdAt ? ` · ${order.createdAt.toDate().toLocaleDateString('fr-FR')}` : ''}</small>
               {order.kind === 'meru' && <small>Vous recevez {formatUsd(order.meruUsd ?? 0)} sur {order.meruTag}</small>}
-              {order.kind === 'meru' && order.fulfillment === 'issue' && order.fulfillmentNote && <small className="reject-reason">{order.fulfillmentNote}</small>}
+              {order.kind === 'recharge' && <small>Vous recevez {formatUnit(order.rechargeOut ?? 0, order.rechargeUnit ?? 'USD')} sur {order.rechargeAccount}</small>}
+              {(order.kind === 'meru' || order.kind === 'recharge') && order.fulfillment === 'issue' && order.fulfillmentNote && <small className="reject-reason">{order.fulfillmentNote}</small>}
               {order.status === 'rejected' && order.rejectReason && <small className="reject-reason">{order.rejectReason}</small>}</div>
-            {order.kind === 'meru'
+            {order.kind === 'meru' || order.kind === 'recharge'
               ? <span className={`status status-${order.fulfillment === 'done' ? 'paid' : order.fulfillment === 'issue' ? 'rejected' : 'pending'}`}>{fulfillmentLabel[order.fulfillment ?? 'pending']}</span>
               : <StatusBadge status={order.status} />}
           </li>)}</ul>}
@@ -177,18 +179,19 @@ function TransactionHistory({ deposits, withdrawals, orders }: { deposits: Depos
   const show = (f: typeof filter) => filter === 'all' || filter === f
   const rows = [
     ...(!show('buy') ? [] : (orders ?? []).map(o => {
-      const meru = o.kind === 'meru', wallet = o.paidWith === 'wallet'
-      const Icon = meru ? Smartphone : o.kind === 'formation' ? GraduationCap : ShoppingBag
+      const meru = o.kind === 'meru', recharge = o.kind === 'recharge', wallet = o.paidWith === 'wallet'
+      const Icon = meru || recharge ? Smartphone : o.kind === 'formation' ? GraduationCap : ShoppingBag
       const refused = o.status === 'rejected'
       return { key: 'o' + o.id, time: o.createdAt?.toMillis() ?? Date.now(), node: <li key={'o' + o.id} className="tx-row">
         <span className="tx-icon is-buy" aria-hidden="true"><Icon size={18} /></span>
-        <div><strong>{meru ? `Recharge Meru · ${o.meruTag ?? ''}` : o.kind === 'formation' ? `Formation · ${o.itemName}` : o.itemName}</strong>
+        <div><strong>{meru ? `Recharge Meru · ${o.meruTag ?? ''}` : recharge ? `Recharge ${o.itemName} · ${o.rechargeAccount ?? ''}` : o.kind === 'formation' ? `Formation · ${o.itemName}` : o.itemName}</strong>
           <small>N° {o.id.slice(0, 8).toUpperCase()} · {wallet ? 'Payé avec le solde' : o.method}{o.reference ? ` · ID ${o.reference}` : ''} · {day(o.createdAt)}</small>
           {meru && <small>Vous recevez {formatUsd(o.meruUsd ?? 0)} sur Meru</small>}
-          {meru && o.fulfillment === 'issue' && o.fulfillmentNote && <small className="reject-reason">{o.fulfillmentNote}</small>}
+          {recharge && <small>Vous recevez {formatUnit(o.rechargeOut ?? 0, o.rechargeUnit ?? 'USD')} sur {o.itemName}</small>}
+          {(meru || recharge) && o.fulfillment === 'issue' && o.fulfillmentNote && <small className="reject-reason">{o.fulfillmentNote}</small>}
           {o.status === 'rejected' && o.rejectReason && <small className="reject-reason">{o.rejectReason}</small>}</div>
         <div className="tx-side"><strong className={`tx-amount ${refused ? 'is-void' : 'is-out'}`}>{o.amount === null ? '—' : `${wallet ? '− ' : ''}${formatAmount(o.amount, o.currency)}`}</strong>
-          {meru ? <span className={`status status-${o.fulfillment === 'done' ? 'paid' : o.fulfillment === 'issue' ? 'rejected' : 'pending'}`}>{fulfillmentLabel[o.fulfillment ?? 'pending']}</span>
+          {meru || recharge ? <span className={`status status-${o.fulfillment === 'done' ? 'paid' : o.fulfillment === 'issue' ? 'rejected' : 'pending'}`}>{fulfillmentLabel[o.fulfillment ?? 'pending']}</span>
             : <StatusBadge status={o.status} />}</div>
       </li> }
     })),
