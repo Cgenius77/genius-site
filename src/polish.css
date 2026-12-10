@@ -33,15 +33,41 @@
 .recharge-switch .chip[aria-current="page"]{background:var(--blue);border-color:var(--blue);color:#fff}
 
 /* Payment method QR code (deposit and formation payment pages) */
-.method-qr{display:grid;gap:10px;margin:0 0 14px;padding:14px;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
-.method-qr-title{display:flex;align-items:center;gap:8px;margin:0;font-weight:700}
-.method-qr-body{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
-.method-qr-img{display:block;width:200px;max-width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:12px;background:#fff;border:1px solid var(--border)}
+.method-qr{display:grid;gap:8px;margin:0;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.method-qr-title{display:flex;align-items:center;gap:6px;margin:0;font-weight:700;font-size:.92rem}
+.method-qr-body{display:flex;gap:12px;align-items:center}
+.method-qr-img{display:block;flex:none;width:130px;max-width:100%;height:auto;aspect-ratio:1;object-fit:contain;border-radius:10px;background:#fff;border:1px solid var(--border)}
 .method-qr-img.is-loading{background:var(--surface-2)}
-.method-qr-text{display:grid;gap:10px;flex:1 1 180px;min-width:0}
-.method-qr-text p{margin:0;color:var(--muted);font-size:.92rem;white-space:pre-line}
-.method-qr-dl{justify-self:start}
-@media(max-width:600px){.method-qr-body{flex-direction:column;align-items:stretch}.method-qr-img{margin:0 auto;width:220px}.method-qr-dl{justify-self:stretch}}
+.method-qr-text{display:grid;gap:8px;flex:1 1 auto;min-width:0}
+.method-qr-text p{margin:0;color:var(--muted);font-size:.86rem;line-height:1.45;white-space:pre-line}
+.method-qr-dl{justify-self:start;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 12px;border-radius:999px;background:var(--blue);color:#fff;font-weight:700;font-size:.8rem;text-decoration:none;transition:background .15s,transform .15s}
+.method-qr-dl:hover{background:#0052cc;color:#fff;transform:translateY(-1px)}
+.method-qr-dl:focus-visible{outline:3px solid #0066ff55;outline-offset:2px}
+@media(max-width:420px){.method-qr-img{width:110px}}
+/* Pages de paiement plus compactes (dépôt + commande) */
+.checkout{padding-top:16px}
+.checkout .back-link{margin-bottom:8px;font-size:.9rem}
+.checkout .stepper{margin-top:14px}
+.checkout-grid{margin-top:16px;gap:14px}
+.checkout-card{padding:18px}
+.checkout-card .auth-form{gap:12px;margin-top:4px}
+.checkout-step-title{font-size:1.05rem}
+.checkout .field label{margin-bottom:4px;font-size:.88rem}
+.deposit-methods{gap:8px}
+.deposit-method{min-height:60px;padding:10px 12px;gap:12px}
+.deposit-head{gap:10px}
+.deposit-head small{font-size:.84rem}
+.method-guide{gap:8px;padding:12px}
+.method-guide-steps{gap:6px}
+.method-guide-steps li{grid-template-columns:22px 1fr;gap:8px;font-size:.88rem;line-height:1.45}
+.method-guide-steps li::before{width:22px;height:22px;font-size:.74rem}
+.pay-box{padding:2px 12px 10px}
+.pay-box-row{padding:8px 0;font-size:.92rem}
+.proof-drop{padding:14px;gap:2px}
+.checkout .form-note{font-size:.84rem}
+.checkout-summary{padding:16px}
+@media(min-width:900px){.checkout-card{padding:22px}.checkout{max-width:880px}.checkout .deposit-card{max-width:600px}}
+@media(max-width:600px){.checkout-card{padding:14px}.checkout-title{font-size:1.4rem}.step-label{font-size:.66rem}.step-dot{width:26px;height:26px}}
 
 /* ---------- 2. Scroll animation ---------- */
 .reveal{opacity:0;transform:translateY(18px);transition:opacity .6s var(--ease-out),transform .6s var(--ease-out);transition-delay:var(--reveal-delay,0ms)}
@@ -149,3 +175,4 @@
   body{font-size:14px}
   .tab,.contact-tab,.boost-tab{padding:6px 9px}
 }
+@media(min-width:900px){.checkout:has(.deposit-card) .stepper{max-width:600px}}

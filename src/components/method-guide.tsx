@@ -76,7 +76,7 @@ export function MethodQr({ method }: { method: PaymentMethod }) {
         : <img className="method-qr-img" src={image} alt={`QR code de paiement ${method.name}`} width={220} height={220} />}
       <div className="method-qr-text">
         {method.qrText && <p>{method.qrText}</p>}
-        {image && <a className="button button-ghost method-qr-dl" href={image} download={`qr-${method.id}.jpg`}><Download size={16} aria-hidden="true" /> Télécharger le QR</a>}
+        {image && <a className="method-qr-dl" href={image} download={`qr-${method.id}.jpg`}><Download size={14} aria-hidden="true" /> Télécharger le QR</a>}
       </div>
     </div>
   </div>
