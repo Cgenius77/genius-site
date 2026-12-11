@@ -58,7 +58,7 @@ export function authErrorMessage(error: unknown) {
     'auth/invalid-email': 'Adresse e-mail invalide.',
     'auth/weak-password': 'Le mot de passe doit contenir au moins 6 caractères.',
     'auth/invalid-credential': 'E-mail ou mot de passe incorrect.',
-    'auth/user-not-found': 'Aucun compte avec cet e-mail.',
+    'auth/user-not-found': 'E-mail ou mot de passe incorrect.',
     'auth/wrong-password': 'E-mail ou mot de passe incorrect.',
     'auth/too-many-requests': 'Trop de tentatives. Réessayez dans quelques minutes.',
     'auth/network-request-failed': 'Problème de connexion internet. Réessayez.',

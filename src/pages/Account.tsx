@@ -151,6 +151,7 @@ export function SignIn() {
         <button className="button button-primary button-block" type="submit" disabled={busy}>{busy ? 'Connexion…' : 'Se connecter'}</button>
       </form>
       <p className="auth-switch">Pas encore de compte ? <a href={href('inscription')}>Créer un compte</a></p>
+      <p className="anti-phishing">Site officiel : <strong>geniusagency.net</strong>. Genius Agency HT ne vous demandera jamais votre mot de passe, votre code de vérification ou votre code PIN par WhatsApp.</p>
     </>}
   </AuthLayout>
 }

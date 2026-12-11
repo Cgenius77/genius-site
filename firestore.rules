@@ -12,6 +12,14 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function userDoc(uid) { return get(/databases/$(database)/documents/users/$(uid)); }
     function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    // Money operations (deposits, purchases, withdrawals) need a verified e-mail. Accounts created
+    // before the e-mail code went live (11 Dec. 2026 03:06 UTC, same date as OTP_SINCE in src/lib/otp.ts)
+    // are left as they were, as the owner decided.
+    function verifiedOrLegacy() {
+      return request.auth.token.email_verified == true
+        || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+            && userDoc(request.auth.uid).data.get('createdAt', timestamp.value(0)) < timestamp.value(1796958360000));
+    }
 
     // A referrer must be an existing agent.
     function validReferrer(ref) {
@@ -79,6 +87,7 @@ service cloud.firestore {
     }
     function walletWithdrawal(uid, wid) {
       return wid is string
+        && resource.data.get('lastWithdrawalId', '') != wid
         && !exists(/databases/$(database)/documents/withdrawals/$(wid))
         && existsAfter(/databases/$(database)/documents/withdrawals/$(wid))
         && withdrawalAfter(wid).userId == uid
@@ -123,6 +132,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['userId', 'userName', 'userEmail', 'userPhone', 'amount', 'currency', 'methodId', 'methodName', 'network', 'feePercent', 'fee', 'received', 'account', 'accountName', 'hasQr', 'status', 'createdAt'])
         && request.resource.data.userId == request.auth.uid
+        && verifiedOrLegacy()
         && withdrawalSettings().enabled == true
         && request.resource.data.methodId is string
         && exists(/databases/$(database)/documents/withdrawalMethods/$(request.resource.data.methodId))
@@ -140,7 +150,8 @@ service cloud.firestore {
         && shortText(request.resource.data.userName, 0, 100)
         && shortText(request.resource.data.userEmail, 0, 200)
         && shortText(request.resource.data.userPhone, 0, 40)
-        && getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.lastWithdrawalId == wid;
+        && getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.lastWithdrawalId == wid
+        && get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.get('lastWithdrawalId', '') != wid;
       allow update, delete: if isAdmin();
     }
 
@@ -160,6 +171,7 @@ service cloud.firestore {
     function orderAfter(id) { return getAfter(/databases/$(database)/documents/orders/$(id)).data; }
     function walletPurchase(uid, orderId) {
       return orderId is string
+        && resource.data.get('lastOrderId', '') != orderId
         && !exists(/databases/$(database)/documents/orders/$(orderId))
         && existsAfter(/databases/$(database)/documents/orders/$(orderId))
         && orderAfter(orderId).userId == uid
@@ -208,7 +220,9 @@ service cloud.firestore {
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.status == 'pending'
         && request.resource.data.createdAt == request.time
+        && verifiedOrLegacy()
         && exists(/databases/$(database)/documents/paymentMethods/$(request.resource.data.methodId))
+        && get(/databases/$(database)/documents/paymentMethods/$(request.resource.data.methodId)).data.get('enabled', true) != false
         && request.resource.data.currency == get(/databases/$(database)/documents/paymentMethods/$(request.resource.data.methodId)).data.currency
         && request.resource.data.amount is number && request.resource.data.amount > 0
         && ((request.resource.data.currency == 'HTG' && request.resource.data.amount <= 1000000)
@@ -625,7 +639,8 @@ service cloud.firestore {
       return request.resource.data.status == 'paid'
         && request.resource.data.paidWith == 'wallet'
         && request.resource.data.amount is number && request.resource.data.amount > 0
-        && getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.lastOrderId == orderId;
+        && getAfter(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.lastOrderId == orderId
+        && get(/databases/$(database)/documents/wallets/$(request.auth.uid)).data.get('lastOrderId', '') != orderId;
     }
     function formationOrder(orderId) {
       return request.resource.data.keys().hasOnly(['userId', 'userName', 'userPhone', 'userEmail', 'referredBy', 'kind', 'itemId', 'itemName', 'amount', 'currency', 'method', 'reference', 'status', 'paidWith', 'createdAt'])
@@ -684,6 +699,7 @@ service cloud.firestore {
       allow read: if signedIn() && (resource.data.userId == request.auth.uid || isAdmin());
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
+        && verifiedOrLegacy()
         && (formationOrder(orderId) || meruOrder(orderId) || rechargeOrder(orderId))
         && request.resource.data.createdAt == request.time
         && request.resource.data.referredBy == userDoc(request.auth.uid).data.referredBy

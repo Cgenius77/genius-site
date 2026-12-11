@@ -191,3 +191,6 @@
 .otp-link:disabled{opacity:.55;cursor:default}
 .otp-link:not(:disabled):hover{text-decoration:underline}
 @media(max-width:380px){.otp-boxes{gap:6px}.otp-box{height:48px;font-size:1.3rem!important}}
+/* Message anti-fraude (connexion, code e-mail) */
+.anti-phishing{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-size:.8rem;line-height:1.45;text-align:center}
+.anti-phishing strong{color:var(--text)}

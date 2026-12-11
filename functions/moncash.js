@@ -19,6 +19,10 @@ export const HOSTS = {
 export const ORDER_RE = /^mc[0-9a-f]{20}$/
 const TX_RE = /^[0-9A-Za-z_-]{3,64}$/
 const round2 = n => Math.round(n * 100) / 100
+// E-mail code (OTP) went live on 11 Dec. 2026 03:06 UTC: older accounts keep working unverified.
+export const OTP_SINCE_MS = Date.parse('2026-12-11T03:06:00Z')
+const millis = t => (t && typeof t.toMillis === 'function' ? t.toMillis() : typeof t === 'number' ? t : t && t._seconds ? t._seconds * 1000 : NaN)
+export const isVerifiedOrLegacy = (user, profile) => user.email_verified === true || millis(profile && profile.createdAt) < OTP_SINCE_MS
 
 // ---------- MonCash REST client (credentials stay on the server) ----------
 export function moncashClient({ mode, clientId, secret, fetchImpl = fetch }) {
@@ -117,13 +121,15 @@ export function makeHandler({ db, FieldValue, verifyIdToken, client, mode, now =
   async function create(req, res, user) {
     const s = (await db.doc('settings/moncash').get()).data() || {}
     if (s.enabled !== true) return send(res, 403, { error: 'disabled' })
+    // Same rule as firestore.rules verifiedOrLegacy(): new accounts must have confirmed their e-mail.
+    const profile = (await db.doc(`users/${user.uid}`).get()).data() || {}
+    if (!isVerifiedOrLegacy(user, profile)) return send(res, 403, { error: 'email-not-verified' })
     const amount = Number(req.body && req.body.amount)
     const min = Number(s.min) || 50, max = Number(s.max) || 75000
     if (!Number.isInteger(amount) || amount < min || amount > max) return send(res, 400, { error: 'amount', min, max })
     // Anti-abuse: at most 5 unfinished payments started in the last 15 minutes.
     const recent = await db.collection('moncashPayments').where('userId', '==', user.uid).where('status', '==', 'created').get()
     if (recent.docs.filter(x => Number(x.data().createdAtMs) > now() - 15 * 60_000).length >= 5) return send(res, 429, { error: 'too-many' })
-    const profile = (await db.doc(`users/${user.uid}`).get()).data() || {}
     const orderId = 'mc' + randomBytes(10).toString('hex')
     const payRef = db.doc(`moncashPayments/${orderId}`)
     await payRef.create({

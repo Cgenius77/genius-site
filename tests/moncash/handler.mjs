@@ -68,7 +68,9 @@ async function fakeFetch(url, init) {
 }
 
 const client = moncashClient({ mode: 'sandbox', clientId: 'test-id', secret: 'test-secret', fetchImpl: fakeFetch })
-const users = { 'tok-alice': { uid: 'alice', email: 'a@example.com' }, 'tok-bob': { uid: 'bob', email: 'b@example.com' } }
+const users = { 'tok-alice': { uid: 'alice', email: 'a@example.com', email_verified: true }, 'tok-bob': { uid: 'bob', email: 'b@example.com', email_verified: true },
+  // New account (created after the e-mail code went live) that has not confirmed its e-mail, and an older one.
+  'tok-new': { uid: 'newbie', email: 'n@example.com', email_verified: false }, 'tok-old': { uid: 'oldie', email: 'o@example.com', email_verified: false } }
 const handler = makeHandler({ db, FieldValue, client, mode: 'sandbox', verifyIdToken: async t => { if (!users[t]) throw new Error('bad'); return users[t] }, log: { info() {}, error() {} } })
 
 async function call(path, { method = 'POST', token, body = {}, query = {} } = {}) {
@@ -87,6 +89,16 @@ store.set('wallets/alice', { htg: 100, usd: 5 })
 
 let r = await call('/api/moncash/create', { body: { amount: 500 } })
 t('Sans connexion : refusé (401)', r.code === 401)
+store.set('settings/moncash', { enabled: true, min: 50, max: 10000 })
+store.set('users/newbie', { fullName: 'New', createdAt: { _seconds: Date.parse('2026-12-12T10:00:00Z') / 1000 } })
+store.set('users/oldie', { fullName: 'Old', createdAt: { _seconds: Date.parse('2026-11-01T10:00:00Z') / 1000 } })
+r = await call('/api/moncash/create', { token: 'tok-new', body: { amount: 500 } })
+t('Nouveau compte sans e-mail vérifié : refusé (403)', r.code === 403 && r.body.error === 'email-not-verified')
+t('… et aucun paiement créé pour lui', ![...store.keys()].some(k => k.startsWith('moncashPayments/') && store.get(k).userId === 'newbie'))
+r = await call('/api/moncash/create', { token: 'tok-old', body: { amount: 500 } })
+t('Ancien compte non vérifié : accepté (non touché)', r.code === 200 && typeof r.body.url === 'string')
+for (const k of [...store.keys()]) if (k.startsWith('moncashPayments/') && store.get(k).userId === 'oldie') store.delete(k)
+store.delete('settings/moncash')
 r = await call('/api/moncash/create', { token: 'tok-alice', body: { amount: 500 } })
 t('MonCash désactivé dans l’admin : refusé (403)', r.code === 403)
 

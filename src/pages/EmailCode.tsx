@@ -122,6 +122,7 @@ export function EmailCode() {
         </button>
       </div>
       <p className="form-note">Le code est valable 15 minutes. Ne le partagez avec personne.</p>
+      <p className="anti-phishing">Site officiel : <strong>geniusagency.net</strong>. Genius Agency HT ne vous demandera jamais votre mot de passe, votre code de vérification ou votre code PIN par WhatsApp.</p>
     </form>
   </AuthLayout>
 }

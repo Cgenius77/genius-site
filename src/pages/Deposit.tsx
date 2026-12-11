@@ -21,6 +21,7 @@ const moncashError = (e: unknown) => {
   if (err?.message === 'amount' && err.data?.min) return `Montant entre ${formatMoney(err.data.min, 'HTG')} et ${formatMoney(err.data.max ?? 0, 'HTG')}.`
   if (err?.message === 'disabled') return 'Le paiement MonCash automatique est momentanément indisponible.'
   if (err?.message === 'too-many') return 'Trop de paiements commencés. Réessayez dans quelques minutes.'
+  if (err?.message === 'email-not-verified') return 'Vérifiez d’abord votre adresse e-mail (Mon compte, Sécurité, « Vérifier »).'
   return 'Impossible d’ouvrir le paiement MonCash. Vérifiez votre connexion et réessayez.'
 }
 
