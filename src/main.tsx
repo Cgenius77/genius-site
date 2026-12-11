@@ -1,6 +1,6 @@
 import { lazy, StrictMode, Suspense, useEffect } from 'react'
 import type { ComponentType } from 'react'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { ArrowUp } from 'lucide-react'
 import '@fontsource-variable/plus-jakarta-sans/wght.css'
 import '@fontsource-variable/inter/wght.css'
@@ -119,5 +119,23 @@ function App() {
   </>
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><AuthProvider><App /></AuthProvider></StrictMode>)
+const rootEl = document.getElementById('root')!
+const app = <StrictMode><AuthProvider><App /></AuthProvider></StrictMode>
+if ((window as { __PRERENDER__?: boolean }).__PRERENDER__) {
+  // Build step (scripts/prerender.mjs): React's static rendering of the home page, with the markers
+  // hydrateRoot needs. Run in the build browser; this chunk is never loaded by visitors.
+  // prerender (react-dom/static) waits for everything, lazy parts included, and returns complete HTML.
+  void import('react-dom/static').then(async ({ prerender }) => {
+    // progressiveChunkSize: never split large sections into pieces revealed later by script.
+    const { prelude } = await prerender(app, { progressiveChunkSize: Number.POSITIVE_INFINITY })
+    ;(window as { __SSR_HTML__?: string }).__SSR_HTML__ = await new Response(prelude).text()
+  })
+} else if (rootEl.hasAttribute('data-ssr')) {
+  // Home page served with its prerendered HTML: React takes over the elements already on screen
+  // instead of rebuilding them (the main text is not painted twice). If anything differs, React
+  // renders the page itself, as before.
+  hydrateRoot(rootEl, app, { onRecoverableError: (error) => console.warn('[hydration]', error) })
+} else {
+  createRoot(rootEl).render(app)
+}
 startReveal()
