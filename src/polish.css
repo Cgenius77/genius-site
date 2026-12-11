@@ -194,3 +194,12 @@
 /* Message anti-fraude (connexion, code e-mail) */
 .anti-phishing{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);font-size:.8rem;line-height:1.45;text-align:center}
 .anti-phishing strong{color:var(--text)}
+/* Pages légales */
+.legal-updated{margin:6px 0 0;color:var(--muted);font-size:.86rem}
+.legal-intro p{margin:14px 0 0;color:var(--text-soft)}
+.legal-section p,.legal-section ul{margin:10px 0 0;color:var(--text-soft);line-height:1.6}
+.legal-section ul{padding-left:20px;display:grid;gap:6px}
+.legal-section a,.legal-links a{color:var(--blue);font-weight:700}
+.legal-todo{display:inline;padding:1px 6px;border-radius:6px;background:#fff3cd;color:#7a4a00;font-weight:700;font-size:.92em}
+.legal-links{margin-top:32px;padding-top:16px;border-top:1px solid var(--border);color:var(--muted)}
+.check a{color:var(--blue);font-weight:700;text-decoration:underline}

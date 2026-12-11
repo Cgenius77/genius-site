@@ -43,19 +43,13 @@ const MeruPage = page(() => import('./pages/Meru'), 'MeruPage')
 const RechargePage = page(() => import('./pages/Meru'), 'RechargePage')
 import { migrateHashUrl, scrollToId, useRoute } from './router'
 import type { CurrentRoute } from './router'
+// Titles and descriptions are shared with scripts/route-heads.mjs (static <head> per public page).
+import seo from './seo-routes.json'
 
-const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', devis: 'Demande de devis', 'recharge-meru': 'Recharge Meru en gourdes', recharge: 'Recharge en gourdes', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', examen: 'Examen', certificat: 'Vérification de certificat', verification: 'Vérification de l’e-mail', 'verifier-email': 'Vérifier mon e-mail', depot: 'Déposer de l’argent', moncash: 'Paiement MonCash', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales', introuvable: 'Page introuvable' }
+const titles = seo.titles as Record<CurrentRoute, string>
 
 // Per-page description (search results, link previews).
-const descriptions: Partial<Record<CurrentRoute, string>> = {
-  accueil: 'Genius Agency HT, agence digitale en Haïti : marketing digital, création de sites, design, formations en ligne, recharges et paiements. Commandez sur WhatsApp.',
-  services: 'Recharges Meru, USDT, cartes cadeaux, boostage Facebook et TikTok, logo, branding et supports imprimés : nos services et nos tarifs.',
-  formations: 'Formations pratiques en ligne : design, création de site, publicité et plus. Paiement par solde, MonCash, NatCash, USDT ou PayPal.',
-  affiliation: 'Devenez agent affilié Genius Agency HT et touchez des commissions sur les services, les formations et les nouveaux agents.',
-  contact: 'Contactez Genius Agency HT sur WhatsApp : +509 3943 1714 ou +509 4372 2419. Échanges en français et en créole.',
-}
-descriptions.devis = 'Demandez un devis à Genius Agency HT : site internet, marketing digital, identité visuelle et design. Réponse sur WhatsApp.'
-descriptions['recharge-meru'] = 'Rechargez votre compte Meru en gourdes avec Genius Agency HT : calcul automatique du montant reçu en dollars, taux et frais affichés, paiement par solde ou WhatsApp.'
+const descriptions = seo.descriptions as Partial<Record<CurrentRoute, string>>
 const SITE = 'https://geniusagency.net'
 // Pages that must not appear in search results (private or transactional).
 const noindex = new Set<CurrentRoute>(['inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'cours', 'examen', 'certificat', 'verification', 'verifier-email', 'depot', 'moncash', 'introuvable'])
@@ -88,7 +82,8 @@ function App() {
     setMeta('link[rel="canonical"]', 'href', url)
     setMeta('meta[property="og:url"]', 'content', url)
     setMeta('meta[property="og:title"]', 'content', document.title)
-    const description = descriptions[route]
+    // Pages without their own text fall back to the home description (not the previous page's).
+    const description = descriptions[route] ?? descriptions.accueil
     if (description) { setMeta('meta[name="description"]', 'content', description); setMeta('meta[property="og:description"]', 'content', description) }
     setRobots(!noindex.has(route))
   })

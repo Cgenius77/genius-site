@@ -87,6 +87,42 @@
           }
         },
         {
+          "source": "/services",
+          "destination": "/services.html"
+        },
+        {
+          "source": "/formations",
+          "destination": "/formations.html"
+        },
+        {
+          "source": "/affiliation",
+          "destination": "/affiliation.html"
+        },
+        {
+          "source": "/contact",
+          "destination": "/contact.html"
+        },
+        {
+          "source": "/devis",
+          "destination": "/devis.html"
+        },
+        {
+          "source": "/recharge-meru",
+          "destination": "/recharge-meru.html"
+        },
+        {
+          "source": "/confidentialite",
+          "destination": "/confidentialite.html"
+        },
+        {
+          "source": "/conditions",
+          "destination": "/conditions.html"
+        },
+        {
+          "source": "/mentions-legales",
+          "destination": "/mentions-legales.html"
+        },
+        {
           "source": "**",
           "destination": "/index.html"
         }

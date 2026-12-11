@@ -103,7 +103,7 @@ export function SignUp() {
           </dl>
           <label className={`check ${errors.terms ? 'has-error' : ''}`}>
             <input type="checkbox" checked={data.terms} onChange={set('terms')} />
-            <span>J’accepte les conditions d’utilisation et la politique de confidentialité de Genius Agency.</span>
+            <span>J’accepte les <a href={href('conditions')} target="_blank" rel="noopener">conditions générales</a> et la <a href={href('confidentialite')} target="_blank" rel="noopener">politique de confidentialité</a> de Genius Agency HT.</span>
           </label>
           {errors.terms && <p className="field-error">{errors.terms}</p>}
         </>}
