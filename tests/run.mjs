@@ -19,6 +19,7 @@ const results = []
 if (mode === 'rules' || mode === 'all') {
   for (const f of ['rules-v2', 'wallet', 'deposits', 'promotions', 'meru', 'withdrawals', 'images', 'progress', 'academy', 'content', 'exams', 'notify']) results.push(await run(`tests/security/${f}.mjs`))
   results.push(await run('tests/moncash/handler.mjs'))
+  results.push(await run('tests/otp/handler.mjs'))
   results.push(await run('tests/bunny/handler.mjs'))
   results.push(await run('tests/academy/handler.mjs'))
   results.push(await run('tests/academy/exams.mjs'))

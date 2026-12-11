@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 // Real URLs (/services, /formation/canva…) with the History API. Firebase Hosting rewrites every
 // unknown path to index.html (firebase.json). Old "#/…" links are converted on load (migrateHashUrl).
-export const routes = ['accueil', 'services', 'formations', 'affiliation', 'contact', 'devis', 'recharge-meru', 'recharge', 'inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'formation', 'cours', 'examen', 'certificat', 'verification', 'depot', 'moncash', 'confidentialite', 'conditions', 'mentions-legales'] as const
+export const routes = ['accueil', 'services', 'formations', 'affiliation', 'contact', 'devis', 'recharge-meru', 'recharge', 'inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'formation', 'cours', 'examen', 'certificat', 'verification', 'verifier-email', 'depot', 'moncash', 'confidentialite', 'conditions', 'mentions-legales'] as const
 export type Route = typeof routes[number]
 // 'introuvable' = a path that matches no page (404).
 export type CurrentRoute = Route | 'introuvable'

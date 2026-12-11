@@ -11,7 +11,8 @@ import { startReveal } from './lib/reveal'
 import { BottomNav, Footer, Navbar } from './components/layout'
 import { WhatsAppButton } from './components/ui'
 import { Home } from './pages/Home'
-import { AuthProvider, captureReferral, captureResetLink } from './lib/session'
+import { AuthProvider, captureReferral, captureResetLink, useAuth } from './lib/session'
+import { needsOtp } from './lib/otp'
 import { NotFound } from './pages/NotFound'
 
 // Secondary pages are code-split: the home page (first visit, often on mobile data) no longer
@@ -27,6 +28,7 @@ const Dashboard = page(() => import('./pages/Dashboard'), 'Dashboard')
 const ForgotPassword = page(() => import('./pages/Password'), 'ForgotPassword')
 const ResetPassword = page(() => import('./pages/Password'), 'ResetPassword')
 const VerifyEmail = page(() => import('./pages/Password'), 'VerifyEmail')
+const EmailCode = page(() => import('./pages/EmailCode'), 'EmailCode')
 const Checkout = page(() => import('./pages/Checkout'), 'Checkout')
 const FormationDetail = page(() => import('./pages/FormationDetail'), 'FormationDetail')
 const Course = page(() => import('./pages/Course'), 'Course')
@@ -42,7 +44,7 @@ const RechargePage = page(() => import('./pages/Meru'), 'RechargePage')
 import { migrateHashUrl, scrollToId, useRoute } from './router'
 import type { CurrentRoute } from './router'
 
-const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', devis: 'Demande de devis', 'recharge-meru': 'Recharge Meru en gourdes', recharge: 'Recharge en gourdes', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', examen: 'Examen', certificat: 'Vérification de certificat', verification: 'Vérification de l’e-mail', depot: 'Déposer de l’argent', moncash: 'Paiement MonCash', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales', introuvable: 'Page introuvable' }
+const titles = { accueil: 'Accueil', services: 'Services', formations: 'Formations', affiliation: 'Affiliation', contact: 'Contact', devis: 'Demande de devis', 'recharge-meru': 'Recharge Meru en gourdes', recharge: 'Recharge en gourdes', inscription: 'Créer un compte', connexion: 'Connexion', compte: 'Mon compte', paiement: 'Inscription à une formation', 'mot-de-passe-oublie': 'Mot de passe oublié', reinitialiser: 'Nouveau mot de passe', formation: 'Formation', cours: 'Mes cours', examen: 'Examen', certificat: 'Vérification de certificat', verification: 'Vérification de l’e-mail', 'verifier-email': 'Vérifier mon e-mail', depot: 'Déposer de l’argent', moncash: 'Paiement MonCash', confidentialite: 'Politique de confidentialité', conditions: 'Conditions générales', 'mentions-legales': 'Mentions légales', introuvable: 'Page introuvable' }
 
 // Per-page description (search results, link previews).
 const descriptions: Partial<Record<CurrentRoute, string>> = {
@@ -56,7 +58,7 @@ descriptions.devis = 'Demandez un devis à Genius Agency HT : site internet, mar
 descriptions['recharge-meru'] = 'Rechargez votre compte Meru en gourdes avec Genius Agency HT : calcul automatique du montant reçu en dollars, taux et frais affichés, paiement par solde ou WhatsApp.'
 const SITE = 'https://geniusagency.net'
 // Pages that must not appear in search results (private or transactional).
-const noindex = new Set<CurrentRoute>(['inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'cours', 'examen', 'certificat', 'verification', 'depot', 'moncash', 'introuvable'])
+const noindex = new Set<CurrentRoute>(['inscription', 'connexion', 'compte', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'cours', 'examen', 'certificat', 'verification', 'verifier-email', 'depot', 'moncash', 'introuvable'])
 
 function setMeta(selector: string, attr: string, value: string) {
   const el = document.head.querySelector(selector)
@@ -73,8 +75,13 @@ migrateHashUrl()
 captureReferral()
 captureResetLink()
 
+// New accounts must confirm their e-mail (6-digit code) before using these pages.
+const OTP_GATED = new Set<CurrentRoute>(['compte', 'depot', 'moncash', 'paiement', 'cours', 'examen'])
+
 function App() {
   const route = useRoute()
+  const { user } = useAuth()
+  const page: CurrentRoute = user && OTP_GATED.has(route) && needsOtp(user) ? 'verifier-email' : route
   useEffect(() => {
     document.title = route === 'accueil' ? 'Genius Agency HT | Agence digitale en Haïti : marketing, design, formations' : `${titles[route]} | Genius Agency HT`
     const url = SITE + (window.location.pathname === '/' ? '/' : route === 'services' ? '/services' : window.location.pathname.replace(/\/+$/, ''))
@@ -88,29 +95,30 @@ function App() {
   return <>
     <button type="button" className="skip-link" onClick={() => scrollToId('contenu')}>Aller au contenu</button><Navbar route={route} />
     <main id="contenu" tabIndex={-1} key={route}><Suspense fallback={<div className="page-loading" role="status" aria-label="Chargement de la page" />}>
-      {route === 'accueil' && <Home />}
-      {route === 'services' && <Services />}
-      {route === 'formations' && <Formations />}
-      {route === 'affiliation' && <Affiliation />}
-      {route === 'contact' && <ContactPage />}
-      {route === 'devis' && <QuotePage />}
-      {route === 'recharge-meru' && <MeruPage />}
-      {route === 'recharge' && <RechargePage />}
-      {route === 'introuvable' && <NotFound />}
-      {route === 'inscription' && <SignUp />}
-      {route === 'connexion' && <SignIn />}
-      {route === 'compte' && <Dashboard />}
-      {route === 'mot-de-passe-oublie' && <ForgotPassword />}
-      {route === 'reinitialiser' && <ResetPassword />}
-      {route === 'verification' && <VerifyEmail />}
-      {route === 'depot' && <Deposit />}
-      {route === 'moncash' && <MoncashReturn />}
-      {route === 'paiement' && <Checkout />}
-      {route === 'formation' && <FormationDetail />}
-      {route === 'cours' && <Course />}
-      {route === 'examen' && <Exam />}
-      {route === 'certificat' && <CertificatePage />}
-      {(route === 'confidentialite' || route === 'conditions' || route === 'mentions-legales') && <Legal />}
+      {page === 'accueil' && <Home />}
+      {page === 'services' && <Services />}
+      {page === 'formations' && <Formations />}
+      {page === 'affiliation' && <Affiliation />}
+      {page === 'contact' && <ContactPage />}
+      {page === 'devis' && <QuotePage />}
+      {page === 'recharge-meru' && <MeruPage />}
+      {page === 'recharge' && <RechargePage />}
+      {page === 'introuvable' && <NotFound />}
+      {page === 'inscription' && <SignUp />}
+      {page === 'connexion' && <SignIn />}
+      {page === 'compte' && <Dashboard />}
+      {page === 'mot-de-passe-oublie' && <ForgotPassword />}
+      {page === 'reinitialiser' && <ResetPassword />}
+      {page === 'verification' && <VerifyEmail />}
+      {page === 'verifier-email' && <EmailCode />}
+      {page === 'depot' && <Deposit />}
+      {page === 'moncash' && <MoncashReturn />}
+      {page === 'paiement' && <Checkout />}
+      {page === 'formation' && <FormationDetail />}
+      {page === 'cours' && <Course />}
+      {page === 'examen' && <Exam />}
+      {page === 'certificat' && <CertificatePage />}
+      {(page === 'confidentialite' || page === 'conditions' || page === 'mentions-legales') && <Legal />}
     </Suspense></main>
     <Footer /><BottomNav route={route} /><div className={`floating-actions ${['inscription', 'connexion', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'depot'].includes(route) ? 'is-form-page' : ''}`}><button type="button" className="glass icon-button to-top" aria-label="Retour en haut" onClick={() => window.scrollTo({ top: 0 })}><ArrowUp size={19} aria-hidden="true" /></button><WhatsAppButton floating /></div>
   </>

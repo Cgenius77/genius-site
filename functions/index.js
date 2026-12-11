@@ -105,3 +105,25 @@ export const notifyCertificate = onDocumentCreated({ ...notifyOptions, document:
 // Learning reminders, once a day at 10:00 (Haiti). One Cloud Scheduler job (3 free per account).
 export const notifyReminders = onSchedule({ region: 'us-central1', schedule: 'every day 10:00', timeZone: 'America/Port-au-Prince', memory: '256MiB', timeoutSeconds: 540, retryCount: 0 },
   () => notify().reminders().then(n => console.log(`reminders sent: ${n}`)))
+
+// ---------- E-mail verification by 6-digit code (OTP) ----------
+// Stored in Google Secret Manager by the owner (never in the code, never on GitHub):
+//   firebase functions:secrets:set RESEND_API_KEY
+import { makeOtpHandler, resendMailer } from './otp.js'
+const RESEND_API_KEY = defineSecret('RESEND_API_KEY')
+let otpHandler = null
+// Reached through Firebase Hosting: https://geniusagency.net/api/otp/{send|verify}
+export const otp = onRequest(
+  { region: 'us-central1', secrets: [RESEND_API_KEY], invoker: 'public', memory: '256MiB', timeoutSeconds: 30, maxInstances: 5 },
+  (req, res) => {
+    if (!otpHandler) {
+      otpHandler = makeOtpHandler({
+        db: getFirestore(),
+        verifyIdToken: token => getAuth().verifyIdToken(token),
+        setVerified: uid => getAuth().updateUser(uid, { emailVerified: true }),
+        mailer: resendMailer({ apiKey: RESEND_API_KEY.value() }),
+      })
+    }
+    return otpHandler(req, res)
+  },
+)

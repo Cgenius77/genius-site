@@ -65,7 +65,8 @@ export function SignUp() {
     setBusy(true); setFormError('')
     try {
       await signUp({ fullName: data.fullName.trim(), phone: data.phone.trim(), email: data.email.trim(), password: data.password })
-      navigate(takeReturn(href('compte')))
+      // The return target (if any) is kept for after the e-mail code is confirmed.
+      navigate(href('verifier-email'))
     } catch (error) {
       const message = authErrorMessage(error)
       setFormError(message)

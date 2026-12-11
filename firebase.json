@@ -68,6 +68,13 @@
           }
         },
         {
+          "source": "/api/otp/**",
+          "function": {
+            "functionId": "otp",
+            "region": "us-central1"
+          }
+        },
+        {
           "source": "**",
           "destination": "/index.html"
         }

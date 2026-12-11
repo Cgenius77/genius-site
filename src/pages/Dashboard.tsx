@@ -7,7 +7,7 @@ import { WalletCard } from '../components/wallet-card'
 import { whatsapp } from '../components/ui'
 import { firebaseReady } from '../lib/firebase'
 import { authErrorMessage, signOutUser, useAuth } from '../lib/auth'
-import { changePassword, formatMoney, saveProfile, sendVerification, useWallet } from '../lib/account'
+import { changePassword, formatMoney, saveProfile, useWallet } from '../lib/account'
 import { formatAmount, useMyEnrollments, useMyOrders } from '../lib/store'
 import type { Order } from '../lib/store'
 import { useMyDeposits } from '../lib/payments'
@@ -285,7 +285,6 @@ function SecurityCard({ emailVerified }: { emailVerified: boolean }) {
   const [confirm, setConfirm] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
-  const [verifySent, setVerifySent] = useState(false)
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -303,17 +302,11 @@ function SecurityCard({ emailVerified }: { emailVerified: boolean }) {
     } finally { setBusy(false) }
   }
 
-  const verify = async () => {
-    try { await sendVerification(); setVerifySent(true) } catch (e) { setMessage({ ok: false, text: authErrorMessage(e) }) }
-  }
-
   return <DashCard title="Sécurité" icon={<ShieldCheck size={18} aria-hidden="true" />}>
     <div className={`verify-line ${emailVerified ? 'is-ok' : ''}`}>
       {emailVerified ? <BadgeCheck size={18} aria-hidden="true" /> : <MailWarning size={18} aria-hidden="true" />}
       <span>{emailVerified ? 'Adresse e-mail vérifiée' : 'Adresse e-mail non vérifiée'}</span>
-      {!emailVerified && (verifySent
-        ? <small>E-mail envoyé. Ouvrez le lien, puis reconnectez-vous.</small>
-        : <button type="button" className="chip" onClick={verify}>Vérifier</button>)}
+      {!emailVerified && <a className="chip" href={href('verifier-email')}>Vérifier</a>}
     </div>
     {open
       ? <form className="auth-form dash-form" onSubmit={submit} noValidate>
