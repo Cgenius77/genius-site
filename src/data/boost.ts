@@ -52,4 +52,7 @@ export const boostPlatforms: BoostPlatform[] = [
 
 export const MAX_BOOST_DAYS = 30
 
-export const formatHTG = (amount: number) => `${amount.toLocaleString('fr-FR')} HTG`
+// Whole amounts are grouped by hand, exactly like toLocaleString('fr-FR') (narrow no-break space):
+// on a mid-range phone, the first Intl call loads locale data and blocked the home page ~50 ms.
+const groupFr = (n: number) => { const s = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); return n < 0 ? `-${s}` : s }
+export const formatHTG = (amount: number) => `${Number.isSafeInteger(amount) ? groupFr(amount) : amount.toLocaleString('fr-FR')} HTG`

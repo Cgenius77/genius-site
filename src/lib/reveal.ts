@@ -33,27 +33,29 @@ export function startReveal() {
   const started = performance.now()
   const scan = (root: ParentNode) => {
     const first = performance.now() - started < 1500 // page still loading
+    const imgs = [...root.querySelectorAll<HTMLElement>(IMG_SELECTOR)].filter(el => !seen.has(el))
+    const blocks = [...root.querySelectorAll<HTMLElement>(SELECTOR)].filter(el => !seen.has(el))
+    // While the page loads: what is already on screen stays put (no flash of the pre-rendered page).
+    // All positions are read in one go, before any class changes: reading a position after a class
+    // change forces the browser to recompute the whole page layout, once per element.
+    const onScreen = new Set<HTMLElement>()
+    if (first) for (const el of [...imgs, ...blocks]) if (el.getBoundingClientRect().top < window.innerHeight) onScreen.add(el)
     let n = 0, m = 0
-    root.querySelectorAll(IMG_SELECTOR).forEach(node => {
-      const el = node as HTMLElement
-      if (seen.has(el)) return
+    for (const el of imgs) {
       seen.add(el)
-      if (el.style.transform || el.style.opacity || ++m > MAX_PER_BATCH) return
-      if (first && el.getBoundingClientRect().top < window.innerHeight) return
+      if (el.style.transform || el.style.opacity || ++m > MAX_PER_BATCH) continue
+      if (onScreen.has(el)) continue
       el.classList.add('reveal-img')
       io.observe(el)
-    })
-    root.querySelectorAll(SELECTOR).forEach(node => {
-      const el = node as HTMLElement
-      if (seen.has(el)) return
+    }
+    for (const el of blocks) {
       seen.add(el)
       // Already animated by another library (inline transform/opacity), nested in an animated card, or too many: leave as is.
-      if (el.style.transform || el.style.opacity || el.parentElement?.closest('.reveal') || ++n > MAX_PER_BATCH) return
-      // While the page loads: what is already on screen stays put (no flash of the pre-rendered page).
-      if (first && el.getBoundingClientRect().top < window.innerHeight) return
+      if (el.style.transform || el.style.opacity || el.parentElement?.closest('.reveal') || ++n > MAX_PER_BATCH) continue
+      if (onScreen.has(el)) continue
       el.classList.add('reveal')
       io.observe(el)
-    })
+    }
   }
   const start = () => {
     scan(document)
