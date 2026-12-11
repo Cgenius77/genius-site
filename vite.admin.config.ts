@@ -11,17 +11,19 @@ function adminPwa(): Plugin {
     generateBundle() {
       for (const file of readdirSync('admin-pwa')) this.emitFile({ type: 'asset', fileName: file, source: readFileSync(join('admin-pwa', file)) })
       const manifest = {
-        name: 'Genius Agency HT — Administration',
-        short_name: 'GA Admin',
-        description: 'Administration de Genius Agency HT',
+        name: 'Genius Administrateur',
+        short_name: 'Genius Admin',
+        description: 'Application de gestion de Genius Agency HT',
+        // Resolves to https://genius-agency-admin.web.app/ : unique, and kept as is so phones that
+        // already installed the admin keep the same app (a new id would create a second icon).
         id: '/',
         start_url: '/',
         scope: '/',
         display: 'standalone',
         orientation: 'portrait',
         lang: 'fr',
-        background_color: '#ffffff',
-        theme_color: '#0B1940',
+        background_color: '#020818',
+        theme_color: '#020818',
         icons: [
           { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },

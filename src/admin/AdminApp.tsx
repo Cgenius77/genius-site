@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { ComponentType } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowUpFromLine, AtSign, Check, Copy, CreditCard, DatabaseBackup, Download, ExternalLink, Film, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, Receipt, RefreshCw, School, Settings2, Share, ShieldCheck, Smartphone, Tag, Users, Wallet, X } from 'lucide-react'
+import { ArrowUpFromLine, AtSign, WifiOff, Check, Copy, CreditCard, DatabaseBackup, Download, ExternalLink, Film, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, Receipt, RefreshCw, School, Settings2, Share, ShieldCheck, Smartphone, Tag, Users, Wallet, X } from 'lucide-react'
 import { GlassCard, Logo, whatsapp } from '../components/ui'
 import { Field, PasswordField } from '../components/forms'
 import { authErrorMessage, signIn, signOutUser, useAuth } from '../lib/auth'
@@ -11,7 +11,7 @@ import { formatAmount, rejectOrder, useAllOrders, validateOrder } from '../lib/s
 import type { Order, OrderStatus } from '../lib/store'
 import { StatusBadge } from '../components/status'
 import { BUNNY_ENABLED } from '../lib/bunny'
-import { applyUpdate, isIos, isStandalone, promptInstall, usePwa } from './pwa'
+import { applyUpdate, isAndroid, isIos, isStandalone, promptInstall, supportsPrompt, useOnline, usePwa } from './pwa'
 // Each section is downloaded only when it is opened (lighter admin start).
 type SectionProps = { adminUid: string; pendingReviews?: number }
 const section = <K extends string>(load: () => Promise<Record<K, ComponentType<SectionProps>>>, name: K) => lazy(() => load().then(m => ({ default: m[name] })))
@@ -111,6 +111,7 @@ export function Admin() {
 }
 
 export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen }: { email: string; adminUid: string; tab: Tab; setTab: (t: Tab) => void; menuOpen: boolean; setMenuOpen: (open: boolean) => void }) {
+  const online = useOnline()
   const counts = usePendingCounts()
   const current = sections.find(x => x.id === tab) ?? sections[0]
   const CurrentIcon = current.icon
@@ -131,8 +132,9 @@ export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen
         <InstallAppItem />
         <button type="button" className="admin-nav-item admin-nav-logout" onClick={() => signOutUser()}><LogOut size={18} aria-hidden="true" /><span>Déconnexion</span></button>
       </nav>
+      {!online && <div className="admin-offline" role="alert"><WifiOff size={18} aria-hidden="true" /><span>Hors ligne : connexion Internet requise. Les actions d’administration sont suspendues jusqu’au retour du réseau.</span></div>}
       {menuOpen && <button type="button" className="admin-nav-backdrop" aria-label="Fermer le menu" onClick={() => setMenuOpen(false)} />}
-      <main className="admin-main" id="contenu">
+      <main className="admin-main" id="contenu" inert={!online} aria-busy={!online}>
         <UpdateBanner />
         <h1 className="admin-title"><CurrentIcon size={22} aria-hidden="true" /> {current.label}</h1>
         <Suspense fallback={<p className="optional">Chargement…</p>}>
@@ -156,16 +158,24 @@ export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen
   </div>
 }
 
-// "Installer l'application": Android / Chrome install prompt, or the Share → Home screen hint on iPhone.
+// "Installer l'application": automatic prompt (Chrome, Edge, Samsung…), otherwise instructions.
+// Hidden when the app is open as installed. In Chromium browsers, no prompt means already installed
+// (or not installable here), so nothing is shown. Installing gives no access by itself: the admin
+// check (admins/ collection + Firestore rules) runs on every start.
 function InstallAppItem() {
   const { canInstall } = usePwa()
-  const [iosHelp, setIosHelp] = useState(false)
+  const [help, setHelp] = useState(false)
   if (isStandalone()) return null
   if (canInstall) return <button type="button" className="admin-nav-item admin-nav-install" onClick={() => void promptInstall()}><Download size={18} aria-hidden="true" /><span>Installer l’application</span></button>
-  if (!isIos()) return null
+  const text = isIos()
+    ? <>Dans Safari, touchez <Share size={14} aria-label="Partager" /> puis « Sur l’écran d’accueil ».</>
+    : supportsPrompt() ? null
+    : isAndroid() ? <>Ouvrez le menu du navigateur (⋮) puis « Installer » ou « Ajouter à l’écran d’accueil ». Si l’option manque, ouvrez cette page dans Chrome.</>
+    : <>Sur ordinateur, ouvrez cette page dans Chrome ou Edge, puis cliquez sur l’icône d’installation dans la barre d’adresse. Sur Mac avec Safari : menu Fichier, puis « Ajouter au Dock ».</>
+  if (!text) return null
   return <>
-    <button type="button" className="admin-nav-item admin-nav-install" aria-expanded={iosHelp} onClick={() => setIosHelp(!iosHelp)}><Download size={18} aria-hidden="true" /><span>Installer l’application</span></button>
-    {iosHelp && <p className="admin-install-help">Dans Safari, touchez <Share size={14} aria-label="Partager" /> puis « Sur l’écran d’accueil ».</p>}
+    <button type="button" className="admin-nav-item admin-nav-install" aria-expanded={help} onClick={() => setHelp(!help)}><Download size={18} aria-hidden="true" /><span>Installer l’application</span></button>
+    {help && <p className="admin-install-help">{text}</p>}
   </>
 }
 

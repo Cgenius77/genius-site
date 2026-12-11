@@ -10,6 +10,9 @@ const notify = () => listeners.forEach(l => l())
 const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
 
 export const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
+// Chromium browsers (Chrome, Edge, Samsung…) offer the automatic install prompt; others need instructions.
+export const supportsPrompt = () => 'onbeforeinstallprompt' in window
+export const isAndroid = () => /android/i.test(navigator.userAgent)
 export const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e as InstallPrompt; notify() })
@@ -48,6 +51,11 @@ export async function promptInstall() {
   installPrompt = null; notify()
   await p.prompt().catch(() => {})
 }
+
+let online = navigator.onLine
+window.addEventListener('online', () => { online = true; notify() })
+window.addEventListener('offline', () => { online = false; notify() })
+export const useOnline = () => useSyncExternalStore(subscribe, () => online)
 
 export function usePwa() {
   const canInstall = useSyncExternalStore(subscribe, () => installPrompt !== null)
