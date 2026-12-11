@@ -34,3 +34,30 @@ self.addEventListener('fetch', event => {
     })))
   }
 })
+
+// ---------- Push notifications (new requests to handle), sent by functions/admin-push.js ----------
+self.addEventListener('push', event => {
+  let msg = {}
+  try { msg = event.data ? event.data.json() : {} } catch { msg = { body: event.data ? event.data.text() : '' } }
+  const title = String(msg.title || 'Genius Admin').slice(0, 120)
+  event.waitUntil(self.registration.showNotification(title, {
+    body: String(msg.body || '').slice(0, 300),
+    icon: '/icon-192.png?v=2',
+    badge: '/icon-192.png?v=2',
+    tag: String(msg.tag || ''),
+    renotify: Boolean(msg.tag),
+    data: { url: typeof msg.url === 'string' && msg.url.startsWith('/') ? msg.url : '/' },
+  }))
+})
+
+// Tap on the notification: open the right section of the admin (reuse the open app if there is one).
+self.addEventListener('notificationclick', event => {
+  event.notification.close()
+  const target = new URL(event.notification.data?.url || '/', self.location.origin).href
+  event.waitUntil((async () => {
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    const win = wins.find(w => new URL(w.url).origin === self.location.origin)
+    if (win) { await win.focus(); if (win.url !== target) await win.navigate(target).catch(() => {}); return }
+    await self.clients.openWindow(target)
+  })())
+})

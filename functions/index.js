@@ -127,3 +127,43 @@ export const otp = onRequest(
     return otpHandler(req, res)
   },
 )
+
+// ---------- Push notifications to the admins (new requests to handle) ----------
+// Stored in Google Secret Manager by the owner (never in the code, never on GitHub):
+//   firebase functions:secrets:set VAPID_PRIVATE_KEY
+import webpush from 'web-push'
+import { makeAdminPush, VAPID_PUBLIC_KEY, VAPID_SUBJECT } from './admin-push.js'
+const VAPID_PRIVATE_KEY = defineSecret('VAPID_PRIVATE_KEY')
+let adminPush = null
+const pusher = () => {
+  if (!adminPush) {
+    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY.value())
+    adminPush = makeAdminPush({
+      db: getFirestore(), auth: getAuth(), FieldValue,
+      send: (subscription, payload) => webpush.sendNotification(subscription, payload, { TTL: 86400, urgency: 'high' }),
+    })
+  }
+  return adminPush
+}
+const pushOptions = { region: 'us-central1', memory: '256MiB', timeoutSeconds: 60, maxInstances: 2, retry: false, secrets: [VAPID_PRIVATE_KEY] }
+const pushOn = (kind, created) => (created ? onDocumentCreated : onDocumentWritten)({ ...pushOptions, document: `${kind}/{id}` },
+  e => pusher().onChange(kind, e.params.id, created ? null : data(e.data?.before), created ? data(e.data) : data(e.data?.after)))
+export const pushDeposit = pushOn('deposits', true)
+export const pushWithdrawal = pushOn('withdrawals', true)
+export const pushOrder = pushOn('orders', false)
+export const pushReview = pushOn('testimonials', false)
+export const pushExam = pushOn('examAttempts', false)
+export const pushCertificate = pushOn('certificateRequests', false)
+// Reached through the admin site: https://genius-agency-admin.web.app/api/adminpush/{subscribe|unsubscribe|test}
+export const adminpush = onRequest(
+  { region: 'us-central1', secrets: [VAPID_PRIVATE_KEY], invoker: 'public', memory: '256MiB', timeoutSeconds: 30, maxInstances: 2 },
+  async (req, res) => {
+    try {
+      const [status, body] = await pusher().handle(req)
+      res.set('Cache-Control', 'no-store').status(status).json(body)
+    } catch (e) {
+      console.error('[adminpush]', e)
+      res.status(500).json({ error: 'server' })
+    }
+  },
+)

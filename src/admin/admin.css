@@ -437,3 +437,4 @@
 .admin-offline{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:10px;width:min(560px,calc(100% - 24px));padding:12px 14px;border-radius:12px;background:#7a1d1d;color:#fff;font-weight:700;font-size:.9rem;box-shadow:0 10px 30px #0006}
 .admin-offline svg{flex:none}
 .admin-main[inert]{opacity:.55;filter:grayscale(.4)}
+.push-card .form-actions{flex-wrap:wrap}

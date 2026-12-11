@@ -156,6 +156,13 @@
           }
         },
         {
+          "source": "/api/adminpush/**",
+          "function": {
+            "functionId": "adminpush",
+            "region": "us-central1"
+          }
+        },
+        {
           "source": "**",
           "destination": "/admin.html"
         }

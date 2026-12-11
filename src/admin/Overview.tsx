@@ -8,6 +8,7 @@ import { formatMoney } from '../lib/account'
 import type { Deposit } from '../lib/payments'
 import type { Order } from '../lib/store'
 import { GlassCard } from '../components/ui'
+import { PushCard } from './PushCard'
 
 type Currency = 'HTG' | 'USD'
 type Period = '7' | '30' | '90' | 'all'
@@ -68,6 +69,7 @@ export function Overview({ adminUid }: { adminUid: string }) {
     .sort((a, b) => b[1] - a[1])
 
   return <div className="overview">
+    <PushCard />
     <div className="overview-filters">
       <div className="seg" role="group" aria-label="Période">{periods.map(p => <button key={p.id} type="button" aria-pressed={period === p.id} onClick={() => setPeriod(p.id)}>{p.label}</button>)}</div>
       <div className="seg" role="group" aria-label="Devise">{(['HTG', 'USD'] as Currency[]).map(c => <button key={c} type="button" aria-pressed={currency === c} onClick={() => setCurrency(c)}>{c}</button>)}</div>
