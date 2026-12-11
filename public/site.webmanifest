@@ -1,0 +1,16 @@
+{
+  "name": "Genius Agency HT",
+  "short_name": "Genius Agency",
+  "description": "Marketing digital, design, recharges, paiements et formations en Haïti",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "fr",
+  "background_color": "#020818",
+  "theme_color": "#0B1940",
+  "icons": [
+    { "src": "/ga-icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/ga-icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
