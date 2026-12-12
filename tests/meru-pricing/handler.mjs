@@ -208,5 +208,43 @@ eq('USDT : toujours 5 % (version 0)', [r[0], store.get(`orders/${r[1].orderId}`)
 eq('Meru gérable aussi par /api/recharge (admin)', (await rc('save', 'boss', { serviceId: 'meru', mode: 'hybrid', config: cfg, baseRevision: store.get('meruPricing/config').revision }))[0], 200)
 eq('tariffLines dans l’unité', tariffLines({ mode: 'hybrid', params: activeParams('hybrid', wiseHybrid), version: 1 }, 'USDT')[0].includes('USDT'), true)
 
+// ---------- 4. The 13 amounts of the spec, the 3 modes with their initial settings ----------
+const AMOUNTS = [5, 9.99, 10, 15, 19.99, 20, 30, 30.01, 40, 50, 50.01, 100, 500]
+const WANT = {
+  percent: [0.30, 0.60, 0.60, 0.90, 1.20, 1.20, 1.80, 1.80, 2.40, 3.00, 3.00, 6.00, 30.00],
+  tiers:   [1.00, 1.00, 1.50, 1.50, 1.50, 2.00, 2.00, 3.00, 3.00, 3.00, 3.00, 6.00, 30.00],
+  hybrid:  [1.00, 1.00, 1.00, 1.00, 1.00, 1.20, 1.80, 1.80, 2.40, 3.00, 3.00, 6.00, 30.00],
+}
+for (const m of ['percent', 'tiers', 'hybrid']) {
+  const act = { mode: m, params: activeParams(m, DEFAULT_CONFIG), version: 1 }
+  const got = AMOUNTS.map(a => at(a, act).feeUsd)
+  eq(`13 montants : ${m}`, got, WANT[m])
+  ok(`${m} : net = montant − frais, jamais négatif`, AMOUNTS.every(a => { const q = at(a, act); return q.ok && q.feeUsd >= 0 && Math.round((q.grossUsd - q.feeUsd) * 100) === Math.round(q.netUsd * 100) && q.debitHtg === Math.round(a * 100) }))
+}
+eq('valeurs initiales = demande (6 %, tranches, hybride 1/20/6)', [DEFAULT_CONFIG.percent.rate, DEFAULT_CONFIG.tiers.length, DEFAULT_CONFIG.hybrid], [6, 5, { fixed: 1, threshold: 20, rate: 6 }])
+eq('hybride : fixe et % jamais additionnés (19,99 → 1 ; 20 → 1,20)', [at(19.99, HYBRID).feeUsd, at(20, HYBRID).feeUsd], [1, 1.2])
+eq('tranches : seuils 30 / 30,01 et 50 / 50,01', [at(30, TIERS).feeUsd, at(30.01, TIERS).feeUsd, at(50, TIERS).feeUsd, at(50.01, TIERS).feeUsd], [2, 3, 3, 3])
+eq('tranches : sous 5 USD refusé', at(4.99, TIERS).ok, false)
+
+// Simulator (same quote()) = amount the server actually charges, for each mode, on an independent service.
+store.set('recharges/sim', { name: 'Sim', unit: 'USD', rate: 100, feePercent: 6, min: 100, max: 1000000, enabled: true })
+store.set('wallets/alice', { htg: 1_000_000, usd: 0 })
+let simRev = 0, simN = 0
+for (const m of ['tiers', 'percent', 'hybrid']) {
+  r = await rc('activate', 'boss', { serviceId: 'sim', mode: m, config: DEFAULT_CONFIG, baseRevision: simRev++ })
+  const act = { mode: m, params: activeParams(m, DEFAULT_CONFIG), version: r[1].version }
+  const res = []
+  for (const a of [5, 19.99, 20, 30.01, 50.01]) {
+    const sim = quote(Math.round(a * 100), 100, act, 'USD')
+    const p = await rc('pay', 'alice', { serviceId: 'sim', htg: Math.round(a * 100), account: 'alice@example.com', accountName: 'Alice Test', requestId: `sim-${++simN}-req`, version: act.version, rate: 100, net: sim.netUsd })
+    const o = store.get(`orders/${p[1].orderId}`)
+    res.push(p[0] === 200 && o.rechargeFeeAmount === sim.feeUsd && o.rechargeOut === sim.netUsd && o.debitedHtg === sim.debitHtg && o.pricingMode === m)
+  }
+  ok(`simulateur = calcul réel du serveur (${m})`, res.every(Boolean), JSON.stringify(res))
+}
+const simCfg = store.get('rechargePricing/sim/private/config')
+eq('changement de mode : les 3 réglages restent enregistrés', [simCfg.tiers.length, simCfg.percent.rate, simCfg.hybrid.threshold], [5, 6, 20])
+eq('commande : identifiant du service, mode, version, taux, total, net, date', Object.keys(store.get([...store.keys()].filter(k => k.startsWith('orders/rc') && store.get(k).itemId === 'sim').pop())).filter(k => ['itemId', 'amount', 'pricingMode', 'pricingVersion', 'rechargeFeeAmount', 'rechargeRate', 'debitedHtg', 'rechargeOut', 'createdAt'].includes(k)).length, 9)
+
 console.log(`${pass}/${pass + fail} OK`)
 process.exit(fail ? 1 : 0)

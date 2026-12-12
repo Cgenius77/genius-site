@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { collection, doc, getDoc, onSnapshot, query, where } from 'firebase/firestore'
-import { Check, Copy, History, Plus, RotateCcw, Save, Trash2, Zap } from 'lucide-react'
+import { Check, Copy, Eye, History, Plus, RotateCcw, Save, Trash2, Undo2, Zap } from 'lucide-react'
 import { GlassCard } from '../components/ui'
 import { db } from '../lib/firebase'
 import { formatHtg, useMeruSettings } from '../lib/meru'
@@ -66,20 +66,34 @@ async function readServiceConfig(s: PricedService): Promise<{ config: PricingCon
   return { config: cfg.exists() ? configOf(cfg.data() as PricingConfig) : startOf(s), mode }
 }
 
-export function RechargePricingManager() {
+// Global view: every recharge service with the tariffs its customers pay right now.
+export function RechargePricingOverview({ onConfigure }: { onConfigure: (id: string) => void }) {
   const services = usePricedServices()
-  const [id, setId] = useState('meru')
-  const current = services?.find(s => s.id === id) ?? services?.[0]
-  return <section className="pricing-manager" aria-labelledby="pricing-title">
-    <h2 className="admin-subtitle" id="pricing-title">Gestion de la tarification</h2>
-    {services === undefined ? <p className="optional">Chargement…</p> : !current ? <p className="optional">Aucun service de recharge pour l’instant.</p> : <GlassCard className="pricing-card">
-      <label className="pricing-service">Service de recharge
-        <select value={current.id} onChange={e => setId(e.currentTarget.value)}>
-          {services.map(s => <option key={s.id} value={s.id}>{s.name}{s.enabled ? '' : ' (fermé)'}</option>)}
-        </select>
-      </label>
-      <ServicePricing key={current.id} service={current} services={services} />
-    </GlassCard>}
+  return <GlassCard className="pricing-overview">
+    <h3>Tarification de tous les services</h3>
+    {services === undefined ? <p className="optional">Chargement…</p> : services.length === 0 ? <p className="optional">Aucun service de recharge pour l’instant.</p> :
+      <ul>{services.map(s => <OverviewRow key={s.id} service={s} onConfigure={() => onConfigure(s.id)} />)}</ul>}
+  </GlassCard>
+}
+function OverviewRow({ service, onConfigure }: { service: PricedService; onConfigure: () => void }) {
+  const active = useServicePricing(service.id, service.feePercent)
+  const label = active === undefined ? 'Chargement…' : active === null ? 'Indisponible' : active.legacy ? `Pourcentage (${str(service.feePercent)} %, réglage d’origine)` : MODE_LABELS[active.mode]
+  return <li>
+    <div><strong>{service.name}</strong>
+      <small>{label}{active && !active.legacy ? ` · v${active.version}` : ''} · 1 {service.unit} = {service.rate.toLocaleString('fr-FR')} HTG{service.enabled ? '' : ' · fermé'}</small>
+      {active && <small>{tariffLines(active, service.unit).slice(0, 2).join(' · ')}{tariffLines(active, service.unit).length > 2 ? ' · …' : ''}</small>}</div>
+    <button type="button" className="chip" onClick={onConfigure}>Configurer</button>
+  </li>
+}
+
+// « Configuration des frais de service », inside each service's card.
+export function ServicePricingSection({ id }: { id: string }) {
+  const services = usePricedServices()
+  const service = services?.find(s => s.id === id)
+  return <section className="pricing-section" aria-label={`Configuration des frais de service${service ? ` ${service.name}` : ''}`}>
+    <h3 className="pricing-title">Configuration des frais de service</h3>
+    {services === undefined ? <p className="optional">Chargement…</p> : !service ? <p className="optional">Enregistrez d’abord le service (taux, minimum, maximum) pour configurer ses frais.</p>
+      : <ServicePricing key={service.id} service={service} services={services} />}
   </section>
 }
 
@@ -117,6 +131,20 @@ function ServicePricing({ service, services }: { service: PricedService; service
       setMsg({ ok: false, text: errorText(e) })
       if ((e as Error).message === 'stale') setLoaded(false)
     } finally { setBusy(false) }
+  }
+  // The activation before the one in force (its full settings, kept in the history).
+  const previous = (history ?? []).filter(h => h.action === 'activate' && h.version !== active?.version)[0]
+  const restorePrevious = () => {
+    if (!previous) return
+    if (!window.confirm(`Charger la configuration précédente (${previous.mode ? MODE_LABELS[previous.mode] : ''}, version ${previous.version}, du ${dateTime(previous.at)}) ?\n\nRien ne change pour les clients tant que vous n’activez pas.`)) return
+    restore(previous)
+  }
+  const simRef = useRef<HTMLDivElement>(null)
+  const preview = () => {
+    const el = simRef.current
+    if (!el) return
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    el.classList.remove('is-flash'); void el.offsetWidth; el.classList.add('is-flash')
   }
   const restore = (h: PricingHistory) => {
     setDraft(toDraft(h.config)); if (h.mode) setMode(h.mode)
@@ -176,6 +204,10 @@ function ServicePricing({ service, services }: { service: PricedService; service
       <button type="button" className="button button-ghost" disabled={busy || errors.length > 0} onClick={() => submit('save')}><Save size={16} aria-hidden="true" /> Enregistrer sans activer</button>
       <button type="button" className="button button-primary" disabled={busy || errors.length > 0} onClick={() => submit('activate')}><Zap size={16} aria-hidden="true" /> {busy ? 'Enregistrement…' : 'Enregistrer et activer'}</button>
     </div>
+    <div className="pricing-tools">
+      <button type="button" className="chip" onClick={preview}><Eye size={14} aria-hidden="true" /> Prévisualiser</button>
+      <button type="button" className="chip" disabled={!previous || busy} title={previous ? '' : 'Aucune configuration précédente'} onClick={restorePrevious}><Undo2 size={14} aria-hidden="true" /> Restaurer la configuration précédente</button>
+    </div>
 
     {services.length > 1 && <div className="pricing-copy">
       <label>Copier la configuration de
@@ -187,7 +219,7 @@ function ServicePricing({ service, services }: { service: PricedService; service
       <button type="button" className="button button-ghost" disabled={!copyFrom || busy} onClick={() => void copy()}><Copy size={16} aria-hidden="true" /> Copier la configuration</button>
     </div>}
 
-    <Simulator service={service} config={config} mode={mode} active={active} errors={errors.map(e => e.mode)} />
+    <div ref={simRef} className="pricing-sim-anchor"><Simulator service={service} config={config} mode={mode} active={active} errors={errors.map(e => e.mode)} /></div>
 
     <details className="pricing-history">
       <summary><History size={16} aria-hidden="true" /> Historique des modifications ({service.name})</summary>
@@ -237,6 +269,7 @@ function Simulator({ service, config, mode, active, errors }: { service: PricedS
   const line = (m: PricingMode) => errors.includes(m) ? null : quote(htg, rate, { mode: m, params: activeParams(m, config), version: 0 }, unit)
   const q = line(mode)
   const fmt = (v: number) => formatUnit(v, unit)
+  const pct = (r: { feeUsd: number; grossUsd: number }) => `${(r.grossUsd > 0 ? Math.round(r.feeUsd / r.grossUsd * 10000) / 100 : 0).toLocaleString('fr-FR')} %`
   const reason = (r: string) => (r === 'below-min' ? 'sous le minimum' : r === 'above-max' ? 'au-dessus du maximum' : 'montant non couvert')
   return <GlassCard className="pricing-sim">
     <h3>Simulateur · {service.name}</h3>
@@ -248,18 +281,19 @@ function Simulator({ service, config, mode, active, errors }: { service: PricedS
       <dl className="summary-list">
         <div><dt>Mode utilisé</dt><dd>{MODE_LABELS[mode]} · {q.ruleLabel}</dd></div>
         <div><dt>Équivalent converti</dt><dd>{fmt(q.grossUsd)} ({formatHtg(htg)})</dd></div>
-        <div><dt>Frais</dt><dd>{fmt(q.feeUsd)} · {formatHtg(q.feeHtg)}</dd></div>
+        <div><dt>Frais</dt><dd>{fmt(q.feeUsd)} · {formatHtg(q.feeHtg)} · {pct(q)} effectif</dd></div>
         <div><dt>Net reçu</dt><dd><strong>{fmt(q.netUsd)}</strong></dd></div>
         <div><dt>Total débité du solde</dt><dd>{formatHtg(q.debitHtg)}</dd></div>
       </dl>}
-    {htg > 0 && <table className="pricing-compare">
-      <caption>Comparaison des 3 modes pour {formatHtg(htg)}</caption>
-      <thead><tr><th scope="col">Mode</th><th scope="col">Frais</th><th scope="col">Net reçu</th></tr></thead>
+    {htg > 0 && <div className="pricing-table-wrap"><table className="pricing-compare pricing-compare-wide">
+      <caption>Comparaison des 3 modes pour {formatHtg(htg)} ({fmt(htg / rate)})</caption>
+      <thead><tr><th scope="col">Mode</th><th scope="col">Frais</th><th scope="col">Frais HTG</th><th scope="col">% effectif</th><th scope="col">Total à payer</th><th scope="col">Net reçu</th></tr></thead>
       <tbody>{MODES.map(m => { const r = line(m); return <tr key={m} className={m === mode ? 'is-current' : ''}>
         <th scope="row">{MODE_LABELS[m]}{active && !active.legacy && active.mode === m ? ' (actif)' : ''}</th>
-        <td>{r?.ok ? `${fmt(r.feeUsd)} · ${formatHtg(r.feeHtg)}` : '—'}</td><td>{r?.ok ? fmt(r.netUsd) : r ? reason(r.reason) : 'à corriger'}</td>
+        {r?.ok ? <><td>{fmt(r.feeUsd)}</td><td>{formatHtg(r.feeHtg)}</td><td>{pct(r)}</td><td>{formatHtg(r.debitHtg)}</td><td><strong>{fmt(r.netUsd)}</strong></td></>
+          : <td colSpan={5}>{r ? reason(r.reason) : 'à corriger'}</td>}
       </tr> })}</tbody>
-    </table>}
+    </table></div>}
   </GlassCard>
 }
 

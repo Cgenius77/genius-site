@@ -479,3 +479,20 @@
 .pricing-copy label{display:grid;gap:6px;flex:1 1 220px;font-weight:800;font-size:.88rem}
 .pricing-stats-filters{display:grid;gap:10px}
 .pricing-service select,.pricing-copy select{width:100%;min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-weight:700;font-size:15px;box-sizing:border-box}
+.pricing-section{display:grid;gap:12px;margin-top:8px;padding-top:16px;border-top:1px solid var(--border)}
+.pricing-section .pricing-title{margin:0}
+.pricing-tools{display:flex;flex-wrap:wrap;gap:8px}
+.pricing-tools .chip:disabled{opacity:.5;cursor:not-allowed}
+.pricing-sim-anchor{scroll-margin-top:80px;border-radius:16px}
+.pricing-sim-anchor.is-flash{animation:pricing-flash 1.2s ease-out}
+@keyframes pricing-flash{0%{box-shadow:0 0 0 3px rgb(0 102 255 / .45)}100%{box-shadow:0 0 0 3px rgb(0 102 255 / 0)}}
+.pricing-table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.pricing-compare-wide{min-width:540px}
+.pricing-overview{display:grid;gap:10px;margin:0 0 16px}
+.pricing-overview h3{margin:0;font-size:1rem}
+.pricing-overview ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.pricing-overview li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px}
+.pricing-overview li div{display:grid;gap:2px;min-width:0}
+.pricing-overview small{color:var(--muted);font-weight:600}
+.recharge-admin-card{scroll-margin-top:80px}
+@media (prefers-reduced-motion:reduce){.pricing-sim-anchor.is-flash{animation:none}}

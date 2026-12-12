@@ -20,8 +20,8 @@ export function Logo({ hero = false, dark = true }: { hero?: boolean; dark?: boo
   </span>
 }
 
-export function GlassCard({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`glass card ${className}`} onPointerMove={(event) => {
+export function GlassCard({ children, className = '', id }: { children: ReactNode; className?: string; id?: string }) {
+  return <div id={id} className={`glass card ${className}`} onPointerMove={(event) => {
     if (event.pointerType !== 'mouse') return
     const bounds = event.currentTarget.getBoundingClientRect()
     event.currentTarget.style.setProperty('--mx', `${event.clientX - bounds.left}px`)

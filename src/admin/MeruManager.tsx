@@ -8,7 +8,7 @@ import { formatHtg, formatUsd, fulfillmentLabel, meruQuote, saveMeruSettings, se
 import type { Fulfillment } from '../lib/meru'
 import { catalogNames, deleteRecharge, ensureCatalogService, syncRechargeCatalog, formatUnit, rechargeIdOf, rechargeMatches, rechargeQuote, saveRecharge, useRecharges } from '../lib/recharges'
 import type { Recharge, RechargeInput } from '../lib/recharges'
-import { RechargePricingManager, RechargeStats } from './RechargePricing'
+import { RechargePricingOverview, RechargeStats, ServicePricingSection } from './RechargePricing'
 
 // « Recharges »: Meru (settings/meru, unchanged) and the other recharge services added here (Wise, USDT…),
 // each with its own rate, fee and limits, then every recharge request in one list.
@@ -21,6 +21,8 @@ export function MeruManager({ adminUid }: { adminUid: string }) {
   const recharges = useRecharges(true)
   const [open, setOpen] = useState<string | null>(null)
   const toggle = (id: string) => setOpen(open === id ? null : id)
+  // « Configurer » in the global view: open that service's card and bring it into view.
+  const configure = (id: string) => { setOpen(id); window.setTimeout(() => document.getElementById(`recharge-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60) }
   // Names of the catalogue services (Services et prix), to spot a recharge that is not there yet.
   const [catalog, setCatalog] = useState<string[] | null>(null)
   const [version, setVersion] = useState(0)
@@ -33,21 +35,23 @@ export function MeruManager({ adminUid }: { adminUid: string }) {
   return <>
     <h2 className="admin-subtitle">Services de recharge</h2>
     <p className="optional">Chaque service ouvert a sa page de calcul sur le site (paiement avec le solde ou sur WhatsApp) et apparaît dans « Recharges et paiements ».</p>
+    <RechargePricingOverview onConfigure={configure} />
     <div className="recharge-admin-list">
-      <ServiceCard title="Meru" subtitle="Dollars (USD) sur un compte Meru" open={open === 'meru'} onToggle={() => toggle('meru')} link="/recharge-meru">
+      <ServiceCard id="meru" title="Meru" subtitle="Dollars (USD) sur un compte Meru" open={open === 'meru'} onToggle={() => toggle('meru')} link="/recharge-meru">
         <MeruSettingsForm adminUid={adminUid} />
+        <ServicePricingSection id="meru" />
       </ServiceCard>
       {recharges === undefined ? <p className="optional">Chargement…</p> : recharges.map(r =>
-        <ServiceCard key={r.id} title={r.name} subtitle={`${r.unit} · 1 ${r.unit} = ${r.rate.toLocaleString('fr-FR')} HTG ${missing(r) ? ' · pas encore dans Services et prix' : ''}`} enabled={r.enabled}
+        <ServiceCard key={r.id} id={r.id} title={r.name} subtitle={`${r.unit} · 1 ${r.unit} = ${r.rate.toLocaleString('fr-FR')} HTG${missing(r) ? ' · pas encore dans Services et prix' : ''}`} enabled={r.enabled}
           open={open === r.id} onToggle={() => toggle(r.id)} link={`/recharge/${r.id}`}>
           {missing(r) && <CatalogLink recharge={r} onDone={refresh} />}
           <RechargeForm adminUid={adminUid} recharge={r} taken={recharges.map(x => x.id)} onDone={() => setOpen(null)} />
+          <ServicePricingSection id={r.id} />
         </ServiceCard>)}
       <ServiceCard title="Ajouter un service de recharge" subtitle="Wise, USDT, PayPal…" open={open === 'new'} onToggle={() => toggle('new')} add>
         <RechargeForm adminUid={adminUid} taken={(recharges ?? []).map(x => x.id)} onDone={() => { setOpen(null); refresh() }} />
       </ServiceCard>
     </div>
-    <RechargePricingManager />
     <RechargeStats />
     <RechargeOrders adminUid={adminUid} />
   </>
@@ -68,8 +72,8 @@ function CatalogLink({ recharge, onDone }: { recharge: Recharge; onDone: () => v
   </div>
 }
 
-function ServiceCard({ title, subtitle, enabled, open, onToggle, link, add, children }: { title: string; subtitle: string; enabled?: boolean; open: boolean; onToggle: () => void; link?: string; add?: boolean; children: React.ReactNode }) {
-  return <GlassCard className={`recharge-admin-card${open ? ' is-open' : ''}`}>
+function ServiceCard({ id, title, subtitle, enabled, open, onToggle, link, add, children }: { id?: string; title: string; subtitle: string; enabled?: boolean; open: boolean; onToggle: () => void; link?: string; add?: boolean; children: React.ReactNode }) {
+  return <GlassCard id={id ? `recharge-${id}` : undefined} className={`recharge-admin-card${open ? ' is-open' : ''}`}>
     <button type="button" className="recharge-admin-head" aria-expanded={open} onClick={onToggle}>
       {add ? <Plus size={18} aria-hidden="true" /> : null}
       <span><strong>{title}</strong><small>{subtitle}</small></span>
@@ -120,7 +124,7 @@ function MeruSettingsForm({ adminUid }: { adminUid: string }) {
     <label>Minimum (HTG)<input inputMode="numeric" value={form.min} onChange={set('min')} placeholder="500" /></label>
     <label>Maximum (HTG)<input inputMode="numeric" value={form.max} onChange={set('max')} placeholder="150000" /></label>
     <label className="meru-admin-toggle"><input type="checkbox" checked={form.enabled} onChange={set('enabled')} /> Service ouvert aux clients</label>
-    {example && <p className="meru-admin-example">Le pourcentage « ancien système » s’applique seulement tant qu’aucun mode n’est activé dans « Gestion de la tarification », plus bas. Exemple avec ce pourcentage : le client paie {formatHtg(Math.max(parsed.min, 3000))} → conversion {formatUsd(example.conversion)}, frais {formatUsd(example.fee)}, il reçoit <strong>{formatUsd(example.received)}</strong>.</p>}
+    {example && <p className="meru-admin-example">Le pourcentage « ancien système » s’applique seulement tant qu’aucun mode n’est activé ci-dessous, dans « Configuration des frais de service ». Exemple avec ce pourcentage : le client paie {formatHtg(Math.max(parsed.min, 3000))} → conversion {formatUsd(example.conversion)}, frais {formatUsd(example.fee)}, il reçoit <strong>{formatUsd(example.received)}</strong>.</p>}
     {status && <p className={status.startsWith('Enregistré') ? 'form-success' : 'form-error'} role="status">{status}</p>}
     <button type="submit" className="button button-primary" disabled={busy}><Save size={16} aria-hidden="true" /> {busy ? 'Enregistrement…' : 'Enregistrer'}</button>
   </form>
@@ -186,7 +190,7 @@ function RechargeForm({ adminUid, recharge, taken, onDone }: { adminUid: string;
     <label>Ordre d’affichage<input inputMode="numeric" value={form.order} onChange={set('order')} /></label>
     <label className="recharge-form-wide">Courte description (facultatif)<textarea rows={2} value={form.description} onChange={set('description')} maxLength={300} placeholder="Recevez des dollars sur votre compte Wise." /></label>
     <label className="meru-admin-toggle"><input type="checkbox" checked={form.enabled} onChange={set('enabled')} /> Service ouvert aux clients</label>
-    <p className="meru-admin-example recharge-form-wide">Ce pourcentage s’applique tant qu’aucun mode n’est activé pour ce service. Les tranches, le pourcentage et le mode hybride se règlent dans « Gestion de la tarification », plus bas.</p>
+    <p className="meru-admin-example recharge-form-wide">Ce pourcentage s’applique tant qu’aucun mode n’est activé pour ce service. Les tranches, le pourcentage et le mode hybride se règlent ci-dessous, dans « Configuration des frais de service ».</p>
     {example && <p className="meru-admin-example">Exemple (ancien système) : le client paie {formatHtg(Math.max(parsed.min, 3000))} → conversion {formatUnit(example.conversion, parsed.unit)}, frais {formatUnit(example.fee, parsed.unit)}, il reçoit <strong>{formatUnit(example.received, parsed.unit)}</strong>.</p>}
     {status && <p className={status.ok ? 'form-success' : 'form-error'} role="status">{status.text}</p>}
     <div className="form-actions">
