@@ -8,6 +8,7 @@ import { formatHtg, formatUsd, fulfillmentLabel, meruQuote, saveMeruSettings, se
 import type { Fulfillment } from '../lib/meru'
 import { catalogNames, deleteRecharge, ensureCatalogService, syncRechargeCatalog, formatUnit, rechargeIdOf, rechargeMatches, rechargeQuote, saveRecharge, useRecharges } from '../lib/recharges'
 import type { Recharge, RechargeInput } from '../lib/recharges'
+import { MeruPricingPanel, MeruStats } from './MeruPricing'
 
 // « Recharges »: Meru (settings/meru, unchanged) and the other recharge services added here (Wise, USDT…),
 // each with its own rate, fee and limits, then every recharge request in one list.
@@ -35,6 +36,8 @@ export function MeruManager({ adminUid }: { adminUid: string }) {
     <div className="recharge-admin-list">
       <ServiceCard title="Meru" subtitle="Dollars (USD) sur un compte Meru" open={open === 'meru'} onToggle={() => toggle('meru')} link="/recharge-meru">
         <MeruSettingsForm adminUid={adminUid} />
+        <h3 className="pricing-title">Frais de service</h3>
+        <MeruPricingPanel />
       </ServiceCard>
       {recharges === undefined ? <p className="optional">Chargement…</p> : recharges.map(r =>
         <ServiceCard key={r.id} title={r.name} subtitle={`${r.unit} · 1 ${r.unit} = ${r.rate.toLocaleString('fr-FR')} HTG · frais ${r.feePercent.toLocaleString('fr-FR')} %${missing(r) ? ' · pas encore dans Services et prix' : ''}`} enabled={r.enabled}
@@ -46,6 +49,7 @@ export function MeruManager({ adminUid }: { adminUid: string }) {
         <RechargeForm adminUid={adminUid} taken={(recharges ?? []).map(x => x.id)} onDone={() => { setOpen(null); refresh() }} />
       </ServiceCard>
     </div>
+    <MeruStats />
     <RechargeOrders adminUid={adminUid} />
   </>
 }
@@ -113,11 +117,11 @@ function MeruSettingsForm({ adminUid }: { adminUid: string }) {
 
   return settings === undefined ? <p className="optional">Chargement…</p> : <form className="meru-admin-form" onSubmit={save} noValidate>
     <label>Taux (HTG pour $1)<input inputMode="decimal" value={form.rate} onChange={set('rate')} placeholder="145" /></label>
-    <label>Frais de service (%)<input inputMode="decimal" value={form.feePercent} onChange={set('feePercent')} placeholder="7" /></label>
+    <label>Frais ancien système (%)<input inputMode="decimal" value={form.feePercent} onChange={set('feePercent')} placeholder="7" /></label>
     <label>Minimum (HTG)<input inputMode="numeric" value={form.min} onChange={set('min')} placeholder="500" /></label>
     <label>Maximum (HTG)<input inputMode="numeric" value={form.max} onChange={set('max')} placeholder="150000" /></label>
     <label className="meru-admin-toggle"><input type="checkbox" checked={form.enabled} onChange={set('enabled')} /> Service ouvert aux clients</label>
-    {example && <p className="meru-admin-example">Exemple : le client paie {formatHtg(Math.max(parsed.min, 3000))} → conversion {formatUsd(example.conversion)}, frais {formatUsd(example.fee)}, il reçoit <strong>{formatUsd(example.received)}</strong>.</p>}
+    {example && <p className="meru-admin-example">Le pourcentage « ancien système » s’applique seulement tant qu’aucune tarification n’est activée ci-dessous. Exemple avec ce pourcentage : le client paie {formatHtg(Math.max(parsed.min, 3000))} → conversion {formatUsd(example.conversion)}, frais {formatUsd(example.fee)}, il reçoit <strong>{formatUsd(example.received)}</strong>.</p>}
     {status && <p className={status.startsWith('Enregistré') ? 'form-success' : 'form-error'} role="status">{status}</p>}
     <button type="submit" className="button button-primary" disabled={busy}><Save size={16} aria-hidden="true" /> {busy ? 'Enregistrement…' : 'Enregistrer'}</button>
   </form>
@@ -195,7 +199,7 @@ function RechargeForm({ adminUid, recharge, taken, onDone }: { adminUid: string;
 // Meru and other recharge requests, one list.
 type Row = {
   id: string; service: string; userName: string; userPhone: string; userEmail: string; amount: number
-  account: string; accountName: string; out: number; unit: string; rate: number; fee: number
+  account: string; accountName: string; out: number; unit: string; rate: number; fee: number; feeText: string
   fulfillment: Fulfillment; fulfillmentNote?: string; createdAt?: { toDate: () => Date }
 }
 function useRechargeOrders() {
@@ -212,6 +216,8 @@ function useRechargeOrders() {
           amount: Number(o.amount ?? 0), account: String((meru ? o.meruTag : o.rechargeAccount) ?? ''), accountName: String((meru ? o.meruName : o.rechargeName) ?? ''),
           out: Number((meru ? o.meruUsd : o.rechargeOut) ?? 0), unit: meru ? 'USD' : String(o.rechargeUnit ?? 'USD'),
           rate: Number((meru ? o.meruRate : o.rechargeRate) ?? 0), fee: Number((meru ? o.meruFee : o.rechargeFee) ?? 0),
+          // Tariffed Meru orders keep the fee actually charged (USD) and the rule used.
+          feeText: typeof o.meruFeeUsd === 'number' ? `frais ${formatUsd(o.meruFeeUsd)}${o.pricingRuleLabel ? ` (${o.pricingRuleLabel})` : ''}` : `frais ${Number((meru ? o.meruFee : o.rechargeFee) ?? 0)} %`,
           fulfillment: (o.fulfillment as Fulfillment) ?? 'pending', fulfillmentNote: o.fulfillmentNote as string | undefined, createdAt: o.createdAt as Row['createdAt'],
         }
       }).sort((a, b) => (b.createdAt?.toDate().getTime() ?? Date.now()) - (a.createdAt?.toDate().getTime() ?? Date.now())))
@@ -266,7 +272,7 @@ function RechargeOrders({ adminUid }: { adminUid: string }) {
           <div><dt>Compte {order.service}</dt><dd><span className="pay-account"><code>{order.account}</code><button type="button" className="chip" aria-label="Copier" onClick={() => navigator.clipboard?.writeText(order.account)}><Copy size={13} aria-hidden="true" /></button></span></dd></div>
           <div><dt>Nom du compte</dt><dd>{order.accountName}</dd></div>
           <div><dt>À envoyer</dt><dd><strong>{fmt(order)}</strong></dd></div>
-          <div><dt>Payé (solde)</dt><dd>{formatHtg(order.amount)} · taux {order.rate} · frais {order.fee} %</dd></div>
+          <div><dt>Payé (solde)</dt><dd>{formatHtg(order.amount)} · taux {order.rate} · {order.feeText}</dd></div>
           <div><dt>Client</dt><dd>{order.userName}{order.userEmail ? ` · ${order.userEmail}` : ''}</dd></div>
           {order.userPhone && <div><dt>Téléphone</dt><dd><a className="inline-link" href={whatsapp(`Bonjour ${order.userName}, concernant votre recharge ${order.service} N° ${order.id.slice(0, 8).toUpperCase()} (${fmt(order)} vers ${order.account}) :`, order.userPhone.replace(/\D/g, ''))}><MessageCircle size={14} aria-hidden="true" /> {order.userPhone}</a></dd></div>}
           {order.fulfillmentNote && <div><dt>Note</dt><dd>{order.fulfillmentNote}</dd></div>}

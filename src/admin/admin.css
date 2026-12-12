@@ -438,3 +438,37 @@
 .admin-offline svg{flex:none}
 .admin-main[inert]{opacity:.55;filter:grayscale(.4)}
 .push-card .form-actions{flex-wrap:wrap}
+/* Meru tariffs (3 modes), simulator, statistics */
+.pricing-title{margin:22px 0 10px;font-size:1rem}
+.pricing{display:grid;gap:14px}
+.pricing-status{padding:12px 14px;border-radius:12px;background:var(--blue-soft);border:1px solid #0066ff33}
+.pricing-status div{display:grid;gap:3px}.pricing-status small{color:var(--muted);font-weight:600}
+.pricing-modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.pricing-mode{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:8px 10px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-weight:800;font-size:.88rem;cursor:pointer;transition:border-color .15s,background .15s}
+.pricing-mode.is-active{border-color:var(--blue,#0066ff);background:var(--blue-soft)}
+.pricing-mode em{font-style:normal;font-size:.7rem}
+.pricing-mode:focus-visible{outline:3px solid rgb(0 102 255 / .35);outline-offset:2px}
+.pricing-editor{animation:pricing-in .18s ease-out}
+@keyframes pricing-in{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.pricing-editor{animation:none}}
+.pricing-errors{margin:10px 0 0;padding:10px 12px 10px 28px;border-radius:10px;background:#fff1f1;color:#b42318;font-size:.85rem;font-weight:600}
+.pricing-actions{flex-wrap:wrap}
+.tiers{display:grid;gap:8px}
+.tiers-head,.tier-row{display:grid;grid-template-columns:1fr 1fr 1.1fr 1fr auto;gap:6px;align-items:center}
+.tiers-head{font-size:.75rem;font-weight:800;color:var(--muted)}
+.tier-row input,.tier-row select{width:100%;min-width:0;box-sizing:border-box;min-height:42px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font-weight:700;font-size:15px}
+.tiers-add{justify-self:start}
+.pricing-sim,.pricing-stats{display:grid;gap:12px;margin:0 0 18px}
+.pricing-sim h3,.pricing-stats h3{margin:0;font-size:1rem}
+.pricing-compare{width:100%;border-collapse:collapse;font-size:.88rem;font-variant-numeric:tabular-nums}
+.pricing-compare caption{text-align:left;font-weight:800;color:var(--muted);font-size:.82rem;padding-bottom:6px}
+.pricing-compare th,.pricing-compare td{padding:8px 6px;border-top:1px solid var(--border);text-align:left}
+.pricing-compare td{text-align:right}
+.pricing-compare tr.is-current{background:var(--blue-soft)}
+.pricing-breakdown{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.pricing-history summary{display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:800}
+.pricing-history ul{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.pricing-history li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;border:1px solid var(--border)}
+.pricing-history li div{display:grid;gap:2px;min-width:0}.pricing-history small{color:var(--muted)}
+@media(max-width:600px){.pricing-modes{grid-template-columns:1fr}.tiers-head{display:none}.tier-row{grid-template-columns:1fr 1fr;padding:8px;border:1px solid var(--border);border-radius:12px}.tier-row button{justify-self:end}}
+.pricing-compare thead th:not(:first-child){text-align:right}

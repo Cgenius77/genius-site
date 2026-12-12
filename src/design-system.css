@@ -612,6 +612,21 @@ html:has(.quote-dialog[open]){overflow:hidden}
 .meru-rates{display:grid;gap:8px;margin:0;padding-top:12px;border-top:1px solid var(--m-sky-2);font-size:.9rem;font-variant-numeric:tabular-nums}
 .meru-rates div{display:flex;justify-content:space-between;gap:12px}
 .meru-rates dt{color:var(--m-muted)}.meru-rates dd{margin:0;font-weight:700;color:var(--m-ink);text-align:right}
+.meru-fee-htg{font-weight:500;color:var(--m-muted)}
+.meru-rates .meru-total{padding-top:8px;border-top:1px dashed var(--m-sky-2)}.meru-rates .meru-total dt{color:var(--m-ink);font-weight:700}
+.meru-fees-link{display:block;margin:10px 0 0 auto;padding:0;border:0;background:none;color:var(--m-blue-ink);font:inherit;font-size:.8rem;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.meru-fees-link:focus-visible{outline:3px solid rgb(0 102 255 / .35);outline-offset:2px;border-radius:4px}
+.meru-fees{width:min(420px,calc(100vw - 32px));padding:20px;border:1px solid var(--m-line);border-radius:16px;background:#fff;color:var(--m-ink);box-shadow:0 24px 48px -20px rgb(15 23 42 / .35)}
+.meru-fees[open]{animation:meru-fees-in .18s ease-out}
+.meru-fees::backdrop{background:rgb(15 23 42 / .35)}
+@keyframes meru-fees-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.meru-fees[open]{animation:none}}
+.meru-fees-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.meru-fees-head h2{margin:0;font-size:1.1rem}
+.meru-fees-close{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--m-line);border-radius:10px;background:#fff;color:var(--m-ink);cursor:pointer}
+.meru-fees ul{display:grid;gap:6px;margin:0 0 12px;padding:0;list-style:none;font-size:.92rem;font-variant-numeric:tabular-nums}
+.meru-fees li{padding:9px 12px;border-radius:10px;background:var(--m-sky)}
+.meru-fees p{margin:0;font-size:.8rem;color:var(--m-muted)}
 .meru-beneficiary{display:grid;gap:14px;margin:22px 0 0;padding:0;border:0;min-width:0}
 .meru-beneficiary legend{margin-bottom:10px}
 .meru-beneficiary .field-control input{border-radius:12px!important;background:#fff!important;border-color:var(--m-line)!important}

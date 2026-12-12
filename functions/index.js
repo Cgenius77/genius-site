@@ -167,3 +167,21 @@ export const adminpush = onRequest(
     }
   },
 )
+
+// ---------- Meru top-ups: tariffs (3 modes) and wallet payment through the server ----------
+// Reached through Firebase Hosting: /api/meru/pay (customer site), /api/meru/{save|activate} (admin site)
+import { makeMeruHandler } from './meru.js'
+let meruHandler = null
+export const meru = onRequest(
+  { region: 'us-central1', invoker: 'public', memory: '256MiB', timeoutSeconds: 30, maxInstances: 5 },
+  async (req, res) => {
+    try {
+      meruHandler ??= makeMeruHandler({ db: getFirestore(), auth: getAuth(), FieldValue })
+      const [status, body] = await meruHandler.handle(req)
+      res.set('Cache-Control', 'no-store').status(status).json(body)
+    } catch (e) {
+      console.error('[meru]', e)
+      res.status(500).json({ error: 'server' })
+    }
+  },
+)
