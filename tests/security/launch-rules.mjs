@@ -114,6 +114,22 @@ c('Client lit l’historique des tarifs', 'DENY', { auth: auth('A', true), path:
 c('Admin efface l’historique des tarifs', 'DENY', { auth: auth('ADM', true), path: 'meruPricingHistory/h1', method: 'delete' }, adm, {}, { action: 'activate' })
 c('Admin lit l’historique des tarifs', 'ALLOW', { auth: auth('ADM', true), path: 'meruPricingHistory/h1', method: 'get' }, adm, {}, { action: 'activate' })
 
+// 3c. Security PIN: a PIN account reaches its private data only with THIS session unlocked
+const AT = 1797000000 // auth_time (full sign-in of the device)
+const pinAuth = (uid, at = AT) => ({ uid, token: { email_verified: true, pin: true, auth_time: at } })
+const unlockedDb = until => ({ ...base, 'pinUnlocks/A': { s: { [String(AT)]: until } } })
+c('PIN : session verrouillée, lecture du solde refusée', 'DENY', { auth: pinAuth('A'), path: 'wallets/A', method: 'get' }, base, {}, base['wallets/A'])
+c('PIN : session déverrouillée, lecture du solde', 'ALLOW', { auth: pinAuth('A'), path: 'wallets/A', method: 'get' }, unlockedDb('2026-12-20T12:04:00Z'), {}, base['wallets/A'])
+c('PIN : déverrouillage expiré (inactivité), refusé', 'DENY', { auth: pinAuth('A'), path: 'wallets/A', method: 'get' }, unlockedDb('2026-12-20T11:59:00Z'), {}, base['wallets/A'])
+c('PIN : autre appareil (autre session) non déverrouillé', 'DENY', { auth: pinAuth('A', AT + 999), path: 'wallets/A', method: 'get' }, unlockedDb('2026-12-20T12:04:00Z'), {}, base['wallets/A'])
+c('PIN : session verrouillée, profil refusé', 'DENY', { auth: pinAuth('A'), path: 'users/A', method: 'get' }, base, {}, userA)
+c('PIN : session verrouillée, dépôt refusé', 'DENY', { auth: pinAuth('A'), path: 'deposits/d1', method: 'create', resource: { data: deposit() } })
+c('PIN : session déverrouillée, dépôt accepté', 'ALLOW', { auth: pinAuth('A'), path: 'deposits/d1', method: 'create', resource: { data: deposit() } }, unlockedDb('2026-12-20T12:04:00Z'))
+c('Sans PIN : lecture du solde (inchangé)', 'ALLOW', { auth: auth('A', true), path: 'wallets/A', method: 'get' }, base, {}, base['wallets/A'])
+c('Admin avec PIN non déverrouillé : site admin inchangé', 'ALLOW', { auth: pinAuth('ADM'), path: 'wallets/B', method: 'get' }, adm, {}, base['wallets/B'])
+c('Client lit le hash de son PIN', 'DENY', { auth: auth('A', true), path: 'pins/A', method: 'get' }, base, {}, { hash: 'x' })
+c('Client se déverrouille lui-même', 'DENY', { auth: pinAuth('A'), path: 'pinUnlocks/A', method: 'create', resource: { data: { s: { [String(AT)]: '2027-01-01T00:00:00Z' } } } })
+
 // 4. Formations
 c('Visiteur lit une leçon directement', 'DENY', { path: 'formationContent/f1/lessons/l1', method: 'get' }, base, {}, { title: 'L' })
 c('Élève inscrit lit une leçon directement (serveur seulement)', 'DENY', { auth: auth('A', true), path: 'formationContent/f1/lessons/l1', method: 'get' }, { ...base, 'enrollments/A_f1': { userId: 'A', formationId: 'f1' } }, {}, { title: 'L' })

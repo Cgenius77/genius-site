@@ -9,9 +9,22 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    function signedIn() { return request.auth != null; }
+    function authed() { return request.auth != null; }
     function userDoc(uid) { return get(/databases/$(database)/documents/users/$(uid)); }
-    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function isAdmin() { return authed() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    // Security PIN (functions/pin.js): an account with a PIN (custom claim pin == true) reaches its
+    // private data only once THIS session is unlocked (PIN entered, or full sign-in a moment ago).
+    // The unlock is keyed by auth_time (the full sign-in of this device) and expires after 5 min of
+    // inactivity. Accounts without a PIN and admins are not affected.
+    function unlocked() {
+      return request.auth.token.get('pin', false) != true
+        || (exists(/databases/$(database)/documents/pinUnlocks/$(request.auth.uid))
+            && get(/databases/$(database)/documents/pinUnlocks/$(request.auth.uid)).data.get('s', {})
+                 .get(string(request.auth.token.auth_time), timestamp.value(0)) > request.time)
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+    // Every customer rule goes through signedIn(): a locked session is treated as signed out.
+    function signedIn() { return authed() && unlocked(); }
     // Money operations (deposits, purchases, withdrawals) need a verified e-mail. Accounts created
     // before the e-mail code went live (11 Dec. 2026 03:06 UTC, same date as OTP_SINCE in src/lib/otp.ts)
     // are left as they were, as the owner decided.
@@ -27,6 +40,8 @@ service cloud.firestore {
         || (ref is string && exists(/databases/$(database)/documents/users/$(ref))
             && userDoc(ref).data.role == 'agent');
     }
+
+    // pins/{uid} (PIN hash) and pinUnlocks/{uid}: server only. No rule = no client access at all.
 
     // Admin list: read-only for the admin themself (so the admin site can check access).
     // No write rule at all = no writes from any client.
