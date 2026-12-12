@@ -84,7 +84,7 @@ c('Nouveau compte non vérifié : recharge Meru refusée', 'DENY', { auth: auth(
 c('Nouveau compte non vérifié : retrait refusé', 'DENY', { auth: auth('A', false), path: 'withdrawals/w9', method: 'create', resource: { data: withdrawal() } }, base, { 'wallets/A': { htg: 500, usd: 10, lastWithdrawalId: 'w9' } })
 
 // 3. Wallet: purchases, withdrawals, balance
-c('Recharge Meru payée avec le solde (montant exact)', 'ALLOW', { auth: auth('A', true), path: 'orders/o8', method: 'create', resource: { data: meruOrder() } }, base, { 'wallets/A': { htg: 0, usd: 10, lastOrderId: 'o8' } })
+c('Recharge Meru créée par le navigateur (désormais via le serveur seulement) : refusée', 'DENY', { auth: auth('A', true), path: 'orders/o8', method: 'create', resource: { data: meruOrder() } }, base, { 'wallets/A': { htg: 0, usd: 10, lastOrderId: 'o8' } })
 c('Débit du solde pour cette recharge', 'ALLOW', { auth: auth('A', true), path: 'wallets/A', method: 'update', resource: { data: { htg: 0, usd: 10, lastOrderId: 'o8' } } }, base, { 'orders/o8': meruOrder(), 'wallets/A': { htg: 0, usd: 10, lastOrderId: 'o8' } }, base['wallets/A'])
 c('Débit inférieur au prix de la commande', 'DENY', { auth: auth('A', true), path: 'wallets/A', method: 'update', resource: { data: { htg: 900, usd: 10, lastOrderId: 'o8' } } }, base, { 'orders/o8': meruOrder(), 'wallets/A': { htg: 900, usd: 10, lastOrderId: 'o8' } }, base['wallets/A'])
 c('Solde insuffisant : achat refusé', 'DENY', { auth: auth('A', true), path: 'wallets/A', method: 'update', resource: { data: { htg: -1000, usd: 10, lastOrderId: 'o7' } } }, base, { 'orders/o7': meruOrder(2000), 'wallets/A': { htg: -1000, usd: 10, lastOrderId: 'o7' } }, base['wallets/A'])
@@ -101,6 +101,18 @@ c('Retrait supprimé recréé sans débit (même id) : refusé', 'DENY', { auth:
 c('Dépôt sur un moyen désactivé : refusé', 'DENY', { auth: auth('A', true), path: 'deposits/d8', method: 'create', resource: { data: deposit('off') } })
 c('Dépôt déclaré déjà « approuvé » : refusé', 'DENY', { auth: auth('A', true), path: 'deposits/d7', method: 'create', resource: { data: { ...deposit(), status: 'approved' } } })
 c('Dépôt au nom de B : refusé', 'DENY', { auth: auth('A', true), path: 'deposits/d6', method: 'create', resource: { data: { ...deposit(), userId: 'B' } } })
+
+// 3b. Meru tariffs: written only by the server, active tariffs public, configuration admin only
+const adm = { ...base, 'admins/ADM': { role: 'admin' } }
+const activeP = { mode: 'tiers', params: { tiers: [{ min: 5, max: null, type: 'percent', value: 6 }] }, version: 1 }
+c('Visiteur lit les tarifs actifs', 'ALLOW', { path: 'meruPricing/active', method: 'get' }, base, {}, activeP)
+c('Client modifie les tarifs actifs', 'DENY', { auth: auth('A', true), path: 'meruPricing/active', method: 'update', resource: { data: { ...activeP, params: { rate: 0 }, mode: 'percent' } } }, base, {}, activeP)
+c('Admin écrit les tarifs depuis le navigateur (serveur seulement)', 'DENY', { auth: auth('ADM', true), path: 'meruPricing/active', method: 'update', resource: { data: activeP } }, adm, {}, activeP)
+c('Client lit la configuration des 3 modes', 'DENY', { auth: auth('A', true), path: 'meruPricing/config', method: 'get' }, base, {}, { revision: 1 })
+c('Admin lit la configuration des 3 modes', 'ALLOW', { auth: auth('ADM', true), path: 'meruPricing/config', method: 'get' }, adm, {}, { revision: 1 })
+c('Client lit l’historique des tarifs', 'DENY', { auth: auth('A', true), path: 'meruPricingHistory/h1', method: 'get' }, base, {}, { action: 'activate' })
+c('Admin efface l’historique des tarifs', 'DENY', { auth: auth('ADM', true), path: 'meruPricingHistory/h1', method: 'delete' }, adm, {}, { action: 'activate' })
+c('Admin lit l’historique des tarifs', 'ALLOW', { auth: auth('ADM', true), path: 'meruPricingHistory/h1', method: 'get' }, adm, {}, { action: 'activate' })
 
 // 4. Formations
 c('Visiteur lit une leçon directement', 'DENY', { path: 'formationContent/f1/lessons/l1', method: 'get' }, base, {}, { title: 'L' })
