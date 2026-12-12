@@ -168,8 +168,9 @@ export const adminpush = onRequest(
   },
 )
 
-// ---------- Meru top-ups: tariffs (3 modes) and wallet payment through the server ----------
-// Reached through Firebase Hosting: /api/meru/pay (customer site), /api/meru/{save|activate} (admin site)
+// ---------- Recharges (Meru, Wise, USDT…): tariffs per service (3 modes) and wallet payment through the server ----------
+// Reached through Firebase Hosting: /api/meru/pay and /api/recharge/pay (customer site),
+// /api/recharge/{save|activate} (admin site). The function keeps its name "meru" (no new deployment name).
 import { makeMeruHandler } from './meru.js'
 let meruHandler = null
 export const meru = onRequest(
@@ -181,6 +182,28 @@ export const meru = onRequest(
       res.set('Cache-Control', 'no-store').status(status).json(body)
     } catch (e) {
       console.error('[meru]', e)
+      res.status(500).json({ error: 'server' })
+    }
+  },
+)
+
+// ---------- 4-digit security PIN (quick unlock of the session on this device) ----------
+// Stored in Google Secret Manager by the owner (never in the code, never on GitHub):
+//   firebase functions:secrets:set PIN_PEPPER
+// Reached through Firebase Hosting: /api/pin/{session|verify|set|touch|lock}
+import { Timestamp } from 'firebase-admin/firestore'
+import { makePinHandler } from './pin.js'
+const PIN_PEPPER = defineSecret('PIN_PEPPER')
+let pinHandler = null
+export const pin = onRequest(
+  { region: 'us-central1', secrets: [PIN_PEPPER], invoker: 'public', memory: '256MiB', timeoutSeconds: 20, maxInstances: 10 },
+  async (req, res) => {
+    try {
+      pinHandler ??= makePinHandler({ db: getFirestore(), auth: getAuth(), FieldValue, Timestamp, pepper: PIN_PEPPER.value() })
+      const [status, body] = await pinHandler.handle(req)
+      res.set('Cache-Control', 'no-store').status(status).json(body)
+    } catch (e) {
+      console.error('[pin]', e)
       res.status(500).json({ error: 'server' })
     }
   },

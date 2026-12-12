@@ -10,8 +10,8 @@ import { serviceKey } from './site'
 //   orders/{id}    = kind 'recharge', itemId (= recharge id), itemName (= recharge name), amount (HTG paid),
 //                    rechargeAccount, rechargeName, rechargeOut (received), rechargeUnit, rechargeRate,
 //                    rechargeFee, fulfillment ('pending' | 'done' | 'issue')
-// firestore.rules recomputes rechargeOut from recharges/{id}, so the client cannot change the result.
-// Meru keeps its own settings/meru and order format (unchanged).
+// Fees: each service's own tariffs (3 modes, src/lib/pricing.ts); feePercent is the historical percentage,
+// used until a configuration is activated for the service. Meru keeps its own settings/meru and order format.
 
 export type Recharge = {
   id: string; name: string; unit: string; rate: number; feePercent: number; min: number; max: number; enabled: boolean; order: number
@@ -125,26 +125,5 @@ export async function deleteRecharge(id: string) {
   await deleteDoc(doc(db, 'recharges', id))
 }
 
-// One transaction: debit the HTG balance and create the paid recharge order.
-export async function payRechargeWithWallet(p: { uid: string; email: string; name: string; phone: string; referredBy: string | null; htg: number; account: string; accountName: string; recharge: Recharge }) {
-  if (!db) throw new Error('firebase-not-configured')
-  const firestore = db
-  const { uid, htg, recharge: r } = p
-  if (!Number.isInteger(htg) || htg < r.min || htg > r.max) throw new Error('amount')
-  const orderRef = doc(collection(firestore, 'orders'))
-  await runTransaction(firestore, async tx => {
-    const walletRef = doc(firestore, 'wallets', uid)
-    const wallet = await tx.get(walletRef)
-    const balance = Number(wallet.data()?.htg ?? 0)
-    if (!wallet.exists() || balance < htg) throw new Error('insufficient-funds')
-    tx.set(orderRef, {
-      userId: uid, userName: p.name, userPhone: p.phone, userEmail: p.email, referredBy: p.referredBy,
-      kind: 'recharge', itemId: r.id, itemName: r.name, amount: htg, currency: 'HTG',
-      method: 'Solde du compte', reference: '', status: 'paid', paidWith: 'wallet', createdAt: serverTimestamp(),
-      rechargeAccount: p.account, rechargeName: p.accountName, rechargeOut: rechargeReceived(htg, r), rechargeUnit: r.unit, rechargeRate: r.rate, rechargeFee: r.feePercent,
-      fulfillment: 'pending',
-    })
-    tx.update(walletRef, { htg: Math.round((balance - htg) * 100) / 100, lastOrderId: orderRef.id })
-  })
-  return orderRef.id
-}
+// Payment: through the server only (src/lib/pricing.ts payRecharge -> functions/meru.js), with the
+// service's own tariffs. Existing orders keep the fields below; new ones add the tariff details.

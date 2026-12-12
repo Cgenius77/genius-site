@@ -17,6 +17,7 @@
 // Also: per-account rate limit, and an entry in the administration log when an account keeps trying
 // to open the courses on another device while the limit is reached (possible account sharing).
 import { randomBytes } from 'node:crypto'
+import { pinLocked } from './pin.js'
 
 export const MAX_SESSIONS = 5
 export const RATE_WINDOW = 60_000          // session claims: at most RATE_MAX per minute per account
@@ -142,13 +143,16 @@ export function makeAcademyHandler({ db, FieldValue, verifyIdToken, exams = null
     const ex = path.match(/\/api\/academy\/(exam\/list|exam\/start|exam\/submit|certificate\/claim|certificate\/request|admin\/grade|admin\/issue|admin\/revoke)\/?$/)
     const m = ex ? null : path.match(/\/api\/academy\/(session|ping|release|lessons)\/?$/)
     if (!m && !(ex && exams)) return res.status(404).json({ error: 'unknown-action' })
-    let uid
+    let uid, decoded
     try {
       const token = String(req.get?.('authorization') ?? req.headers?.authorization ?? '').replace(/^Bearer\s+/i, '')
-      uid = (await verifyIdToken(token)).uid // also refuses revoked sessions (password changed, account disabled…)
+      decoded = await verifyIdToken(token) // also refuses revoked sessions (password changed, account disabled…)
+      uid = decoded.uid
     } catch { return res.status(401).json({ error: 'auth' }) }
     const body = req.body && typeof req.body === 'object' ? req.body : {}
     try {
+      // PIN account whose session is locked: no lessons, exams or certificates until the quick unlock.
+      if (await pinLocked(db, decoded, now())) return res.status(423).json({ error: 'locked' })
       if (ex) {
         const fn = { 'exam/list': exams.list, 'exam/start': exams.start, 'exam/submit': exams.submit, 'certificate/claim': exams.claim, 'certificate/request': exams.request,'admin/grade': exams.grade, 'admin/issue': exams.adminIssue, 'admin/revoke': exams.revoke }[ex[1]]
         const [code, data] = await fn(uid, body)

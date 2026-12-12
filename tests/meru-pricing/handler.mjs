@@ -1,7 +1,7 @@
-// Offline test of the Meru tariffs (functions/meru-pricing.js) and of the payment / activation server
+// Offline test of the Meru tariffs (functions/pricing.js) and of the payment / activation server
 // (functions/meru.js): in-memory Firestore, fake tokens. No network, no real money, no real data.
 // Run: node tests/meru-pricing/handler.mjs
-import { DEFAULT_CONFIG, activeParams, legacyActive, minHtgFor, quote, tariffLines, validateConfig } from '../../functions/meru-pricing.js'
+import { DEFAULT_CONFIG, activeParams, legacyActive, minHtgFor, quote, startingConfig, tariffLines, validateConfig } from '../../functions/pricing.js'
 import { makeMeruHandler } from '../../functions/meru.js'
 
 let pass = 0, fail = 0
@@ -150,6 +150,63 @@ store.set('settings/meru', { ...store.get('settings/meru'), enabled: false })
 eq('service en pause : 409', (await call('pay', 'alice', payBody({ requestId: 'req-000008', version: 2 })))[0], 409)
 store.delete('settings/meru')
 eq('réglages indisponibles : paiement bloqué (503)', (await call('pay', 'alice', payBody({ requestId: 'req-000009', version: 2 })))[0], 503)
+
+// ---------- 3. Other recharge services: same engine, independent configurations ----------
+store.set('settings/meru', { rate: 144, feePercent: 7, min: 500, max: 150000, enabled: true })
+store.set('recharges/wise', { name: 'Wise', unit: 'USD', rate: 140, feePercent: 6, min: 500, max: 150000, enabled: true })
+store.set('recharges/usdt', { name: 'USDT', unit: 'USDT', rate: 135, feePercent: 5, min: 500, max: 150000, enabled: true })
+store.set('wallets/alice', { htg: 20000, usd: 0 })
+const rc = (action, token, body = {}) => handle({ method: 'POST', path: `/api/recharge/${action}`, headers: token ? { authorization: `Bearer ${token}` } : {}, body })
+const meruActiveBefore = JSON.stringify(store.get('meruPricing/active'))
+const meruConfigBefore = JSON.stringify(store.get('meruPricing/config'))
+const wiseLegacy = quote(3000, 140, legacyActive(6), 'USD')
+const wBody = (extra = {}) => ({ serviceId: 'wise', htg: 3000, account: 'alice@example.com', accountName: 'Alice Test', requestId: 'wise-req-01', version: 0, rate: 140, net: wiseLegacy.netUsd, ...extra })
+eq('recharge : sans jeton 401', (await rc('pay', null, wBody()))[0], 401)
+eq('recharge : service inconnu (paiement) 503', (await rc('pay', 'alice', wBody({ serviceId: 'ghost' })))[0], 503)
+eq('recharge : identifiant invalide 400', (await rc('pay', 'alice', wBody({ serviceId: '../meru' })))[0], 400)
+eq('recharge : Meru refusé par ce chemin', (await rc('pay', 'alice', wBody({ serviceId: 'meru' })))[0], 400)
+r = await rc('pay', 'alice', wBody())
+const w1 = store.get(`orders/${r[1].orderId}`)
+eq('Wise avant activation : son propre % (6), pas celui de Meru', [r[0], w1?.rechargeOut, w1?.pricingMode, w1?.pricingVersion], [200, Math.round(3000 / 140 * 94) / 100, 'percent', 0])
+eq('commande Wise : champs', [w1.kind, w1.itemId, w1.itemName, w1.rechargeUnit, w1.rechargeRate, Math.round(w1.rechargeFee), w1.debitedHtg, w1.status, w1.source], ['recharge', 'wise', 'Wise', 'USD', 140, 6, 3000, 'paid', 'server'])
+ok('commande Wise : frais en USD + HTG', w1.rechargeFeeAmount === wiseLegacy.feeUsd && w1.rechargeFeeHtg === wiseLegacy.feeHtg && w1.rechargeGross === wiseLegacy.grossUsd)
+eq('Wise : débit une seule fois', [store.get('wallets/alice').htg, (await rc('pay', 'alice', wBody()))[1].repeated, store.get('wallets/alice').htg], [17000, true, 17000])
+eq('Wise : net du navigateur gonflé 409', (await rc('pay', 'alice', wBody({ requestId: 'wise-req-02', net: 99 })))[0], 409)
+eq('même requestId sur 2 services : 2 commandes distinctes', (await rc('pay', 'alice', { ...wBody({ serviceId: 'usdt', rate: 135, net: quote(3000, 135, legacyActive(5), 'USDT').netUsd }) }))[0], 200)
+
+// Admin: per-service configuration, units in messages, unknown service.
+eq('recharge admin : client refusé 403', (await rc('activate', 'alice', { serviceId: 'wise', mode: 'percent', config: startingConfig(6), baseRevision: 0 }))[0], 403)
+eq('recharge admin : service inconnu 404', (await rc('activate', 'boss', { serviceId: 'ghost', mode: 'percent', config: startingConfig(6), baseRevision: 0 }))[0], 404)
+const badU = await rc('save', 'boss', { serviceId: 'usdt', mode: 'tiers', config: { ...startingConfig(5), tiers: [{ min: 5, max: 10, type: 'fixed', value: 1 }, { min: 12, max: null, type: 'percent', value: 5 }] }, baseRevision: 0 })
+ok('erreurs dans l’unité du service (USDT)', badU[0] === 400 && badU[1].errors.some(e => e.includes('USDT')), JSON.stringify(badU[1]))
+eq('startingConfig garde le % actuel du service', [startingConfig(6).percent.rate, startingConfig(6).tiers[0].value, startingConfig(6).hybrid.rate], [6, 6, 6])
+const wiseHybrid = { ...startingConfig(6), hybrid: { fixed: 1.5, threshold: 25, rate: 4 } }
+r = await rc('activate', 'boss', { serviceId: 'wise', mode: 'hybrid', config: wiseHybrid, baseRevision: 0 })
+eq('Wise : hybride activé v1', [r[0], r[1].version, store.get('rechargePricing/wise').mode], [200, 1, 'hybrid'])
+ok('Wise : config et historique sous son id', store.get('rechargePricing/wise/private/config')?.revision === 1 && [...store.keys()].some(k => k.startsWith('rechargePricing/wise/history/') && store.get(k).serviceId === 'wise'))
+ok('journal admin : rechargePricing/wise', [...store.keys()].some(k => k.startsWith('adminLogs/') && store.get(k).collection === 'rechargePricing' && store.get(k).docId === 'wise'))
+eq('Meru inchangé par Wise (actif + config)', [JSON.stringify(store.get('meruPricing/active')), JSON.stringify(store.get('meruPricing/config'))], [meruActiveBefore, meruConfigBefore])
+eq('USDT inchangé par Wise', [store.has('rechargePricing/usdt'), store.has('rechargePricing/usdt/private/config')], [false, false])
+eq('révision périmée par service (Wise) 409', (await rc('save', 'boss', { serviceId: 'wise', mode: 'hybrid', config: wiseHybrid, baseRevision: 0 }))[0], 409)
+eq('USDT a sa propre révision (0)', (await rc('save', 'boss', { serviceId: 'usdt', mode: 'percent', config: startingConfig(5), baseRevision: 0 }))[0], 200)
+eq('USDT : enregistrer sans activer = toujours son ancien %', store.has('rechargePricing/usdt'), false)
+const w1Snap = JSON.stringify(w1)
+r = await rc('pay', 'alice', wBody({ requestId: 'wise-req-03' }))
+eq('Wise : tarifs changés 409 (v0 → v1)', [r[0], r[1].error, r[1].pricing?.version], [409, 'pricing-changed', 1])
+const hq = quote(3000, 140, { mode: 'hybrid', params: activeParams('hybrid', wiseHybrid), version: 1 }, 'USD')
+r = await rc('pay', 'alice', wBody({ requestId: 'wise-req-03', version: 1, net: hq.netUsd }))
+const w2 = store.get(`orders/${r[1].orderId}`)
+eq('Wise hybride : 4 % au-dessus de 25 USD', [r[0], w2.pricingMode, w2.rechargeFeeAmount, w2.rechargeOut], [200, 'hybrid', hq.feeUsd, hq.netUsd])
+ok('Wise hybride : libellé de règle', typeof w2.pricingRuleLabel === 'string' && w2.pricingRuleLabel.length > 0)
+eq('ancienne commande Wise intacte', JSON.stringify(store.get(`orders/${Object.keys(Object.fromEntries(store)).find(k => k.startsWith('orders/rc') && store.get(k).requestId === 'wise-req-01')?.slice(7)}`)), w1Snap)
+const mq = quote(3000, 144, { mode: 'hybrid', params: activeParams('hybrid', cfg), version: 2 })
+store.set('settings/meru', { ...store.get('settings/meru'), enabled: true })
+eq('Meru garde son hybride à lui (v2)', (await call('pay', 'alice', payBody({ requestId: 'req-000010', version: 2, netUsd: mq.netUsd })))[0], 200)
+const uq = quote(3000, 135, legacyActive(5), 'USDT')
+r = await rc('pay', 'alice', wBody({ serviceId: 'usdt', rate: 135, requestId: 'usdt-req-02', net: uq.netUsd }))
+eq('USDT : toujours 5 % (version 0)', [r[0], store.get(`orders/${r[1].orderId}`)?.rechargeOut, store.get(`orders/${r[1].orderId}`)?.rechargeUnit], [200, uq.netUsd, 'USDT'])
+eq('Meru gérable aussi par /api/recharge (admin)', (await rc('save', 'boss', { serviceId: 'meru', mode: 'hybrid', config: cfg, baseRevision: store.get('meruPricing/config').revision }))[0], 200)
+eq('tariffLines dans l’unité', tariffLines({ mode: 'hybrid', params: activeParams('hybrid', wiseHybrid), version: 1 }, 'USDT')[0].includes('USDT'), true)
 
 console.log(`${pass}/${pass + fail} OK`)
 process.exit(fail ? 1 : 0)

@@ -75,7 +75,7 @@ type DashTab = typeof dashTabs[number]['id']
 const currentTab = (): DashTab => { const p = routeParam(); return p === 'depots' ? 'historique' : dashTabs.find(t => t.id === p)?.id ?? 'apercu' }
 
 export function Dashboard() {
-  const { user, profile, loading } = useAuth()
+  const { user, profile, loading, hasPin } = useAuth()
   const wallet = useWallet(user?.uid)
   const { orders } = useMyOrders(user?.uid)
   const enrollments = useMyEnrollments(user?.uid)
@@ -135,7 +135,7 @@ export function Dashboard() {
 
     {tab === 'profil' && <div className="dash-grid">
       <ProfileCard name={name} phone={profile?.phone ?? ''} email={user.email ?? ''} memberSince={profile?.createdAt?.toDate()} referralCode={profile?.referralCode ?? null} />
-      <SecurityCard emailVerified={user.emailVerified} />
+      <SecurityCard emailVerified={user.emailVerified} hasPin={hasPin === true} />
     </div>}
 
     <div className="dash-grid">
@@ -278,7 +278,7 @@ function ProfileCard({ name, phone, email, memberSince, referralCode }: { name: 
   </DashCard>
 }
 
-function SecurityCard({ emailVerified }: { emailVerified: boolean }) {
+function SecurityCard({ emailVerified, hasPin }: { emailVerified: boolean; hasPin: boolean }) {
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
@@ -307,6 +307,11 @@ function SecurityCard({ emailVerified }: { emailVerified: boolean }) {
       {emailVerified ? <BadgeCheck size={18} aria-hidden="true" /> : <MailWarning size={18} aria-hidden="true" />}
       <span>{emailVerified ? 'Adresse e-mail vérifiée' : 'Adresse e-mail non vérifiée'}</span>
       {!emailVerified && <a className="chip" href={href('verifier-email')}>Vérifier</a>}
+    </div>
+    <div className={`verify-line ${hasPin ? 'is-ok' : ''}`}>
+      <KeyRound size={18} aria-hidden="true" />
+      <span>{hasPin ? 'Code PIN de sécurité activé' : 'Aucun code PIN'}</span>
+      <a className="chip" href={hasPin ? '/creer-pin?modifier' : href('creer-pin')}>{hasPin ? 'Modifier mon PIN' : 'Créer mon PIN'}</a>
     </div>
     {open
       ? <form className="auth-form dash-form" onSubmit={submit} noValidate>

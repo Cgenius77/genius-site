@@ -203,3 +203,57 @@
 .legal-todo{display:inline;padding:1px 6px;border-radius:6px;background:#fff3cd;color:#7a4a00;font-weight:700;font-size:.92em}
 .legal-links{margin-top:32px;padding-top:16px;border-top:1px solid var(--border);color:var(--muted)}
 .check a{color:var(--blue);font-weight:700;text-decoration:underline}
+
+/* ---------- Google sign-in ---------- */
+.google-button{margin-top:10px;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;padding:0 16px;border:1px solid #dadce0;border-radius:12px;background:#fff;color:#1f1f1f;font:inherit;font-weight:700;font-size:.97rem;cursor:pointer;transition:border-color .15s,box-shadow .15s,background .15s}
+.google-button:hover:not(:disabled){border-color:#c4c7cc;background:#f8faff;box-shadow:0 1px 3px rgb(15 23 42 / .08)}
+.google-button:focus-visible{outline:3px solid #0066ff40;outline-offset:2px}
+.google-button:disabled{opacity:.65;cursor:default}
+.google-terms{margin:-6px 0 14px;font-size:.78rem;color:var(--muted);text-align:center}
+.google-terms a{color:inherit;text-decoration:underline}
+.auth-sep{display:flex;align-items:center;gap:12px;margin:16px 0;color:var(--muted);font-size:.84rem}
+.auth-sep::before,.auth-sep::after{content:"";flex:1;border-top:1px solid #e6ebf2}
+.auth-notice{margin:0 0 14px;padding:11px 13px;border-radius:12px;background:#eef4ff;border:1px solid #0066ff26;color:var(--deep,#0b1940);font-size:.88rem;font-weight:600}
+
+/* ---------- Security PIN ---------- */
+.pin-screen{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:24px 18px calc(24px + env(safe-area-inset-bottom));background:#fff;overflow-y:auto}
+.pin-card{display:grid;justify-items:center;gap:10px;width:100%;max-width:380px;text-align:center}
+.pin-logo{margin-bottom:14px}
+.pin-icon{display:grid;place-items:center;width:58px;height:58px;border-radius:18px;background:#eef4ff;color:var(--blue,#0066ff)}
+.pin-hello{margin:8px 0 0;color:var(--muted);font-weight:600}
+.pin-card h1,.pin-success-title{margin:0;font-size:1.5rem;letter-spacing:-.01em;color:var(--deep,#0b1940)}
+.pin-desc{margin:0 0 14px;color:var(--muted);font-size:.93rem}
+.pin-boxes{display:grid;grid-template-columns:repeat(4,58px);gap:12px;justify-content:center}
+.pin-box{width:58px!important;height:62px;min-height:0!important;padding:0!important;border:1.5px solid #dfe5ee!important;border-radius:14px!important;background:#fff!important;text-align:center;font-size:1.7rem!important;font-weight:800;color:var(--deep,#0b1940);caret-color:var(--blue,#0066ff);transition:border-color .15s,box-shadow .15s}
+.pin-box:focus{outline:none;border-color:var(--blue,#0066ff)!important;box-shadow:0 0 0 3px #0066ff26}
+.pin-box.is-filled{border-color:#0066ff80!important}
+.pin-box:disabled{opacity:.6}
+.pin-boxes.is-shaking{animation:pin-shake .42s ease}
+@keyframes pin-shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(3px)}}
+.pin-msg{min-height:1.4em;margin:6px 0 0;font-size:.88rem;color:var(--muted)}
+.pin-actions{display:grid;gap:4px;margin-top:14px}
+.pin-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 6px;border:0;background:none;color:var(--blue,#0066ff);font:inherit;font-weight:700;font-size:.9rem;cursor:pointer;text-decoration:none}
+.pin-link.is-muted{color:var(--muted)}
+.pin-link:hover{text-decoration:underline}
+.pin-checking{display:flex;align-items:center;gap:10px;min-height:62px;color:var(--muted);font-weight:600}
+.pin-spinner{width:20px;height:20px;border-radius:50%;border:2.5px solid #dbe6ff;border-top-color:var(--blue,#0066ff);animation:pin-spin .8s linear infinite}
+@keyframes pin-spin{to{transform:rotate(360deg)}}
+.pin-form{justify-items:center;text-align:center}
+.pin-form .pin-boxes{margin:6px 0 0}
+.pin-steps{display:flex;gap:8px;justify-content:center;margin:0 0 8px;padding:0;list-style:none;font-size:.78rem;font-weight:700;color:var(--muted)}
+.pin-steps li{padding:5px 10px;border-radius:999px;background:#f3f6fb}
+.pin-steps li.is-active{background:#eef4ff;color:var(--blue,#0066ff)}
+.pin-steps li.is-done{color:#127a4a}
+/* Validation: white screen, blue circle, white check drawn, short pulse (about 1.2 s) */
+.pin-success{position:fixed;inset:0;z-index:210;display:grid;place-content:center;justify-items:center;gap:10px;background:#fff;text-align:center}
+.pin-success-circle{display:grid;place-items:center;width:96px;height:96px;margin-bottom:10px;border-radius:50%;background:var(--blue,#0066ff);box-shadow:0 14px 30px -12px #0066ff99;animation:pin-pop .42s cubic-bezier(.2,.9,.3,1.2) both,pin-pulse .6s .5s ease-out}
+.pin-success-circle svg{width:54px;height:54px}
+.pin-success-circle path{stroke-dasharray:36;stroke-dashoffset:36;animation:pin-draw .34s .3s ease-out forwards}
+.pin-success-title{animation:pin-fade .3s .35s both}
+.pin-success-sub{margin:0;color:var(--muted);animation:pin-fade .3s .45s both}
+@keyframes pin-pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@keyframes pin-pulse{0%{box-shadow:0 0 0 0 #0066ff55}100%{box-shadow:0 0 0 18px #0066ff00}}
+@keyframes pin-draw{to{stroke-dashoffset:0}}
+@keyframes pin-fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:360px){.pin-boxes{grid-template-columns:repeat(4,52px);gap:10px}.pin-box{width:52px!important;height:56px}}
+@media(prefers-reduced-motion:reduce){.pin-boxes.is-shaking,.pin-success-circle,.pin-success-title,.pin-success-sub,.pin-spinner{animation:none}.pin-success-circle path{animation:none;stroke-dashoffset:0}}

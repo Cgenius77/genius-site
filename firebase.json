@@ -80,6 +80,13 @@
           }
         },
         {
+          "source": "/api/recharge/**",
+          "function": {
+            "functionId": "meru",
+            "region": "us-central1"
+          }
+        },
+        {
           "source": "/api/moncash/**",
           "function": {
             "functionId": "moncash",
@@ -90,6 +97,13 @@
           "source": "/api/otp/**",
           "function": {
             "functionId": "otp",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/pin/**",
+          "function": {
+            "functionId": "pin",
             "region": "us-central1"
           }
         },
@@ -164,6 +178,13 @@
         },
         {
           "source": "/api/meru/**",
+          "function": {
+            "functionId": "meru",
+            "region": "us-central1"
+          }
+        },
+        {
+          "source": "/api/recharge/**",
           "function": {
             "functionId": "meru",
             "region": "us-central1"

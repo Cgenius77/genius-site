@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, AtSign, Lock, Phone, UserRound } from 'lucide-react'
 import { whatsapp } from '../components/ui'
 import { AuthLayout, Field, PasswordField, Stepper, StrengthMeter } from '../components/forms'
 import { firebaseReady } from '../lib/firebase'
-import { authErrorMessage, signIn, signUp, storedReferral, takeReturn, useAuth } from '../lib/auth'
+import { authErrorMessage, googleRedirectResult, pendingGoogleEmail, signIn, signInWithGoogle, signUp, storedReferral, takeReturn, useAuth } from '../lib/auth'
+import { takeAuthNotice } from '../lib/pin'
 import { href, navigate } from '../router'
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/
@@ -19,6 +20,36 @@ function NotConfigured() {
 
 function AlreadySignedIn() {
   return <div className="auth-card-body"><p className="auth-subtitle">Vous êtes déjà connecté.</p><a className="button button-primary button-block" href={href('compte')}>Accéder à mon compte</a></div>
+}
+
+// ---------- Google ----------
+// Official multicolour "G" mark.
+const GoogleMark = () => <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
+  <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
+  <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
+  <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
+  <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+</svg>
+
+// "Continuer avec Google": same button on sign-in and sign-up. An existing account (same e-mail with a
+// password) is never duplicated: onLinkNeeded asks for the password, then Google is attached to it.
+function GoogleButton({ onError, onLinkNeeded }: { onError: (text: string) => void; onLinkNeeded: (email: string) => void }) {
+  const [busy, setBusy] = useState(false)
+  const done = () => navigate(takeReturn(href('compte')))
+  const handle = (e: unknown) => {
+    if ((e as { code?: string }).code === 'auth/account-exists-with-different-credential' && pendingGoogleEmail()) { onLinkNeeded(pendingGoogleEmail()); return }
+    const text = authErrorMessage(e)
+    if (text) onError(text)
+  }
+  useEffect(() => { googleRedirectResult().then(r => { if (r) done() }, handle) }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const go = async () => {
+    setBusy(true); onError('')
+    try { if (await signInWithGoogle()) done() } catch (e) { handle(e) } finally { setBusy(false) }
+  }
+  return <>
+    <button type="button" className="google-button" onClick={go} disabled={busy}><GoogleMark /> {busy ? 'Connexion…' : 'Continuer avec Google'}</button>
+    <div className="auth-sep" role="separator"><span>ou</span></div>
+  </>
 }
 
 // ---------- Sign up (3 steps) ----------
@@ -76,6 +107,8 @@ export function SignUp() {
 
   return <AuthLayout title="Créer mon compte" subtitle="Inscription gratuite en moins d’une minute.">
     {!firebaseReady ? <NotConfigured /> : user ? <AlreadySignedIn /> : <>
+      {step === 0 && <><GoogleButton onError={setFormError} onLinkNeeded={() => navigate(href('connexion'))} />
+        <p className="google-terms">En continuant avec Google, vous acceptez les <a href={href('conditions')} target="_blank" rel="noopener">conditions générales</a> de Genius Agency HT.</p></>}
       <Stepper steps={signUpSteps} current={step} />
       <form className="auth-form" onSubmit={next} noValidate>
         {referral && step === 0 && <p className="ref-note">Invité par l’agent <strong>{referral}</strong></p>}
@@ -123,12 +156,17 @@ export function SignUp() {
 }
 
 // ---------- Sign in ----------
+const linkNotice = (email: string) => `Un compte existe déjà avec ${email}. Saisissez votre mot de passe : Google sera associé à ce compte (même solde, mêmes commandes et formations).`
 export function SignIn() {
   const { user } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  // Message left by the lock screen ("PIN oublié ?", too many attempts) or by a Google sign-in to attach.
+  const [notice, setNotice] = useState(() => takeAuthNotice() || (pendingGoogleEmail() ? linkNotice(pendingGoogleEmail()) : ''))
+  useEffect(() => { if (pendingGoogleEmail()) setEmail(pendingGoogleEmail()) }, [])
+  const onLinkNeeded = (address: string) => { setEmail(address); setPassword(''); setNotice(linkNotice(address)); setError('') }
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -141,6 +179,8 @@ export function SignIn() {
 
   return <AuthLayout title="Bon retour" subtitle="Connectez-vous à votre espace Genius Agency.">
     {!firebaseReady ? <NotConfigured /> : user ? <AlreadySignedIn /> : <>
+      {notice && <p className="auth-notice" role="status">{notice}</p>}
+      <GoogleButton onError={setError} onLinkNeeded={onLinkNeeded} />
       <form className="auth-form" onSubmit={submit} noValidate>
         <Field label="Adresse e-mail" name="email" icon={AtSign} type="email" inputMode="email" autoComplete="email" value={email} onChange={e => setEmail(e.currentTarget.value)} autoFocus />
         <div>

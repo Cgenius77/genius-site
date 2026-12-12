@@ -1,7 +1,9 @@
 import { createUserWithEmailAndPassword, sendPasswordResetEmail, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth'
+import type { AuthCredential, UserCredential } from 'firebase/auth'
 import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
 import { auth, db } from './firebase'
 import { PENDING_KEY, REF_KEY, storedReferral } from './session'
+import { markPinReset, pinCall } from './pin'
 
 // Session (context, provider, referral capture) lives in session.tsx, which has no Firebase SDK
 // so the home page does not wait for it. Re-exported here for existing imports.
@@ -46,8 +48,77 @@ export async function signUp({ fullName, phone, email, password }: { fullName: s
   try { localStorage.removeItem(REF_KEY) } catch { /* ignore */ }
 }
 
-export const signIn = (email: string, password: string) => signInWithEmailAndPassword(requireFirebase().auth, email, password)
-export const signOutUser = () => signOut(requireFirebase().auth)
+// E-mail + password. If a Google sign-in was waiting for this account (same e-mail), Google is attached
+// now that the password proved who the customer is: same account, same UID, balance and history.
+export async function signIn(email: string, password: string) {
+  const cred = await signInWithEmailAndPassword(requireFirebase().auth, email, password)
+  const pending = pendingGoogle
+  pendingGoogle = null
+  if (pending && cred.user.email?.toLowerCase() === pending.email.toLowerCase()) {
+    const { linkWithCredential } = await import('firebase/auth')
+    await linkWithCredential(cred.user, pending.credential).catch(() => { /* already linked or refused: the password sign-in still worked */ })
+  }
+  return cred
+}
+
+// Voluntary sign-out: ends the unlock of this session on the server, then the local Firebase session.
+export async function signOutUser() {
+  const { auth } = requireFirebase()
+  markPinReset(false)
+  const user = auth.currentUser
+  // Only accounts with a PIN have a server unlock to end (the admin site is not concerned).
+  const hasPin = user ? await user.getIdTokenResult().then(r => r.claims.pin === true, () => false) : false
+  if (user && hasPin) await Promise.race([pinCall(user, 'lock'), new Promise(r => setTimeout(r, 1500))])
+  await signOut(auth)
+}
+
+// ---------- Google ----------
+// A Google sign-in whose e-mail already belongs to an e-mail/password account (Firebase refuses to
+// merge them on its own): kept in memory only until the customer signs in with the password.
+let pendingGoogle: { email: string; credential: AuthCredential } | null = null
+export const pendingGoogleEmail = () => pendingGoogle?.email ?? ''
+const REDIRECT_KEY = 'genius-google-redirect'
+
+export async function signInWithGoogle(): Promise<UserCredential | null> {
+  const { auth } = requireFirebase()
+  // Loaded only when the button is used: the popup helper is not part of the normal page load.
+  const { GoogleAuthProvider, browserPopupRedirectResolver, signInWithPopup, signInWithRedirect } = await import('firebase/auth')
+  const provider = new GoogleAuthProvider()
+  provider.setCustomParameters({ prompt: 'select_account' })
+  try {
+    return await signInWithPopup(auth, provider, browserPopupRedirectResolver)
+  } catch (error) {
+    const code = (error as { code?: string }).code
+    if (code === 'auth/popup-blocked' || code === 'auth/operation-not-supported-in-this-environment') {
+      // Popups refused (some installed apps / browsers): full-page Google sign-in instead.
+      try { sessionStorage.setItem(REDIRECT_KEY, '1') } catch { /* ignore */ }
+      await signInWithRedirect(auth, provider, browserPopupRedirectResolver)
+      return null
+    }
+    if (code === 'auth/account-exists-with-different-credential') {
+      const credential = GoogleAuthProvider.credentialFromError(error as never)
+      const email = (error as { customData?: { email?: string } }).customData?.email ?? ''
+      if (credential && email) pendingGoogle = { email, credential }
+    }
+    throw error
+  }
+}
+
+// After a full-page Google sign-in, picks up its result (errors such as an existing account).
+export async function googleRedirectResult() {
+  try { if (sessionStorage.getItem(REDIRECT_KEY) !== '1') return null; sessionStorage.removeItem(REDIRECT_KEY) } catch { return null }
+  const { auth } = requireFirebase()
+  const { GoogleAuthProvider, browserPopupRedirectResolver, getRedirectResult } = await import('firebase/auth')
+  try { return await getRedirectResult(auth, browserPopupRedirectResolver) }
+  catch (error) {
+    if ((error as { code?: string }).code === 'auth/account-exists-with-different-credential') {
+      const credential = GoogleAuthProvider.credentialFromError(error as never)
+      const email = (error as { customData?: { email?: string } }).customData?.email ?? ''
+      if (credential && email) pendingGoogle = { email, credential }
+    }
+    throw error
+  }
+}
 export const resetPassword = (email: string) => sendPasswordResetEmail(requireFirebase().auth, email)
 
 export function authErrorMessage(error: unknown) {
@@ -70,6 +141,11 @@ export function authErrorMessage(error: unknown) {
     'permission-denied': 'Action non autorisée.',
     'auth/configuration-not-found': 'Les inscriptions ne sont pas encore activées. Réessayez plus tard.',
     'auth/operation-not-allowed': 'Les inscriptions ne sont pas encore activées. Réessayez plus tard.',
+    'auth/account-exists-with-different-credential': 'Un compte existe déjà avec cette adresse. Connectez-vous avec votre mot de passe : Google sera ensuite associé à ce compte.',
+    'auth/popup-closed-by-user': '',
+    'auth/cancelled-popup-request': '',
+    'auth/unauthorized-domain': 'La connexion Google n’est pas encore autorisée sur ce site.',
   }
-  return (code && messages[code]) || 'Une erreur est survenue. Réessayez.'
+  if (code && code in messages) return messages[code]
+  return 'Une erreur est survenue. Réessayez.'
 }

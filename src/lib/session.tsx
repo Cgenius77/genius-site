@@ -12,7 +12,10 @@ export type Role = 'client' | 'agent'
 export type Profile = { fullName: string; phone: string; email: string; role: Role; referredBy: string | null; referralCode: string | null; createdAt?: { toDate(): Date } }
 
 // profile: undefined = still loading for this user, null = no profile document.
-export type AuthState = { user: User | null; profile: Profile | null | undefined; loading: boolean }
+// lock (security PIN, public site only): 'none' = no PIN or unlocked, 'checking' = asking the server,
+// 'locked' = the PIN must be entered. hasPin = the account has a PIN; authTime = full sign-in (ms).
+export type Lock = 'none' | 'checking' | 'locked'
+export type AuthState = { user: User | null; profile: Profile | null | undefined; loading: boolean; lock?: Lock; hasPin?: boolean; authTime?: number; lockError?: string }
 // Exported so isolated previews/tests can provide a fake session; the app uses AuthProvider.
 export const AuthContext = createContext<AuthState>({ user: null, profile: null, loading: true })
 
@@ -20,7 +23,8 @@ export const PENDING_KEY = 'genius-pending-profile'
 
 // createMissingProfile: the public site creates a customer profile when one is missing;
 // the admin site passes false so admin accounts never get a customer profile.
-export function AuthProvider({ children, createMissingProfile = true }: { children: ReactNode; createMissingProfile?: boolean }) {
+// pinLock: only the customer site uses the security PIN (the admin site keeps its own sign-in, unchanged).
+export function AuthProvider({ children, createMissingProfile = true, pinLock = false }: { children: ReactNode; createMissingProfile?: boolean; pinLock?: boolean }) {
   const [state, setState] = useState<AuthState>({ user: null, profile: null, loading: firebaseReady })
   useEffect(() => {
     // Build-time snapshot (scripts/prerender.mjs): stay in the neutral "loading" state, so the
@@ -29,10 +33,10 @@ export function AuthProvider({ children, createMissingProfile = true }: { childr
     let cancelled = false
     let stop: (() => void) | undefined
     import('./session-impl')
-      .then(m => { if (!cancelled) stop = m.watchSession(setState, createMissingProfile) })
+      .then(m => { if (!cancelled) stop = m.watchSession(setState, createMissingProfile, pinLock) })
       .catch(() => { if (!cancelled) setState({ user: null, profile: null, loading: false }) })
     return () => { cancelled = true; stop?.() }
-  }, [createMissingProfile])
+  }, [createMissingProfile, pinLock])
   return <AuthContext.Provider value={state}>{children}</AuthContext.Provider>
 }
 

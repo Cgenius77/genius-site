@@ -10,6 +10,7 @@
 //         then settle(): one Firestore transaction marks the payment paid, credits the wallet and
 //         writes an approved deposit (history). A payment already paid is never credited twice.
 import { randomBytes } from 'node:crypto'
+import { pinLocked } from './pin.js'
 
 export const HOSTS = {
   sandbox: { api: 'https://sandbox.moncashbutton.digicelgroup.com/Api', gateway: 'https://sandbox.moncashbutton.digicelgroup.com/Moncash-middleware' },
@@ -124,6 +125,8 @@ export function makeHandler({ db, FieldValue, verifyIdToken, client, mode, now =
     // Same rule as firestore.rules verifiedOrLegacy(): new accounts must have confirmed their e-mail.
     const profile = (await db.doc(`users/${user.uid}`).get()).data() || {}
     if (!isVerifiedOrLegacy(user, profile)) return send(res, 403, { error: 'email-not-verified' })
+    // PIN account whose session is locked (quick unlock not done): refused like the database does.
+    if (await pinLocked(db, user, now())) return send(res, 423, { error: 'locked' })
     const amount = Number(req.body && req.body.amount)
     const min = Number(s.min) || 50, max = Number(s.max) || 75000
     if (!Number.isInteger(amount) || amount < min || amount > max) return send(res, 400, { error: 'amount', min, max })

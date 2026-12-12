@@ -7,9 +7,10 @@ import { rememberReturn, useAuth } from '../lib/auth'
 import { useWallet } from '../lib/account'
 import { PricingChanged, formatHtg, payMeru, useMeruPricing, useMeruSettings } from '../lib/meru'
 import type { MeruSettings } from '../lib/meru'
-import { minHtgFor, quote as meruPricingQuote, tariffLines } from '../../functions/meru-pricing.js'
-import type { ActivePricing } from '../../functions/meru-pricing.js'
-import { formatUnit, payRechargeWithWallet, rechargeQuote, useRecharge, useRecharges } from '../lib/recharges'
+import { minHtgFor, quote as pricingQuote, tariffLines } from '../../functions/pricing.js'
+import type { ActivePricing } from '../../functions/pricing.js'
+import { payRecharge, useServicePricing } from '../lib/pricing'
+import { formatUnit, useRecharge, useRecharges } from '../lib/recharges'
 import type { Recharge } from '../lib/recharges'
 import { href, routeParam } from '../router'
 
@@ -35,21 +36,24 @@ type CalcConfig = {
   accountLabel: string; accountPlaceholder: string; nameLabel: string; accountError: string; nameError: string; returnPath: string
   pay: (p: PayInput) => Promise<string>
 }
-// Meru: the fees come from the active tariffs (tranches, percentage or hybrid); the server recomputes them.
+// Every recharge (Meru, Wise, USDT…): the fees come from the service's own active tariffs (tranches,
+// percentage or hybrid), recomputed by the server at payment. Same calculator for all.
+const priced = (rate: number, min: number, max: number, unit: string, pricing: ActivePricing) => ({
+  rate, unit, min: Math.max(min, minHtgFor(rate, pricing)), max,
+  feeLabel: 'Frais de service', waFeeLabel: 'Frais de service', tariffs: tariffLines(pricing, unit), version: pricing.version,
+  quote: (htg: number) => { const q = pricingQuote(htg, rate, pricing, unit); return q.ok ? { conversion: q.grossUsd, fee: q.feeUsd, feeHtg: q.feeHtg, received: q.netUsd } : null },
+})
 const meruConfig = (s: MeruSettings, pricing: ActivePricing): CalcConfig => ({
-  key: 'meru', service: 'Meru', unit: 'USD', rate: s.rate, min: Math.max(s.min, minHtgFor(s.rate, pricing)), max: s.max,
-  feeLabel: 'Frais de service', waFeeLabel: 'Frais de service', tariffs: tariffLines(pricing), version: pricing.version,
-  quote: htg => { const q = meruPricingQuote(htg, s.rate, pricing); return q.ok ? { conversion: q.grossUsd, fee: q.feeUsd, feeHtg: q.feeHtg, received: q.netUsd } : null },
+  key: 'meru', service: 'Meru', ...priced(s.rate, s.min, s.max, 'USD', pricing),
   accountLabel: '$MeruTag ou adresse e-mail Meru', accountPlaceholder: '$votretag ou nom@exemple.com', nameLabel: 'Nom du bénéficiaire (compte Meru)',
   accountError: 'Indiquez votre $MeruTag ou l’e-mail de votre compte Meru.', nameError: 'Indiquez le nom inscrit sur le compte Meru.', returnPath: '/recharge-meru',
   pay: p => payMeru({ htg: p.htg, meruTag: p.account, meruName: p.accountName, requestId: p.requestId, version: pricing.version, rate: s.rate, netUsd: p.quote.received }),
 })
-const rechargeConfig = (r: Recharge): CalcConfig => ({
-  key: r.id, service: r.name, unit: r.unit, rate: r.rate, min: r.min, max: r.max,
-  feeLabel: `Frais de service (${r.feePercent.toLocaleString('fr-FR')} %)`, waFeeLabel: `Frais (${r.feePercent} %)`, quote: htg => ({ ...rechargeQuote(htg, r), feeHtg: null }),
+const rechargeConfig = (r: Recharge, pricing: ActivePricing): CalcConfig => ({
+  key: r.id, service: r.name, ...priced(r.rate, r.min, r.max, r.unit, pricing),
   accountLabel: r.accountLabel, accountPlaceholder: r.accountPlaceholder, nameLabel: r.nameLabel,
   accountError: `Indiquez : ${r.accountLabel}.`, nameError: `Indiquez : ${r.nameLabel}.`, returnPath: `/recharge/${r.id}`,
-  pay: p => payRechargeWithWallet({ ...p, recharge: r }),
+  pay: p => payRecharge({ serviceId: r.id, htg: p.htg, account: p.account, accountName: p.accountName, requestId: p.requestId, version: pricing.version, rate: r.rate, net: p.quote.received }),
 })
 
 // Tabs to switch between the recharge services that are open (Meru first).
@@ -81,7 +85,7 @@ export function MeruPage() {
 }
 
 // "Consulter les frais de service": the active tariffs only.
-function FeesDialog({ lines, onClose }: { lines: string[]; onClose: () => void }) {
+function FeesDialog({ lines, unit, onClose }: { lines: string[]; unit: string; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal() }, [])
   return <dialog ref={ref} className="meru-fees" aria-labelledby="meru-fees-titre" onClose={onClose} onClick={e => { if (e.target === e.currentTarget) ref.current?.close() }}>
@@ -90,7 +94,7 @@ function FeesDialog({ lines, onClose }: { lines: string[]; onClose: () => void }
       <button type="button" className="meru-fees-close" aria-label="Fermer" onClick={() => ref.current?.close()}><X size={18} aria-hidden="true" /></button>
     </div>
     <ul>{lines.map(l => <li key={l}>{l}</li>)}</ul>
-    <p>Les frais sont calculés sur le montant converti en dollars et déduits du montant reçu. Le montant débité de votre solde est celui que vous saisissez.</p>
+    <p>Les frais sont calculés sur le montant converti en {unit === 'USD' ? 'dollars' : unit} et déduits du montant reçu. Le montant débité de votre solde est celui que vous saisissez.</p>
   </dialog>
 }
 
@@ -98,12 +102,14 @@ function FeesDialog({ lines, onClose }: { lines: string[]; onClose: () => void }
 export function RechargePage() {
   const id = routeParam()
   const r = useRecharge(id)
+  const pricing = useServicePricing(id, r === undefined ? undefined : r?.feePercent ?? null)
+  const cfg = useMemo(() => r && pricing ? rechargeConfig(r, pricing) : null, [r, pricing])
   const name = r?.name ?? 'en ligne'
   return <RechargeLayout current={id} title={`Recharge ${name}`} service={r?.name ?? ''} description={r?.description}>
-    {r === undefined ? <div className="meru-skeleton" aria-busy="true" aria-label="Chargement du calculateur" />
+    {r === undefined || (r?.enabled && pricing === undefined) ? <div className="meru-skeleton" aria-busy="true" aria-label="Chargement du calculateur" />
       : r === null ? <div className="meru-off"><h2>Recharge introuvable</h2><p>Ce service n’existe pas ou n’est plus proposé.</p><a className="button button-primary button-block meru-cta" href={href('services', 'paiements')}>Voir les recharges</a></div>
-      : !r.enabled ? <Unavailable service={r.name} />
-      : <Calculator key={r.id} cfg={rechargeConfig(r)} />}
+      : !r.enabled || !cfg ? <Unavailable service={r.name} />
+      : <Calculator key={r.id} cfg={cfg} />}
   </RechargeLayout>
 }
 
@@ -230,7 +236,7 @@ function Calculator({ cfg }: { cfg: CalcConfig }) {
         {cfg.tariffs && <div className="meru-total"><dt>Total à payer</dt><dd>{formatHtg(quote ? htg : 0)}</dd></div>}
       </dl>
       {cfg.tariffs && <button type="button" className="meru-fees-link" onClick={() => setShowFees(true)}>Consulter les frais de service</button>}
-      {showFees && cfg.tariffs && <FeesDialog lines={cfg.tariffs} onClose={() => setShowFees(false)} />}
+      {showFees && cfg.tariffs && <FeesDialog lines={cfg.tariffs} unit={cfg.unit} onClose={() => setShowFees(false)} />}
     </div>
 
     <fieldset className="meru-block meru-beneficiary">
