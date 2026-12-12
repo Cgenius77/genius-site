@@ -114,6 +114,20 @@ c('Client lit l’historique des tarifs', 'DENY', { auth: auth('A', true), path:
 c('Admin efface l’historique des tarifs', 'DENY', { auth: auth('ADM', true), path: 'meruPricingHistory/h1', method: 'delete' }, adm, {}, { action: 'activate' })
 c('Admin lit l’historique des tarifs', 'ALLOW', { auth: auth('ADM', true), path: 'meruPricingHistory/h1', method: 'get' }, adm, {}, { action: 'activate' })
 
+// 3b'. Other recharge services: one tariff document per service, server writes only
+const wise = { ...base, 'recharges/wise': { name: 'Wise', unit: 'USD', rate: 140, feePercent: 6, min: 500, max: 150000, enabled: true } }
+const wiseOrder = { userId: 'A', userName: 'A Test', userPhone: '', userEmail: 'a@example.com', referredBy: null, kind: 'recharge', itemId: 'wise', itemName: 'Wise', amount: 1000, currency: 'HTG', method: 'Solde du compte', reference: '', status: 'paid', paidWith: 'wallet', createdAt: NOW, rechargeAccount: 'a@example.com', rechargeName: 'A Test', rechargeOut: Math.round(1000 / 140 * 94) / 100, rechargeUnit: 'USD', rechargeRate: 140, rechargeFee: 6, fulfillment: 'pending' }
+c('Recharge Wise créée par le navigateur (désormais via le serveur seulement) : refusée', 'DENY', { auth: auth('A', true), path: 'orders/o4', method: 'create', resource: { data: wiseOrder } }, wise, { 'wallets/A': { htg: 0, usd: 10, lastOrderId: 'o4' } })
+c('Visiteur lit les tarifs actifs de Wise', 'ALLOW', { path: 'rechargePricing/wise', method: 'get' }, base, {}, activeP)
+c('Client modifie les tarifs actifs de Wise', 'DENY', { auth: auth('A', true), path: 'rechargePricing/wise', method: 'update', resource: { data: { ...activeP, params: { rate: 0 } } } }, base, {}, activeP)
+c('Admin écrit les tarifs de Wise depuis le navigateur', 'DENY', { auth: auth('ADM', true), path: 'rechargePricing/wise', method: 'create', resource: { data: activeP } }, adm)
+c('Client lit la configuration de Wise', 'DENY', { auth: auth('A', true), path: 'rechargePricing/wise/private/config', method: 'get' }, base, {}, { revision: 1 })
+c('Admin lit la configuration de Wise', 'ALLOW', { auth: auth('ADM', true), path: 'rechargePricing/wise/private/config', method: 'get' }, adm, {}, { revision: 1 })
+c('Admin modifie la configuration de Wise depuis le navigateur', 'DENY', { auth: auth('ADM', true), path: 'rechargePricing/wise/private/config', method: 'update', resource: { data: { revision: 9 } } }, adm, {}, { revision: 1 })
+c('Client lit l’historique de Wise', 'DENY', { auth: auth('A', true), path: 'rechargePricing/wise/history/h1', method: 'get' }, base, {}, { action: 'activate' })
+c('Admin lit l’historique de Wise', 'ALLOW', { auth: auth('ADM', true), path: 'rechargePricing/wise/history/h1', method: 'get' }, adm, {}, { action: 'activate' })
+c('Admin efface l’historique de Wise', 'DENY', { auth: auth('ADM', true), path: 'rechargePricing/wise/history/h1', method: 'delete' }, adm, {}, { action: 'activate' })
+
 // 3c. Security PIN: a PIN account reaches its private data only with THIS session unlocked
 const AT = 1797000000 // auth_time (full sign-in of the device)
 const pinAuth = (uid, at = AT) => ({ uid, token: { email_verified: true, pin: true, auth_time: at } })

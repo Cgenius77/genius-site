@@ -469,6 +469,20 @@ service cloud.firestore {
       allow read: if isAdmin();
       allow write: if false;
     }
+    // Same for every other recharge service, one document per service id (rechargePricing/{id} = active
+    // mode, public), its 3-mode configuration and its history underneath (admins only). Server writes only.
+    match /rechargePricing/{rid} {
+      allow read: if true;
+      allow write: if false;
+      match /private/{d} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+      match /history/{h} {
+        allow read: if isAdmin();
+        allow write: if false;
+      }
+    }
 
     // Other recharge services (Wise, USDT…), same principle as Meru: rate (HTG for 1 unit), fee in percent,
     // min/max in HTG. Public read, admin write. The id 'meru' is reserved (Meru keeps settings/meru).
@@ -686,26 +700,9 @@ service cloud.firestore {
         && request.resource.data.currency == formationDoc(request.resource.data.itemId).currency
         && (request.resource.data.status == 'pending' || paidFromWallet(orderId));
     }
-    // Meru top-ups are paid through the server only (functions/meru.js, /api/meru/pay): the fees can
-    // depend on tranches, which the rules cannot recompute. A client can no longer create a Meru order.
-    // Other recharge (Wise, USDT…) paid with the HTG balance: same checks as Meru, against recharges/{itemId}.
-    function rechargeOrder(orderId) {
-      let d = request.resource.data;
-      let path = /databases/$(database)/documents/recharges/$(d.itemId);
-      return d.keys().hasOnly(['userId', 'userName', 'userPhone', 'userEmail', 'referredBy', 'kind', 'itemId', 'itemName', 'amount', 'currency', 'method', 'reference', 'status', 'paidWith', 'createdAt', 'rechargeAccount', 'rechargeName', 'rechargeOut', 'rechargeUnit', 'rechargeRate', 'rechargeFee', 'fulfillment'])
-        && d.kind == 'recharge' && d.itemId is string && d.itemId != 'meru'
-        && exists(path)
-        && get(path).data.enabled == true
-        && d.itemName == get(path).data.name
-        && d.currency == 'HTG'
-        && d.amount is int && d.amount >= get(path).data.min && d.amount <= get(path).data.max
-        && d.rechargeRate == get(path).data.rate && d.rechargeFee == get(path).data.feePercent && d.rechargeUnit == get(path).data.unit
-        && d.rechargeOut is number
-        && d.rechargeOut == float(math.round(float(d.amount) / float(get(path).data.rate) * (100.0 - float(get(path).data.feePercent)))) / 100.0
-        && shortText(d.rechargeAccount, 3, 120) && shortText(d.rechargeName, 2, 100)
-        && d.fulfillment == 'pending'
-        && paidFromWallet(orderId);
-    }
+    // Recharge top-ups (Meru, Wise, USDT…) are paid through the server only (functions/meru.js,
+    // /api/meru/pay and /api/recharge/pay): the fees can depend on tranches, which the rules cannot
+    // recompute. A client can no longer create a recharge order itself.
 
     // Orders: a signed-in user creates their own pending order; only the admin validates/refuses.
     // referredBy is copied from the user's profile so it cannot be forged (used for commissions in phase 3).
@@ -714,7 +711,7 @@ service cloud.firestore {
       allow create: if signedIn()
         && request.resource.data.userId == request.auth.uid
         && verifiedOrLegacy()
-        && (formationOrder(orderId) || rechargeOrder(orderId))
+        && formationOrder(orderId)
         && request.resource.data.createdAt == request.time
         && request.resource.data.referredBy == userDoc(request.auth.uid).data.referredBy
         && request.resource.data.reference is string && request.resource.data.reference.size() <= 80
