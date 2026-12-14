@@ -10,6 +10,7 @@ import { rememberReturn, useAuth } from '../lib/auth'
 import { formatMoney } from '../lib/account'
 import { createDeposit, MAX_DEPOSIT, usePaymentMethods } from '../lib/payments'
 import { startMoncashDeposit, useMoncashSettings } from '../lib/moncash'
+import { missingAmount, planLink, readPlan } from '../lib/recharge-plan'
 import { href, navigate } from '../router'
 
 const steps = ['Moyen de paiement', 'Paiement et preuve', 'Confirmation']
@@ -38,6 +39,9 @@ export function Deposit() {
   const { settings: moncash, loading: moncashLoading } = useMoncashSettings()
   const [step, setStep] = useState(0)
   const [methodId, setMethodId] = useState('')
+  // Coming from the calculator of a recharge page (/depot?montant=2190): amount missing, still editable.
+  const [wanted] = useState(missingAmount)
+  const [plan] = useState(() => wanted ? readPlan() : null)
   const [amount, setAmount] = useState('')
   const [reference, setReference] = useState('')
   const [proof, setProof] = useState<File | null>(null)
@@ -52,10 +56,13 @@ export function Deposit() {
   // Logo of the MonCash payment method set in the admin, if there is one.
   const moncashLogo = { name: 'MonCash', color: '#e4002b', logo: methods.find(m => /mon\s*cash/i.test(m.name))?.logo ?? '' }
 
+  // The missing amount is in gourdes: methods credited in dollars are not prefilled. MonCash has a minimum.
+  const prefill = (currency: 'HTG' | 'USD', min = 0) => { if (wanted) setAmount(currency === 'HTG' ? String(Math.max(wanted, min)) : '') }
+
   if (loading) return <section className="shell section"><p className="optional">Chargement…</p></section>
   if (!user) return <section className="shell section checkout"><GlassCard className="checkout-card done-box">
     <h1 className="checkout-title">Connectez-vous pour déposer</h1>
-    <button type="button" className="button button-primary" onClick={() => { rememberReturn(window.location.pathname); navigate(href('connexion')) }}>Se connecter</button>
+    <button type="button" className="button button-primary" onClick={() => { rememberReturn(window.location.pathname + window.location.search); navigate(href('connexion')) }}>Se connecter</button>
   </GlassCard></section>
 
   const go = (target: number) => { setStep(target); setErrors({}); window.scrollTo({ top: 0 }) }
@@ -109,15 +116,16 @@ export function Deposit() {
       <form onSubmit={submit} noValidate className="auth-form">
         {step === 0 && <>
           <h2 className="checkout-step-title">Choisissez comment vous envoyez l’argent</h2>
+          {wanted && <p className="form-note">Il vous manque {formatMoney(wanted, 'HTG')}{plan ? ` pour votre recharge ${plan.service}` : ''}. Le montant sera déjà rempli avec un moyen de paiement en gourdes.</p>}
           {methodsLoading || moncashLoading ? <p className="optional">Chargement…</p> : methods.length === 0 && !moncash.enabled ? <p className="optional">Aucun moyen de dépôt disponible pour le moment.</p> :
             <div className="deposit-methods" role="radiogroup" aria-label="Moyen de paiement">
               {moncash.enabled && <label className={`deposit-method is-auto ${isAuto ? 'is-active' : ''}`}>
-                <input type="radio" name="method" value={MONCASH_AUTO} checked={isAuto} onChange={() => { setMethodId(MONCASH_AUTO); setErrors({}) }} />
+                <input type="radio" name="method" value={MONCASH_AUTO} checked={isAuto} onChange={() => { setMethodId(MONCASH_AUTO); setErrors({}); prefill('HTG', moncash.min) }} />
                 <MethodLogo method={moncashLogo} size={44} />
                 <span className="deposit-method-text"><strong>MonCash <span className="auto-badge"><Zap size={12} aria-hidden="true" /> Automatique</span></strong><small>Payez en ligne, solde (HTG) crédité tout de suite</small></span>
               </label>}
               {methods.map(m => <label key={m.id} className={`deposit-method ${m.id === methodId ? 'is-active' : ''}`}>
-                <input type="radio" name="method" value={m.id} checked={m.id === methodId} onChange={() => { setMethodId(m.id); setErrors({}); setCopied(false) }} />
+                <input type="radio" name="method" value={m.id} checked={m.id === methodId} onChange={() => { setMethodId(m.id); setErrors({}); setCopied(false); prefill(m.currency) }} />
                 <MethodLogo method={m} size={44} />
                 <span className="deposit-method-text"><strong>{m.name}</strong><small>{m.subtitle || `Crédité en ${m.currency === 'USD' ? 'dollars (USD)' : 'gourdes (HTG)'}`}</small>
                   <VideoButton method={m} compact /></span>
@@ -168,7 +176,8 @@ export function Deposit() {
           <h2 className="checkout-step-title">Demande de dépôt envoyée</h2>
           <p className="order-number">N° {depositId.slice(0, 8).toUpperCase()}</p>
           <p className="auth-subtitle">Dépôt de {formatMoney(Number(amount.replace(',', '.')), method.currency)} par {method.name}. Votre solde sera crédité dès la vérification par notre équipe.</p>
-          <a className="button button-primary button-block" href={href('compte')}>Retour à mon compte</a>
+          {plan && <a className="button button-primary button-block" href={planLink(plan)}>Retour à la recharge {plan.service}</a>}
+          <a className={`button ${plan ? 'button-ghost' : 'button-primary'} button-block`} href={href('compte')}>Retour à mon compte</a>
         </div>}
 
         {step < 2 && <div className="form-actions">

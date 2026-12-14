@@ -154,3 +154,47 @@ export function minHtgFor(rate, active) {
   if (active.mode !== 'tiers') return 1
   return Math.max(1, Math.ceil(toCents(active.params.tiers[0].min) * rate / 100 - 1e-9))
 }
+
+// ---------- Inverse calculation (calculator of the recharge pages) ----------
+// Display only. Both searches return a result of quote() itself, so the calculator can never differ from
+// the amount really charged. Inside one rule (a tranche, or one side of the hybrid threshold) the net grows
+// with the amount, but it can DROP when the next rule starts (30 USD -> 28 net, 30.01 USD -> 27.01 net):
+// each rule is therefore searched on its own.
+function htgRanges(rate, active, minHtg, maxHtg) {
+  const { mode, params } = active
+  const rules = mode === 'tiers' ? params.tiers.map(t => [toCents(t.min), t.max === null ? Infinity : toCents(t.max)])
+    : mode === 'hybrid' ? [[1, toCents(params.threshold) - 1], [toCents(params.threshold), Infinity]] : [[1, Infinity]]
+  const gross = h => roundHalfUp(h * 100 / rate)
+  // Smallest whole HTG amount converted to at least this number of cents.
+  const first = cents => { let h = Math.max(1, Math.floor((cents - 0.5) * rate / 100)); while (gross(h) < cents) h++; while (h > 1 && gross(h - 1) >= cents) h--; return h }
+  const lo = Math.max(1, Math.ceil(minHtg)), hi = Math.floor(maxHtg)
+  return rules.map(([a, b]) => [Math.max(lo, first(a)), b === Infinity ? hi : Math.min(hi, first(b + 1) - 1)]).filter(([a, b]) => a <= b)
+}
+const netCentsOf = q => (q.ok ? toCents(q.netUsd) : -1)
+
+// "Je souhaite recevoir": the smallest HTG amount (within the service limits) whose net is at least `net`.
+// null = more than the service can send in one top-up.
+export function quoteForNet(net, rate, active, unit, minHtg, maxHtg) {
+  const wanted = toCents(net)
+  if (!(wanted > 0) || !isNum(rate) || rate <= 0) return null
+  const netAt = h => netCentsOf(quote(h, rate, active, unit))
+  for (const [a, b] of htgRanges(rate, active, minHtg, maxHtg)) {
+    if (netAt(b) < wanted) continue
+    let lo = a, hi = b
+    while (lo < hi) { const mid = Math.floor((lo + hi) / 2); if (netAt(mid) >= wanted) hi = mid; else lo = mid + 1 }
+    return quote(lo, rate, active, unit)
+  }
+  return null
+}
+
+// "Je dispose de": the highest net possible without ever spending more than `budget`. The whole budget is
+// used, unless a smaller amount gives more (just after a change of tranche). null = below the minimum.
+export function quoteForBudget(budget, rate, active, unit, minHtg, maxHtg) {
+  if (!isNum(budget) || !isNum(rate) || rate <= 0) return null
+  let best = null
+  for (const [, b] of htgRanges(rate, active, minHtg, Math.min(maxHtg, budget))) {
+    const q = quote(b, rate, active, unit)
+    if (q.ok && (!best || q.netUsd >= best.netUsd)) best = q
+  }
+  return best
+}

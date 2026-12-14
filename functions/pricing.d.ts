@@ -22,3 +22,6 @@ export function quote(htg: number, rate: number, active: ActivePricing, unit?: s
 export function minHtgFor(rate: number, active: ActivePricing): number
 export function startingConfig(feePercent: number): PricingConfig
 export const SERVICE_RE: RegExp
+export type OkQuote = Extract<Quote, { ok: true }>
+export function quoteForNet(net: number, rate: number, active: ActivePricing, unit: string, minHtg: number, maxHtg: number): OkQuote | null
+export function quoteForBudget(budget: number, rate: number, active: ActivePricing, unit: string, minHtg: number, maxHtg: number): OkQuote | null

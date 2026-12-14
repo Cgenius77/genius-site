@@ -2,16 +2,19 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { ArrowDownUp, ArrowRight, AtSign, CheckCircle2, Clock3, LogIn, MessageCircle, ShieldCheck, UserRound, Wallet, X, Zap } from 'lucide-react'
 import { Field } from '../components/forms'
+import { CalculatorButton, RechargeCalculator } from '../components/recharge-calculator'
+import type { CalculatorService } from '../components/recharge-calculator'
 import { whatsapp } from '../components/ui'
 import { rememberReturn, useAuth } from '../lib/auth'
 import { useWallet } from '../lib/account'
 import { PricingChanged, formatHtg, payMeru, useMeruPricing, useMeruSettings } from '../lib/meru'
 import type { MeruSettings } from '../lib/meru'
-import { minHtgFor, quote as pricingQuote, tariffLines } from '../../functions/pricing.js'
+import { minHtgFor, quote as pricingQuote, quoteForBudget, quoteForNet, tariffLines } from '../../functions/pricing.js'
 import type { ActivePricing } from '../../functions/pricing.js'
 import { payRecharge, useServicePricing } from '../lib/pricing'
 import { formatUnit, useRecharge, useRecharges } from '../lib/recharges'
 import type { Recharge } from '../lib/recharges'
+import { clearPlan, wishedNet } from '../lib/recharge-plan'
 import { href, routeParam } from '../router'
 
 const quick = [1000, 2500, 5000, 10000]
@@ -30,19 +33,21 @@ const payError = (e: unknown) => {
 // quote: null = no valid quote for this amount (the page shows 0 and refuses to pay).
 type CalcQuote = { conversion: number; fee: number; feeHtg: number | null; received: number }
 type PayInput = { uid: string; email: string; name: string; phone: string; referredBy: string | null; htg: number; account: string; accountName: string; requestId: string; quote: CalcQuote }
-type CalcConfig = {
-  key: string; service: string; unit: string; rate: number; min: number; max: number
+type CalcConfig = CalculatorService & {
+  key: string
   feeLabel: string; waFeeLabel: string; quote: (htg: number) => CalcQuote | null; tariffs?: string[]; version?: number
-  accountLabel: string; accountPlaceholder: string; nameLabel: string; accountError: string; nameError: string; returnPath: string
+  accountLabel: string; accountPlaceholder: string; nameLabel: string; accountError: string; nameError: string
   pay: (p: PayInput) => Promise<string>
 }
 // Every recharge (Meru, Wise, USDT…): the fees come from the service's own active tariffs (tranches,
 // percentage or hybrid), recomputed by the server at payment. Same calculator for all.
-const priced = (rate: number, min: number, max: number, unit: string, pricing: ActivePricing) => ({
-  rate, unit, min: Math.max(min, minHtgFor(rate, pricing)), max,
+const priced = (rate: number, minSet: number, max: number, unit: string, pricing: ActivePricing) => { const min = Math.max(minSet, minHtgFor(rate, pricing)); return {
+  rate, unit, min, max,
   feeLabel: 'Frais de service', waFeeLabel: 'Frais de service', tariffs: tariffLines(pricing, unit), version: pricing.version,
   quote: (htg: number) => { const q = pricingQuote(htg, rate, pricing, unit); return q.ok ? { conversion: q.grossUsd, fee: q.feeUsd, feeHtg: q.feeHtg, received: q.netUsd } : null },
-})
+  forNet: (net: number) => quoteForNet(net, rate, pricing, unit, min, max),
+  forBudget: (budget: number) => quoteForBudget(budget, rate, pricing, unit, min, max),
+} }
 const meruConfig = (s: MeruSettings, pricing: ActivePricing): CalcConfig => ({
   key: 'meru', service: 'Meru', ...priced(s.rate, s.min, s.max, 'USD', pricing),
   accountLabel: '$MeruTag ou adresse e-mail Meru', accountPlaceholder: '$votretag ou nom@exemple.com', nameLabel: 'Nom du bénéficiaire (compte Meru)',
@@ -145,7 +150,8 @@ function Calculator({ cfg }: { cfg: CalcConfig }) {
   const settings = cfg
   const { user, profile } = useAuth()
   const wallet = useWallet(user?.uid)
-  const [raw, setRaw] = useState('')
+  // Back from the calculator's deposit (?recevoir=20): the amount is computed again with today's tariffs.
+  const [raw, setRaw] = useState(() => { const net = wishedNet(); return String((net && cfg.forNet(net)?.debitHtg) || '') })
   const [tag, setTag] = useState('')
   const [name, setName] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -154,6 +160,9 @@ function Calculator({ cfg }: { cfg: CalcConfig }) {
   const [payErr, setPayErr] = useState('')
   const [done, setDone] = useState<{ id: string; usd: number; htg: number } | null>(null)
   const [showFees, setShowFees] = useState(false)
+  const [showCalc, setShowCalc] = useState(false)
+  // « Continuer la recharge »: fills the amount of this form, nothing else.
+  const fillAmount = (v: number) => { setRaw(String(v)); setConfirming(false); setErrors({}); setPayErr(''); document.getElementById('meru-montant')?.scrollIntoView({ block: 'center' }) }
   // One id per confirmed summary: a double tap or a network retry never pays twice.
   const requestId = useRef('')
   const newRequest = () => { requestId.current = (crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`).replace(/[^A-Za-z0-9_-]/g, '') }
@@ -192,7 +201,7 @@ function Calculator({ cfg }: { cfg: CalcConfig }) {
     setBusy(true); setPayErr('')
     try {
       const id = await cfg.pay({ uid: user.uid, email: user.email ?? '', name: (profile?.fullName || name).trim().slice(0, 100), phone: profile?.phone ?? '', referredBy: profile?.referredBy ?? null, htg, account: tag.trim().slice(0, 100), accountName: name.trim().slice(0, 100), requestId: requestId.current, quote })
-      setDone({ id, usd: quote.received, htg }); setConfirming(false)
+      clearPlan(); setDone({ id, usd: quote.received, htg }); setConfirming(false)
     } catch (e) { if (e instanceof PricingChanged) newRequest(); setPayErr(payError(e)) }
     finally { setBusy(false) }
   }
@@ -206,10 +215,10 @@ function Calculator({ cfg }: { cfg: CalcConfig }) {
     <button type="button" className="button button-ghost button-block" onClick={() => { setDone(null); setRaw(''); setTag(''); setName('') }}>Nouvelle recharge</button>
   </div>
 
-  return <form className="meru-form" onSubmit={onWallet} noValidate aria-label={`Calculateur de recharge ${cfg.service}`}>
+  return <><form className="meru-form" onSubmit={onWallet} noValidate aria-label={`Calculateur de recharge ${cfg.service}`}>
     <div className="meru-block">
       <div className={`field meru-amount ${errors.amount ? 'has-error' : ''}`}>
-        <label htmlFor="meru-montant" className="meru-label">Vous envoyez</label>
+        <div className="meru-amount-head"><label htmlFor="meru-montant" className="meru-label">Vous envoyez</label><CalculatorButton onClick={() => setShowCalc(true)} /></div>
         <div className="meru-amount-control">
           <input id="meru-montant" inputMode="numeric" autoComplete="off" placeholder="0" value={htg ? htg.toLocaleString('fr-FR') : ''}
             aria-invalid={errors.amount ? true : undefined} aria-describedby="meru-montant-msg"
@@ -265,4 +274,5 @@ function Calculator({ cfg }: { cfg: CalcConfig }) {
         <p className="meru-note"><Clock3 size={14} aria-hidden="true" /> Le taux peut changer : celui affiché ici est appliqué au moment du paiement.</p>
       </div>}
   </form>
+  {showCalc && <RechargeCalculator cfg={cfg} signedIn={Boolean(user)} balance={wallet ? wallet.htg : null} onUse={fillAmount} onClose={() => setShowCalc(false)} />}</>
 }

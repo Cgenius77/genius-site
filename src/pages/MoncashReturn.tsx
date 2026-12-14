@@ -4,6 +4,7 @@ import { GlassCard } from '../components/ui'
 import { rememberReturn, useAuth } from '../lib/auth'
 import { formatMoney } from '../lib/account'
 import { forgetMoncashOrder, verifyMoncash } from '../lib/moncash'
+import { planLink, readPlan } from '../lib/recharge-plan'
 import { href, navigate } from '../router'
 
 type View = { state: 'checking' } | { state: 'paid'; amount?: number } | { state: 'pending' } | { state: 'failed'; message: string }
@@ -16,6 +17,8 @@ export function MoncashReturn() {
   const { user, loading } = useAuth()
   const [view, setView] = useState<View>({ state: 'checking' })
   const [attempt, setAttempt] = useState(0)
+  // A top-up prepared in the calculator before this deposit.
+  const [plan] = useState(readPlan)
   const params = new URLSearchParams(window.location.search)
   const transactionId = (params.get('transactionId') ?? params.get('transaction_id') ?? '').trim()
 
@@ -62,7 +65,8 @@ export function MoncashReturn() {
         <h2 className="checkout-step-title">Dépôt réussi</h2>
         <p className="auth-subtitle">{view.amount ? `${formatMoney(view.amount, 'HTG')} ont été ajoutés à votre solde.` : 'Votre solde a été crédité.'}</p>
         {transactionId && <p className="order-number">Transaction MonCash {transactionId}</p>}
-        <a className="button button-primary button-block" href={href('compte')}>Voir mon solde</a>
+        {plan && <a className="button button-primary button-block" href={planLink(plan)}>Continuer la recharge {plan.service}</a>}
+        <a className={`button ${plan ? 'button-ghost' : 'button-primary'} button-block`} href={href('compte')}>Voir mon solde</a>
       </>}
       {view.state === 'pending' && <>
         <Clock size={44} className="done-icon is-wait" aria-hidden="true" />
