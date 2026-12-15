@@ -197,6 +197,13 @@
             "region": "us-central1"
           }
         },
+          {
+          "source": "/api/users/**",
+          "function": {
+            "functionId": "users",
+            "region": "us-central1"
+          }
+        },
         {
           "source": "**",
           "destination": "/admin.html"

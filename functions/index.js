@@ -208,3 +208,21 @@ export const pin = onRequest(
     }
   },
 )
+
+// ---------- Admin: delete a customer account ----------
+// Reached through the admin site: https://genius-agency-admin.web.app/api/users/delete
+import { makeUsersHandler } from './users.js'
+let usersHandler = null
+export const users = onRequest(
+  { region: 'us-central1', invoker: 'public', memory: '256MiB', timeoutSeconds: 60, maxInstances: 2 },
+  async (req, res) => {
+    try {
+      usersHandler ??= makeUsersHandler({ db: getFirestore(), auth: getAuth(), FieldValue })
+      const [status, body] = await usersHandler.handle(req)
+      res.set('Cache-Control', 'no-store').status(status).json(body)
+    } catch (e) {
+      console.error('[users]', e)
+      res.status(500).json({ error: 'server' })
+    }
+  },
+)
