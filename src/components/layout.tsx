@@ -25,7 +25,7 @@ export function Navbar({ route }: { route: CurrentRoute }) {
   }, [])
   return <header className={`nav-wrap on-dark ${route === 'accueil' && !scrolled ? 'is-over-hero' : ''}`}><nav className="shell navbar" aria-label="Navigation principale">
     <a href={href('accueil')} className="brand" aria-label="Genius Agency HT — accueil"><Logo /><span aria-hidden="true">GENIUS <small>AGENCY</small></span></a>
-    <div className="desktop-nav">{navLinks.map(([label, target]) => target === 'services'
+    <div className="desktop-nav">{topLinks.map(([label, target]) => target === 'services'
       ? <ServicesMenu key={target} current={route === target} />
       : <a key={target} href={href(target)} aria-current={route === target ? 'page' : undefined}>{label}</a>)}</div>
     <div className="nav-actions">
@@ -35,6 +35,9 @@ export function Navbar({ route }: { route: CurrentRoute }) {
     </div>
   </nav>{quote && <Suspense fallback={null}><QuoteDialog onClose={() => setQuote(false)} /></Suspense>}</header>
 }
+
+// Top menu (computer): the main links plus the video guide, before Contact. Phone bottom bar unchanged.
+const topLinks: typeof navLinks = [...navLinks.slice(0, -1), ['Guide', 'guide'], ...navLinks.slice(-1)]
 
 const serviceMenu: { icon: typeof Home; title: string; text: string; link: string }[] = [
   { icon: Wallet, title: 'Recharges et paiements', text: 'Meru, USDT, cartes cadeaux', link: href('services', 'paiements') },
