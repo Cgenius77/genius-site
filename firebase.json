@@ -132,6 +132,10 @@
           "destination": "/recharge-meru.html"
         },
         {
+          "source": "/guide",
+          "destination": "/guide.html"
+        },
+        {
           "source": "/confidentialite",
           "destination": "/confidentialite.html"
         },
