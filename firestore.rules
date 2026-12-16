@@ -672,6 +672,35 @@ service cloud.firestore {
         && request.resource.data.order is number;
       allow delete: if isAdmin();
     }
+    // Video guide (/guide): YouTube tutorials. Visitors read only the published ones; admins manage them.
+    function youtubeUrl(v) {
+      return v is string && v.size() <= 200
+        && v.matches('https://(www[.]|m[.])?(youtube[.]com/(watch[?]v=|shorts/|embed/|live/)|youtu[.]be/)[A-Za-z0-9_-]{11}([?&#/][^ ]*)?');
+    }
+    match /guideVideos/{videoId} {
+      allow read: if resource.data.published == true || isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasOnly(['title', 'description', 'url', 'category', 'order', 'published', 'updatedAt'])
+        && shortText(request.resource.data.title, 1, 80)
+        && shortText(request.resource.data.get('description', ''), 0, 300)
+        && youtubeUrl(request.resource.data.url)
+        && request.resource.data.category in ['compte', 'depots', 'recharges', 'formations', 'services', 'autre']
+        && request.resource.data.order is number
+        && request.resource.data.published is bool;
+      allow delete: if isAdmin();
+    }
+    // Welcome video shown once to new visitors (version goes up when the video changes).
+    match /settings/welcomeVideo {
+      allow read: if true;
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['enabled', 'url', 'title', 'text', 'version', 'updatedAt'])
+        && request.resource.data.enabled is bool
+        && (request.resource.data.url == '' || youtubeUrl(request.resource.data.url))
+        && (request.resource.data.enabled == false || request.resource.data.url != '')
+        && shortText(request.resource.data.title, 0, 80)
+        && shortText(request.resource.data.text, 0, 200)
+        && request.resource.data.version is int && request.resource.data.version >= 1 && request.resource.data.version <= 1000000;
+    }
     match /settings/delivery {
       allow read: if true;
       allow write: if isAdmin()

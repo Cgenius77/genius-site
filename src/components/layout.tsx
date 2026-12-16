@@ -111,7 +111,7 @@ export function Footer() {
         <p>Marketing digital, design, solutions de paiement et formations professionnelles pour faire avancer votre projet.</p>
         <div className="socials">{socialLinks.map(({ label, href: link, icon: Icon }) => <a className="icon-button" key={label} href={link} target="_blank" rel="noopener noreferrer" aria-label={`Genius Agency sur ${label}`} title={label}><Icon size={18} /></a>)}</div>
       </div>
-      <nav aria-label="Navigation du pied de page"><h2>Navigation</h2>{navLinks.map(([label, target]) => <a key={target} href={href(target)}>{label}</a>)}<a href={href('devis')}>Demander un devis</a><a href={href('compte')}>Mon compte</a></nav>
+      <nav aria-label="Navigation du pied de page"><h2>Navigation</h2>{navLinks.map(([label, target]) => <a key={target} href={href(target)}>{label}</a>)}<a href={href('guide')}>Guides vidéo</a><a href={href('devis')}>Demander un devis</a><a href={href('compte')}>Mon compte</a></nav>
       <nav aria-label="Nos services"><h2>Services</h2>{footerServices.map(([label, link]) => <a key={label} href={link}>{label}</a>)}<a href={href('affiliation')}>Programme d’affiliation</a></nav>
       <div><h2>Contact</h2>
         {phones.map(([number, label]) => <a key={number} className="footer-contact" href={whatsapp(undefined, number)}><MessageCircle size={15} aria-hidden="true" />{label}</a>)}

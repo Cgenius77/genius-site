@@ -4,23 +4,8 @@ import { BookOpen, Download, PlayCircle, QrCode, X } from 'lucide-react'
 import type { PaymentMethod } from '../lib/payments'
 import { usePaymentQr } from '../lib/payments'
 
-// YouTube link (watch, youtu.be, shorts, embed, live) -> video id, or '' if not a YouTube video.
-export function youtubeId(url: string) {
-  const s = url.trim()
-  if (!s) return ''
-  try {
-    const u = new URL(s)
-    const host = u.hostname.replace(/^www\.|^m\./, '')
-    let id = ''
-    if (host === 'youtu.be') id = u.pathname.slice(1).split('/')[0]
-    else if (host === 'youtube.com' || host === 'youtube-nocookie.com') {
-      id = u.searchParams.get('v') ?? ''
-      const m = /^\/(shorts|embed|live)\/([^/?#]+)/.exec(u.pathname)
-      if (!id && m) id = m[2]
-    }
-    return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : ''
-  } catch { return '' }
-}
+import { youtubeId } from '../lib/youtube'
+export { youtubeId }
 
 // Plays the tutorial inside the site (privacy-enhanced YouTube player), closes with Esc or the X.
 export function VideoDialog({ id, title, vertical = false, onClose }: { id: string; title: string; vertical?: boolean; onClose: () => void }) {

@@ -129,6 +129,7 @@ export function Dashboard() {
       <Stat icon={<Receipt size={18} aria-hidden="true" />} value={orders?.length ?? 0} label="Demandes" />
       <Stat icon={<ShieldCheck size={18} aria-hidden="true" />} value={pending} label="En vérification" />
     </div>
+    <a className="dash-guide-link" href={href('guide')}><PlayCircle size={20} aria-hidden="true" /><span><strong>Besoin d’aide ?</strong> Regardez nos tutoriels vidéo</span><ArrowRight size={16} aria-hidden="true" /></a>
     </>}
 
     {tab === 'avis' && <ReviewCard uid={user.uid} defaultName={name} />}

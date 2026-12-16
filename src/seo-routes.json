@@ -27,7 +27,8 @@
     "mentions-legales": "Mentions légales",
     "introuvable": "Page introuvable",
     "creer-pin": "Code PIN",
-    "completer-profil": "Compléter mon profil"
+    "completer-profil": "Compléter mon profil",
+    "guide": "Guide vidéo"
   },
   "descriptions": {
     "accueil": "Genius Agency HT, agence digitale en Haïti : marketing digital, création de sites, design, formations en ligne, recharges et paiements. Commandez sur WhatsApp.",
@@ -39,7 +40,8 @@
     "recharge-meru": "Rechargez votre compte Meru en gourdes avec Genius Agency HT : calcul automatique du montant reçu en dollars, taux et frais affichés, paiement par solde ou WhatsApp.",
     "confidentialite": "Politique de confidentialité de Genius Agency HT : données collectées, utilisation, prestataires (Firebase, Resend, MonCash) et vos droits.",
     "conditions": "Conditions générales de Genius Agency HT : compte client, services, recharges, formations, paiements et solde du compte.",
-    "mentions-legales": "Mentions légales de geniusagency.net : éditeur, hébergement et propriété intellectuelle."
+    "mentions-legales": "Mentions légales de geniusagency.net : éditeur, hébergement et propriété intellectuelle.",
+    "guide": "Tutoriels vidéo Genius Agency HT : créer un compte, déposer de l’argent, recharger Meru, acheter une formation et utiliser tous les services du site."
   },
   "staticPages": [
     "services",
@@ -50,6 +52,7 @@
     "recharge-meru",
     "confidentialite",
     "conditions",
-    "mentions-legales"
+    "mentions-legales",
+    "guide"
   ]
 }

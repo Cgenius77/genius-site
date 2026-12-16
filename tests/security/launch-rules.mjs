@@ -150,6 +150,26 @@ c('Élève inscrit lit une leçon directement (serveur seulement)', 'DENY', { au
 c('Visiteur lit une formation publiée', 'ALLOW', { path: 'formations/f1', method: 'get' }, base, {}, base['formations/f1'])
 c('Visiteur lit une formation non publiée', 'DENY', { path: 'formations/f2', method: 'get' }, base, {}, { ...base['formations/f1'], published: false })
 
+// 5. Guide vidéo (tutoriels YouTube + vidéo d'accueil)
+const gv = (o = {}) => ({ title: 'Créer mon compte', description: 'Étape par étape', url: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ', category: 'compte', order: 1, published: true, updatedAt: NOW, ...o })
+const wv = (o = {}) => ({ enabled: true, url: 'https://youtu.be/dQw4w9WgXcQ', title: 'Bienvenue', text: '', version: 1, updatedAt: NOW, ...o })
+c('Visiteur lit un tutoriel publié', 'ALLOW', { path: 'guideVideos/g1', method: 'get' }, base, {}, gv())
+c('Visiteur lit un tutoriel masqué', 'DENY', { path: 'guideVideos/g2', method: 'get' }, base, {}, gv({ published: false }))
+c('Admin lit un tutoriel masqué', 'ALLOW', { auth: auth('ADM', true), path: 'guideVideos/g2', method: 'get' }, adm, {}, gv({ published: false }))
+c('Client ajoute un tutoriel', 'DENY', { auth: auth('A', true), path: 'guideVideos/g3', method: 'create', resource: { data: gv() } })
+c('Admin ajoute un tutoriel', 'ALLOW', { auth: auth('ADM', true), path: 'guideVideos/g3', method: 'create', resource: { data: gv() } }, adm)
+c('Admin ajoute un Short YouTube', 'ALLOW', { auth: auth('ADM', true), path: 'guideVideos/g4', method: 'create', resource: { data: gv({ url: 'https://youtube.com/shorts/dQw4w9WgXcQ?si=abc' }) } }, adm)
+c('Admin ajoute un lien qui n’est pas YouTube', 'DENY', { auth: auth('ADM', true), path: 'guideVideos/g5', method: 'create', resource: { data: gv({ url: 'https://evil.example.com/watch?v=dQw4w9WgXcQ' }) } }, adm)
+c('Admin ajoute un champ inconnu', 'DENY', { auth: auth('ADM', true), path: 'guideVideos/g6', method: 'create', resource: { data: gv({ html: '<script>' }) } }, adm)
+c('Admin met un thème inconnu', 'DENY', { auth: auth('ADM', true), path: 'guideVideos/g7', method: 'create', resource: { data: gv({ category: 'x' }) } }, adm)
+c('Client supprime un tutoriel', 'DENY', { auth: auth('A', true), path: 'guideVideos/g1', method: 'delete' }, base, {}, gv())
+c('Visiteur lit la vidéo d’accueil', 'ALLOW', { path: 'settings/welcomeVideo', method: 'get' }, base, {}, wv())
+c('Client modifie la vidéo d’accueil', 'DENY', { auth: auth('A', true), path: 'settings/welcomeVideo', method: 'update', resource: { data: wv() } }, base, {}, wv())
+c('Admin enregistre la vidéo d’accueil', 'ALLOW', { auth: auth('ADM', true), path: 'settings/welcomeVideo', method: 'update', resource: { data: wv({ version: 2 }) } }, adm, {}, wv())
+c('Admin désactive sans vidéo', 'ALLOW', { auth: auth('ADM', true), path: 'settings/welcomeVideo', method: 'create', resource: { data: wv({ enabled: false, url: '' }) } }, adm)
+c('Admin active sans lien', 'DENY', { auth: auth('ADM', true), path: 'settings/welcomeVideo', method: 'create', resource: { data: wv({ url: '' }) } }, adm)
+c('Admin met un lien non YouTube en accueil', 'DENY', { auth: auth('ADM', true), path: 'settings/welcomeVideo', method: 'create', resource: { data: wv({ url: 'https://example.com/x' }) } }, adm)
+
 const r = await (await fetch('https://firebaserules.googleapis.com/v1/projects/genius-agency-dd98a:test', {
   method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
   body: JSON.stringify({ source: { files: [{ name: 'firestore.rules', content: readFileSync('firestore.rules', 'utf8') }] }, testSuite: { testCases: cases.map(({ label, ...t }) => t) } }),

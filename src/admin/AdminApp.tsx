@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import type { ComponentType } from 'react'
 import type { FormEvent, ReactNode } from 'react'
-import { ArrowUpFromLine, AtSign, WifiOff, Check, Copy, CreditCard, DatabaseBackup, Download, ExternalLink, Film, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, Receipt, RefreshCw, School, Settings2, Share, ShieldCheck, Smartphone, Tag, Users, Wallet, X } from 'lucide-react'
+import { ArrowUpFromLine, AtSign, WifiOff, Check, Copy, CreditCard, DatabaseBackup, Download, ExternalLink, Film, GraduationCap, Images, LayoutDashboard, Lock, LogOut, Menu, MessageCircle, PlayCircle, Receipt, RefreshCw, School, Settings2, Share, ShieldCheck, Smartphone, Tag, Users, Wallet, X } from 'lucide-react'
 import { GlassCard, Logo, whatsapp } from '../components/ui'
 import { Field, PasswordField } from '../components/forms'
 import { authErrorMessage, signIn, signOutUser, useAuth } from '../lib/auth'
@@ -27,6 +27,7 @@ const BackupManager = section(() => import('./BackupManager'), 'BackupManager')
 const AcademyManager = section(() => import('./AcademyManager'), 'AcademyManager')
 const VideosManager = section(() => import('./VideoManager'), 'VideosManager')
 const MeruManager = section(() => import('./MeruManager'), 'MeruManager')
+const GuideManager = section(() => import('./GuideManager'), 'GuideManager')
 const WithdrawalsManager = section(() => import('./WithdrawalsManager'), 'WithdrawalsManager')
 
 // Public customer site, opened from the admin bar.
@@ -46,6 +47,7 @@ const sections = [
   { id: 'services', label: 'Services et prix', icon: Tag, badge: null },
   { id: 'contenu', label: 'Contenu du site', icon: Settings2, badge: 'reviews' },
   { id: 'images', label: 'Gestion des images', icon: Images, badge: null },
+  { id: 'guide', label: 'Guide vidéo', icon: PlayCircle, badge: null },
   { id: 'paiements', label: 'Moyens de paiement', icon: CreditCard, badge: null },
   { id: 'sauvegarde', label: 'Sauvegarde', icon: DatabaseBackup, badge: null },
 ] as const
@@ -150,6 +152,7 @@ export function AdminShell({ email, adminUid, tab, setTab, menuOpen, setMenuOpen
             : tab === 'services' ? <ServicesManager adminUid={adminUid} />
             : tab === 'contenu' ? <SiteContentManager adminUid={adminUid} pendingReviews={counts.reviews} />
             : tab === 'images' ? <ImagesManager adminUid={adminUid} />
+            : tab === 'guide' ? <GuideManager adminUid={adminUid} />
             : tab === 'sauvegarde' ? <BackupManager adminUid={adminUid} />
             : <PaymentMethodsManager adminUid={adminUid} />}
         </Suspense>

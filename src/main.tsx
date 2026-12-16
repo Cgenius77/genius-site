@@ -1,4 +1,4 @@
-import { lazy, StrictMode, Suspense, useEffect } from 'react'
+import { lazy, StrictMode, Suspense, useEffect, useState } from 'react'
 import type { ComponentType } from 'react'
 import { createRoot, hydrateRoot } from 'react-dom/client'
 import { ArrowUp } from 'lucide-react'
@@ -45,6 +45,8 @@ const RechargePage = page(() => import('./pages/Meru'), 'RechargePage')
 const CreatePin = page(() => import('./pages/Pin'), 'CreatePin')
 const CompleteProfile = page(() => import('./pages/Pin'), 'CompleteProfile')
 const LockScreen = page(() => import('./components/pin'), 'LockScreen')
+const GuidePage = page(() => import('./pages/Guide'), 'GuidePage')
+const WelcomeVideo = page(() => import('./components/welcome-video'), 'WelcomeVideo')
 import { migrateHashUrl, scrollToId, useRoute } from './router'
 import type { CurrentRoute } from './router'
 // Titles and descriptions are shared with scripts/route-heads.mjs (static <head> per public page).
@@ -78,6 +80,15 @@ const OTP_GATED = new Set<CurrentRoute>(['compte', 'depot', 'moncash', 'paiement
 
 // Pages always reachable, even before the profile is complete or the PIN created.
 const OPEN_ROUTES = new Set<CurrentRoute>(['connexion', 'inscription', 'mot-de-passe-oublie', 'reinitialiser', 'verification', 'verifier-email', 'confidentialite', 'conditions', 'mentions-legales', 'creer-pin', 'completer-profil'])
+
+// Welcome video (admin: Guide vidéo): only on the public pages, a few seconds after the visitor arrives,
+// never in the prerendered HTML (effects do not run there).
+const WELCOME_ROUTES = new Set<CurrentRoute>(['accueil', 'services', 'formations', 'affiliation', 'contact', 'devis', 'guide', 'formation', 'recharge-meru', 'recharge'])
+function WelcomeGate({ show }: { show: boolean }) {
+  const [ready, setReady] = useState(false)
+  useEffect(() => { const t = window.setTimeout(() => setReady(true), 2500); return () => window.clearTimeout(t) }, [])
+  return ready && show ? <Suspense fallback={null}><WelcomeVideo /></Suspense> : null
+}
 
 function App() {
   const route = useRoute()
@@ -132,8 +143,10 @@ function App() {
       {(page === 'confidentialite' || page === 'conditions' || page === 'mentions-legales') && <Legal />}
       {page === 'creer-pin' && <CreatePin />}
       {page === 'completer-profil' && <CompleteProfile />}
+      {page === 'guide' && <GuidePage />}
     </Suspense></main>
     <Footer /><BottomNav route={route} /><div className={`floating-actions ${['inscription', 'connexion', 'paiement', 'mot-de-passe-oublie', 'reinitialiser', 'depot'].includes(route) ? 'is-form-page' : ''}`}><button type="button" className="glass icon-button to-top" aria-label="Retour en haut" onClick={() => window.scrollTo({ top: 0 })}><ArrowUp size={19} aria-hidden="true" /></button><WhatsAppButton floating /></div>
+    <WelcomeGate show={page === route && WELCOME_ROUTES.has(route)} />
   </>
 }
 
